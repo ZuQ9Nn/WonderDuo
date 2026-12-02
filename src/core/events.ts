@@ -25,6 +25,9 @@ export class TypedEmitter<E extends Record<string, unknown>> {
 }
 
 /** Events of one play session (DETAILED_DESIGN / ARCHITECTURE 6.2). Extended phase by phase. */
+export type StickView = { active: boolean; center: { x: number; y: number }; knob: { x: number; y: number } }; // screen px
+
 export type GameEvents = {
   'pause-requested': undefined;
+  'stick-changed': StickView;
 };

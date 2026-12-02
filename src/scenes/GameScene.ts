@@ -1,19 +1,33 @@
 import Phaser from 'phaser';
+import { initialCamera, playerMaxY, stepCamera, type CameraParams, type CameraState } from '../core/camera-limit';
 import { TypedEmitter, type GameEvents } from '../core/events';
+import { mergeIntents } from '../core/input/intent';
 import { rate, type RunStats } from '../core/rating';
 import { applyStageClear } from '../core/save';
+import { parseStage, type ParsedStage } from '../core/stage-parser';
+import { BALANCE } from '../data/balance';
+import { stage1Map } from '../data/stages/stage1';
 import { tr } from '../game/i18n';
+import { DragStickSource } from '../game/input/DragStickSource';
+import { KeyboardSource } from '../game/input/KeyboardSource';
+import { PlayerView } from '../game/PlayerView';
 import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
+import { buildStageView } from '../game/StageView';
 import { addButton } from '../ui/button';
-import { addLabel } from '../ui/text';
 import type { GameData, HudData, ResultData } from '../types/scene-data';
 import { SceneKey } from '../types/scene-keys';
 
-/** Phase 1 placeholder: only the scene flow. Gameplay arrives from phase 2. */
+/** Stage play. Phase 2: movement, camera, walls. Enemies, jump and combat come in later phases. */
 export class GameScene extends Phaser.Scene {
   private session!: GameData;
   private bus = new TypedEmitter<GameEvents>();
+  private stage!: ParsedStage;
+  private player!: PlayerView;
+  private keyboard!: KeyboardSource;
+  private stick!: DragStickSource;
+  private camState!: CameraState;
+  private camParams!: CameraParams;
 
   constructor() {
     super(SceneKey.Game);
@@ -25,17 +39,34 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    setupWorldCamera(this);
-    const { stage, character } = this.session;
+    const camera = setupWorldCamera(this);
+    this.stage = parseStage(stage1Map);
+    const worldW = this.stage.cols * this.stage.tileSize;
+    const worldH = this.stage.rows * this.stage.tileSize;
 
-    addLabel(this, BASE_WIDTH / 2, 120, tr(this, 'stage_label', { n: stage }), { size: 'heading' });
-    addLabel(this, BASE_WIDTH / 2, 164, tr(this, `stage_name_${stage}`));
-    this.add.rectangle(BASE_WIDTH / 2, BASE_HEIGHT / 2, 24, 32, character === 'dragon' ? 0x2a9d8f : 0xeeeeee);
-    addLabel(this, BASE_WIDTH / 2, BASE_HEIGHT / 2 + 40, tr(this, character === 'dragon' ? 'char_dragon' : 'char_tiger'));
+    buildStageView(this, this.stage);
+    this.physics.world.setBounds(0, 0, worldW, worldH);
+
+    this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
+    this.addCollisions();
+
+    this.camParams = {
+      viewHeight: BASE_HEIGHT,
+      worldHeight: worldH,
+      playerScreenRatio: BALANCE.camera.playerScreenRatio,
+      followRate: BALANCE.camera.followRate,
+      maxBackScreens: BALANCE.camera.maxBackScreens,
+    };
+    this.camState = initialCamera(this.player.feet.y, this.camParams);
+    this.placeCamera(camera);
+
+    this.keyboard = new KeyboardSource(this);
+    this.stick = new DragStickSource(this, (view) => this.bus.emit('stick-changed', view));
 
     if (import.meta.env.DEV) {
-      addButton(this, BASE_WIDTH / 2, 480, tr(this, 'debug_clear'), () => this.debugClear(), { width: 240 });
-      addButton(this, BASE_WIDTH / 2, 540, tr(this, 'debug_game_over'), () => this.openOverlay(SceneKey.GameOver, this.session), { width: 240 });
+      addButton(this, 90, 72, tr(this, 'debug_clear'), () => this.debugClear(), { width: 160 }).setDepth(1000);
+      addButton(this, 90, 124, tr(this, 'debug_game_over'), () => this.openOverlay(SceneKey.GameOver, this.session), { width: 160 })
+        .setDepth(1000);
     }
 
     const hudData: HudData = { bus: this.bus };
@@ -51,6 +82,36 @@ export class GameScene extends Phaser.Scene {
       this.bus.clear();
       this.scene.stop(SceneKey.Hud);
     });
+  }
+
+  update(_time: number, delta: number): void {
+    const dt = Math.min(delta / 1000, 0.1); // a long frame (tab switch) must not teleport the player
+    const intent = mergeIntents([this.keyboard.intent(), this.stick.intent()]);
+    this.player.update(intent, dt);
+
+    // Camera first, so the "bottom edge of the screen" limit uses this frame's value
+    this.camState = stepCamera(this.camState, this.player.feet.y, dt, this.camParams);
+    this.player.clampFeetY(playerMaxY(this.camState, this.camParams, 8));
+    this.placeCamera(this.cameras.main);
+    this.player.syncFromBody();
+  }
+
+  /** Camera shows the 360x640 window at (x, y); x follows the player inside the world width. */
+  private placeCamera(camera: Phaser.Cameras.Scene2D.Camera): void {
+    const worldW = this.stage.cols * this.stage.tileSize;
+    const x = Phaser.Math.Clamp(this.player.feet.x - BASE_WIDTH / 2, 0, Math.max(0, worldW - BASE_WIDTH));
+    // With origin (0,0) and zoom k, scroll is the top-left of the view in world px
+    camera.setScroll(Math.round(x), Math.round(this.camState.y));
+  }
+
+  private addCollisions(): void {
+    const walls = this.physics.add.staticGroup();
+    // Phase 2: pits are impassable too; falling is added in phase 3
+    for (const r of [...this.stage.walls, ...this.stage.pits]) {
+      const zone = this.add.zone(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h);
+      walls.add(zone);
+    }
+    this.physics.add.collider(this.player.sprite, walls);
   }
 
   private openOverlay(key: SceneKey, data: object): void {

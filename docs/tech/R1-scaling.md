@@ -43,7 +43,7 @@ WonderDuo は「360×640 の小さな絵を、端末の画面いっぱいに大�
 2. ゲームの大きさを `360k × 640k`、`scale.mode: FIT`、`render.smoothPixelArt: true`
 3. **全部の Scene のメインカメラ**を `setOrigin(0, 0)` + `setZoom(k)` にする。ゲームのコードは今までどおり 360×640 の座標で書ける
 4. 文字(Text)は `setResolution(k)` にする(ズームで拡大してもぼやけない)
-5. 画面の座標は `pointer.worldX / worldY`(カメラのズームを考慮した値)を使う。`pointer.x / y` は 360k×640k の座標なので使わない
+5. 座標: 世界の中を指すときは `pointer.worldX / worldY`。**画面に固定した入力(スティック・ボタン)は `pointer.x / y ÷ RENDER_SCALE`**(カメラがスクロールしても変わらない。[R4-R5](R4-R5-pointers-and-cliffs.md) 参照)
 
 → Scene の基底クラス(または共通の関数)で 3 と 4 をまとめて行う。
 

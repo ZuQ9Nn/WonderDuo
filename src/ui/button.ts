@@ -21,7 +21,9 @@ export function addButton(
     .rectangle(0, 0, width, height, enabled ? UI.button : UI.buttonDisabled)
     .setStrokeStyle(2, enabled ? UI.gold : UI.outline);
   const text = addLabel(scene, 0, 0, label, { color: enabled ? '#ffffff' : '#888888' });
+  // Buttons are screen-fixed UI: children need their own scrollFactor for hit testing under a scrolling camera
   const button = scene.add.container(Math.round(x), Math.round(y), [bg, text]);
+  for (const part of [button, bg, text]) part.setScrollFactor(0);
 
   if (enabled) {
     bg.setInteractive({ useHandCursor: true });

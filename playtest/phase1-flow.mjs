@@ -52,14 +52,14 @@ export default [
   { name: 'Game running after hidden', action: 'waitFor', expression: `!game.scene.isPaused('Game')`, timeout: 3000 },
 
   // F6: game over -> retry restarts the same stage
-  { name: 'debug game over', action: 'click', ...at(180, 540) },
+  { name: 'debug game over', action: 'click', ...at(90, 124) },
   waitActive('GameOver'),
   { name: 'game-over', action: 'screenshot' },
   { name: 'retry', action: 'click', ...at(180, 268) },
   { name: 'Game restarted', action: 'waitFor', expression: `${active('Game')} && ${active('Hud')} && !game.scene.isActive('GameOver') && !game.scene.isPaused('Game')`, timeout: 3000 },
 
   // Exit condition: clear -> Result -> StageSelect with unlock, saved
-  { name: 'debug clear', action: 'click', ...at(180, 480) },
+  { name: 'debug clear', action: 'click', ...at(90, 72) },
   waitActive('Result'),
   { name: 'result', action: 'screenshot' },
   { name: 'next', action: 'click', ...at(180, 504) },

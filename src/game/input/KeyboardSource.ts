@@ -1,0 +1,26 @@
+import Phaser from 'phaser';
+import { keysToDir, NO_INTENT, type PlayerIntent } from '../../core/input/intent';
+
+export class KeyboardSource {
+  private readonly keys: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key[]>;
+
+  constructor(scene: Phaser.Scene) {
+    const keyboard = scene.input.keyboard;
+    if (!keyboard) throw new Error('keyboard input is not available');
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.keys = {
+      up: [keyboard.addKey(K.W), keyboard.addKey(K.UP)],
+      down: [keyboard.addKey(K.S), keyboard.addKey(K.DOWN)],
+      left: [keyboard.addKey(K.A), keyboard.addKey(K.LEFT)],
+      right: [keyboard.addKey(K.D), keyboard.addKey(K.RIGHT)],
+    };
+  }
+
+  intent(): PlayerIntent {
+    const down = (list: Phaser.Input.Keyboard.Key[]) => list.some((k) => k.isDown);
+    return {
+      ...NO_INTENT,
+      move: keysToDir({ up: down(this.keys.up), down: down(this.keys.down), left: down(this.keys.left), right: down(this.keys.right) }),
+    };
+  }
+}
