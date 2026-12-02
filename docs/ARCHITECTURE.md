@@ -69,45 +69,16 @@ Boot ─▶ Title ─▶ StageSelect ─▶ CharacterSelect ─▶ Game ━━�
 
 ## 4. ゲームの設定(GameConfig)
 
-```ts
-// src/main.ts
-import Phaser from 'phaser';
-import { SCENES } from './scenes';
+実装は `src/main.ts`。拡大の方法は [tech/R1-scaling.md](tech/R1-scaling.md) で決めた。
 
-const config: Phaser.Types.Core.GameConfig = {
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: 360,
-  height: 640,
-  backgroundColor: '#000000',
-  pixelArt: true,
-  roundPixels: true,
-  scale: {
-    mode: Phaser.Scale.FIT,          // 9:16 keeps; letterbox on PC
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
-  input: {
-    activePointers: 3,               // mouse + 2 fingers (stick + swipe)
-  },
-  physics: {
-    default: 'arcade',
-    arcade: { gravity: { x: 0, y: 0 }, debug: false },
-  },
-  scene: SCENES,
-};
-
-const game = new Phaser.Game(config);
-
-declare global {
-  interface Window { __PHASER_GAME__?: Phaser.Game }
-}
-if (import.meta.env.DEV) window.__PHASER_GAME__ = game; // used by playtest
-```
-
-- `FIT` だと拡大率が整数にならない。GDD の「整数倍に拡大」をどこまで守るかは調査項目にする(9章 R1)
-- `FIT` ではゲームの大きさが常に 360×640 なので、UI の配置に定数を使ってよい。もし `RESIZE` に変えるなら、`this.scale` の `resize` イベントで配置し直す形に変える
-- `tsconfig.json` に `"types": ["vite/client"]`(`import.meta.env` の型)を入れる
-- 設定のキー名(`activePointers` など)は、実装時に `node_modules/phaser/types/phaser.d.ts` で確認する
+- 起動時に倍率 `k`(1〜3)を、画面の大きさと端末のピクセル比から決める(`src/core/render-scale.ts`)
+- キャンバスは `360k × 640k`、`scale.mode: FIT`、`render.smoothPixelArt: true`(`pixelArt` は使わない)
+- **どの Scene も `create()` の最初に `setupWorldCamera(this)` を呼ぶ**(`src/game/render-scale.ts`)。メインカメラを `setOrigin(0, 0)` + `setZoom(k)` にするので、ゲームのコードは 360×640 の座標で書ける
+- 文字は `addText()` で作る(`setResolution(k)` でぼやけない)
+- 画面の座標は `pointer.worldX / worldY` を使う(`pointer.x / y` は 360k×640k の座標)
+- 入力は `activePointers: 3`(マウス + 指2本)
+- 開発中だけ `window.__PHASER_GAME__` にゲームを入れる(playtest が使う。`Window` の型を拡張していて `any` は使わない)
+- `FIT` なので、世界の大きさは常に 360×640。UI の配置に定数を使ってよい
 
 ---
 
@@ -254,7 +225,7 @@ CLAUDE.md の規則どおり、自信が無い部分は調べてから、`docs/t
 
 | # | 調べること | 必要になる段階 |
 |---|---|---|
-| R1 | 高解像度のスマホで 360×640 をきれいに拡大する方法(`FIT` か、整数倍のズームか。端末のピクセル比 DPR の扱い) | 段階0 |
+| R1 | 高解像度のスマホで 360×640 をきれいに拡大する方法 → **済み**: [tech/R1-scaling.md](tech/R1-scaling.md) | 段階0 |
 | R2 | フリック・スワイプの判定の実装例と、しきい値の決め方 | 段階3 |
 | R3 | 生成した `AudioBuffer` を Phaser 4 のサウンドに登録する方法と、スマホで音を鳴らせるようにする操作(最初のタップ) | 段階7 |
 | R4 | Phaser 4 での複数の指の扱い(`activePointers`・`addPointer`) | 段階2 |
