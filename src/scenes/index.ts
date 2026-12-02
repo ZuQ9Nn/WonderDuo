@@ -1,4 +1,24 @@
 import { BootScene } from './BootScene';
+import { CharacterSelectScene } from './CharacterSelectScene';
+import { GameOverScene } from './GameOverScene';
+import { GameScene } from './GameScene';
+import { HudScene } from './HudScene';
+import { PauseScene } from './PauseScene';
+import { ResultScene } from './ResultScene';
+import { SettingsScene } from './SettingsScene';
+import { StageSelectScene } from './StageSelectScene';
 import { TitleScene } from './TitleScene';
 
-export const SCENES = [BootScene, TitleScene];
+// Order = draw order: overlays must come after the scenes they cover
+export const SCENES = [
+  BootScene,
+  TitleScene,
+  SettingsScene,
+  StageSelectScene,
+  CharacterSelectScene,
+  GameScene,
+  HudScene,
+  PauseScene,
+  GameOverScene,
+  ResultScene,
+];

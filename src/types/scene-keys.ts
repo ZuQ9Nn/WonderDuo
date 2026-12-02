@@ -1,6 +1,14 @@
 export const SceneKey = {
   Boot: 'Boot',
   Title: 'Title',
+  Settings: 'Settings',
+  StageSelect: 'StageSelect',
+  CharacterSelect: 'CharacterSelect',
+  Game: 'Game',
+  Hud: 'Hud',
+  Pause: 'Pause',
+  GameOver: 'GameOver',
+  Result: 'Result',
 } as const;
 
 export type SceneKey = (typeof SceneKey)[keyof typeof SceneKey];

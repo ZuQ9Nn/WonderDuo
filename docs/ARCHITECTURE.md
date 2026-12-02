@@ -230,7 +230,7 @@ CLAUDE.md の規則どおり、自信が無い部分は調べてから、`docs/t
 | R3 | 生成した `AudioBuffer` を Phaser 4 のサウンドに登録する方法と、スマホで音を鳴らせるようにする操作(最初のタップ) | 段階7 |
 | R4 | Phaser 4 での複数の指の扱い(`activePointers`・`addPointer`) | 段階2 |
 | R5 | 崖の見た目を Tilemap で作る方法(谷の上のマスに崖の面のタイルを自動で置く) | 段階2 |
-| R6 | ピクセルアートに合う日本語フォント(ライセンスと読みやすさ) | 段階1 |
+| R6 | ピクセルアートに合う日本語フォント → **済み**: DotGothic16。[tech/R6-japanese-font.md](tech/R6-japanese-font.md) | 段階1 |
 
 ---
 

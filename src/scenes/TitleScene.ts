@@ -1,27 +1,46 @@
 import Phaser from 'phaser';
-import { BASE_HEIGHT, BASE_WIDTH, RENDER_SCALE, addText, setupWorldCamera } from '../game/render-scale';
+import { tr } from '../game/i18n';
+import { BASE_HEIGHT, BASE_WIDTH, RENDER_SCALE, setupWorldCamera } from '../game/render-scale';
+import { addButton } from '../ui/button';
+import { UI } from '../ui/colors';
+import { addLabel } from '../ui/text';
+import type { TitleData } from '../types/scene-data';
 import { SceneKey } from '../types/scene-keys';
 
 export class TitleScene extends Phaser.Scene {
+  private openSettingsOnStart = false;
+
   constructor() {
     super(SceneKey.Title);
+  }
+
+  init(data: TitleData): void {
+    this.openSettingsOnStart = data.openSettings ?? false;
   }
 
   create(): void {
     setupWorldCamera(this);
 
-    // Placeholder pixel block to check crisp scaling (R1)
-    const g = this.add.graphics();
-    g.fillStyle(0x4fd8ff).fillRect(BASE_WIDTH / 2 - 12, 200, 8, 8);
-    g.fillStyle(0xfff1a8).fillRect(BASE_WIDTH / 2 + 4, 200, 8, 8);
+    addLabel(this, BASE_WIDTH / 2, 220, 'WonderDuo', { size: 'heading' });
+    const tap = addLabel(this, BASE_WIDTH / 2, 400, tr(this, 'title_tap'), { color: UI.goldText });
+    this.tweens.add({ targets: tap, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
 
-    addText(this, BASE_WIDTH / 2, 260, 'WonderDuo', { fontFamily: 'sans-serif', fontSize: '32px', color: '#ffffff' })
-      .setOrigin(0.5);
-    addText(this, BASE_WIDTH / 2, 420, '画面をタップしてスタート', { fontFamily: 'sans-serif', fontSize: '14px', color: '#ffcc33' })
-      .setOrigin(0.5);
+    addButton(this, BASE_WIDTH / 2, 560, tr(this, 'settings'), () => this.openSettings(), { width: 160 });
+
+    // Tap anywhere except on a button
+    this.input.on('pointerup', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length === 0) this.scene.start(SceneKey.StageSelect);
+    });
 
     if (import.meta.env.DEV) {
-      addText(this, 4, BASE_HEIGHT - 16, `render x${RENDER_SCALE}`, { fontFamily: 'monospace', fontSize: '10px', color: '#888888' });
+      this.add.text(4, BASE_HEIGHT - 14, `render x${RENDER_SCALE}`, { fontFamily: 'monospace', fontSize: '10px', color: '#666666' }).setResolution(RENDER_SCALE);
     }
+
+    if (this.openSettingsOnStart) this.openSettings();
+  }
+
+  private openSettings(): void {
+    this.scene.launch(SceneKey.Settings);
+    this.scene.pause();
   }
 }

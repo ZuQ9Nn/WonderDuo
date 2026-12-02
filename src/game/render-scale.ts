@@ -12,15 +12,4 @@ export function setupWorldCamera(scene: Phaser.Scene): Phaser.Cameras.Scene2D.Ca
   return camera;
 }
 
-/** Text rendered at the canvas resolution so it stays sharp under camera zoom. */
-export function addText(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  text: string,
-  style: Phaser.Types.GameObjects.Text.TextStyle,
-): Phaser.GameObjects.Text {
-  return scene.add.text(x, y, text, style).setResolution(RENDER_SCALE);
-}
-
 export { BASE_WIDTH, BASE_HEIGHT };

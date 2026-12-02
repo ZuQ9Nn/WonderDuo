@@ -1,0 +1,86 @@
+import Phaser from 'phaser';
+import { STAGE_IDS, type StageId } from '../core/types';
+import { tr } from '../game/i18n';
+import { BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
+import { getSave } from '../game/save-store';
+import { addButton } from '../ui/button';
+import { UI } from '../ui/colors';
+import { addLabel } from '../ui/text';
+import type { StageSelectData } from '../types/scene-data';
+import { SceneKey } from '../types/scene-keys';
+
+// Placeholder thumbnail colors (ART_BIBLE 3.3)
+const THUMB_COLOR: Record<StageId, number> = { 1: 0x2f5d3a, 2: 0xb59a6a, 3: 0x4a4458, 4: 0x5b5f66, 5: 0x1d2a4f };
+const ROW = { top: 112, height: 88, gap: 8, width: 320 } as const;
+
+export class StageSelectScene extends Phaser.Scene {
+  private unlockAnimation: StageId | undefined;
+
+  constructor() {
+    super(SceneKey.StageSelect);
+  }
+
+  init(data: StageSelectData): void {
+    this.unlockAnimation = data.unlockAnimation;
+  }
+
+  create(): void {
+    setupWorldCamera(this);
+    addLabel(this, BASE_WIDTH / 2, 48, tr(this, 'stage_select'), { size: 'heading' });
+
+    const save = getSave(this);
+    for (const stage of STAGE_IDS) {
+      const y = ROW.top + (stage - 1) * (ROW.height + ROW.gap);
+      this.addRow(stage, y, stage <= save.unlockedStage, save.bestRank[stage]);
+    }
+
+    addButton(this, BASE_WIDTH / 2, 600, tr(this, 'back'), () => this.scene.start(SceneKey.Title), { width: 160 });
+  }
+
+  private addRow(stage: StageId, y: number, unlocked: boolean, best: string | undefined): void {
+    const x = BASE_WIDTH / 2;
+    const bg = this.add.rectangle(x, y, ROW.width, ROW.height, UI.button).setStrokeStyle(2, UI.gold);
+    this.add.rectangle(x - 112, y, 72, 56, THUMB_COLOR[stage]).setStrokeStyle(1, UI.outline);
+    addLabel(this, x + 36, y - 20, tr(this, 'stage_label', { n: stage }), { color: UI.goldText });
+    addLabel(this, x + 36, y + 4, tr(this, `stage_name_${stage}`));
+    if (best) addLabel(this, x + 36, y + 28, tr(this, 'best_rank', { rank: best }), { color: '#aaaaaa' });
+
+    const animate = this.unlockAnimation === stage;
+    if (unlocked && !animate) {
+      this.makeSelectable(bg, stage);
+      return;
+    }
+
+    // Locked look: grey veil + padlock
+    const veil = this.add.rectangle(x, y, ROW.width, ROW.height, 0x000000, 0.65);
+    const lock = this.drawLock(x - 112, y); // on the thumbnail, clear of the text
+    if (!animate) return;
+
+    // GAME_FEEL 7: shake the lock 0.4s, then fade the veil 0.5s
+    this.tweens.add({
+      targets: lock,
+      x: lock.x + 3,
+      duration: 50,
+      yoyo: true,
+      repeat: 3,
+      delay: 300,
+      onComplete: () => {
+        this.tweens.add({ targets: [veil, lock], alpha: 0, duration: 500 });
+        const label = addLabel(this, x, y, tr(this, 'unlocked'), { size: 'heading', color: UI.goldText });
+        this.tweens.add({ targets: label, alpha: 0, delay: 700, duration: 400 });
+        this.makeSelectable(bg, stage);
+      },
+    });
+  }
+
+  private drawLock(x: number, y: number): Phaser.GameObjects.Container {
+    const shackle = this.add.rectangle(0, -10, 14, 14).setStrokeStyle(3, 0xcccccc);
+    const body = this.add.rectangle(0, 2, 24, 18, 0xcccccc);
+    return this.add.container(x, y, [shackle, body]);
+  }
+
+  private makeSelectable(bg: Phaser.GameObjects.Rectangle, stage: StageId): void {
+    bg.setInteractive({ useHandCursor: true });
+    bg.on('pointerup', () => this.scene.start(SceneKey.CharacterSelect, { stage }));
+  }
+}
