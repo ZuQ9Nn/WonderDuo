@@ -175,12 +175,13 @@ export class CombatDirector {
 
     const origins = [feet, ...this.specials.clonePositions(feet)];
     const dmg = weaponDamage(this.character, this.tier, this.transformed);
-    this.beams.update(dt, origins, input.facing, [...this.enemies.targets, ...this.boss.targets], this.tier, dmg, (id, amount, dir, fromWeapon) => {
+    const volley = this.beams.update(dt, origins, input.facing, [...this.enemies.targets, ...this.boss.targets], this.tier, dmg, (id, amount, dir, fromWeapon) => {
       if (fromWeapon) this.addGauge(BALANCE.gauge.perBeamHit);
       this.damageEnemy(id, amount, dir, BALANCE.enemy.knockback, fromWeapon);
     });
+    if (volley) this.bus.emit('beam-fired', { character: this.character });
 
-    this.pickups.update(dt, feet, this.hooks.canHeal(), (kind, value) => this.onPick(kind, value));
+    this.pickups.update(dt, feet, this.hooks.canHeal(), (kind, value, pos) => this.onPick(kind, value, pos));
     this.chests.update(feet, (content, at) => this.onChest(content, at));
   }
 
@@ -243,6 +244,7 @@ export class CombatDirector {
   // --- damage, drops, pickups, chests ---
 
   private damageEnemy(id: number, amount: number, dir: Vec2, push: number, byBeam: boolean): void {
+    if (byBeam) this.bus.emit('enemy-hit', { boss: id === BOSS_TARGET_ID });
     if (id === BOSS_TARGET_ID) {
       this.boss.hit(amount);
       return;
@@ -252,6 +254,7 @@ export class CombatDirector {
   }
 
   private onKill(dead: Enemy, byBeam: boolean): void {
+    this.bus.emit('enemy-killed', { pos: dead.pos });
     if (dead.summoned) return; // a boss's minions do not count and drop nothing
     this.run.kills++;
     if (byBeam) this.addGauge(BALANCE.gauge.perKill);
@@ -261,7 +264,8 @@ export class CombatDirector {
     if (drops.crystal && !this.pickups.spawn('crystal', { x: dead.pos.x - 8, y: dead.pos.y }, 1)) this.onCrystal();
   }
 
-  private onPick(kind: PickupKind, value: number): void {
+  private onPick(kind: PickupKind, value: number, pos: Vec2 = this.player.feet): void {
+    this.bus.emit('pickup', { kind, pos });
     if (kind === 'coin') this.addCoins(value);
     else if (kind === 'heart') this.hooks.heal(value);
     else this.onCrystal();
@@ -274,6 +278,7 @@ export class CombatDirector {
   }
 
   private onChest(content: ChestContent, at: Vec2): void {
+    this.bus.emit('chest-opened', { pos: at });
     const r = resolveChest(content, this.tier);
     if (r.tier !== this.tier) {
       this.tier = r.tier;

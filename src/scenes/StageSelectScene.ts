@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { STAGE_IDS, type StageId } from '../core/types';
+import { getAudio } from '../game/AudioPlayer';
 import { tr } from '../game/i18n';
+import { goTo } from '../game/navigation';
 import { BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
 import { getSave } from '../game/save-store';
 import { addButton } from '../ui/button';
@@ -25,7 +27,8 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    setupWorldCamera(this);
+    setupWorldCamera(this, true);
+    getAudio(this).playBgm('select');
     addLabel(this, BASE_WIDTH / 2, 48, tr(this, 'stage_select'), { size: 'heading' });
 
     const save = getSave(this);
@@ -34,7 +37,7 @@ export class StageSelectScene extends Phaser.Scene {
       this.addRow(stage, y, stage <= save.unlockedStage, save.bestRank[stage]);
     }
 
-    addButton(this, BASE_WIDTH / 2, 600, tr(this, 'back'), () => this.scene.start(SceneKey.Title), { width: 160 });
+    addButton(this, BASE_WIDTH / 2, 600, tr(this, 'back'), () => goTo(this, SceneKey.Title), { width: 160 });
   }
 
   private addRow(stage: StageId, y: number, unlocked: boolean, best: string | undefined): void {
@@ -81,6 +84,6 @@ export class StageSelectScene extends Phaser.Scene {
 
   private makeSelectable(bg: Phaser.GameObjects.Rectangle, stage: StageId): void {
     bg.setInteractive({ useHandCursor: true });
-    bg.on('pointerup', () => this.scene.start(SceneKey.CharacterSelect, { stage }));
+    bg.on('pointerup', () => goTo(this, SceneKey.CharacterSelect, { stage }));
   }
 }

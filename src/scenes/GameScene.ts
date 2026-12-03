@@ -17,6 +17,9 @@ import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { STAGE1_ARENAS, STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
 import { STAGE1_LEGEND } from '../data/enemies';
+import { Fx } from '../game/Fx';
+import { GameAudio } from '../game/GameAudio';
+import { getAudio } from '../game/AudioPlayer';
 import { CombatDirector } from '../game/CombatDirector';
 import type { ChestSpawn } from '../game/ChestSystem';
 import type { SpawnPoint } from '../game/EnemySystem';
@@ -85,7 +88,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    const camera = setupWorldCamera(this);
+    const camera = setupWorldCamera(this, true);
     this.stage = parseStage(stage1Map);
     const worldW = this.stage.cols * this.stage.tileSize;
     const worldH = this.stage.rows * this.stage.tileSize;
@@ -132,6 +135,10 @@ export class GameScene extends Phaser.Scene {
         bossDefeated: (kind) => this.onBossDefeated(kind),
       },
     });
+
+    const shake = (px: number, seconds: number) => this.cameras.main.shake(seconds * 1000, px / BASE_WIDTH);
+    new Fx(this, this.bus, { freeze: (seconds) => (this.gameTime = freeze(this.gameTime, seconds)), shake });
+    new GameAudio(this, this.bus, getAudio(this));
 
     this.camParams = {
       viewHeight: BASE_HEIGHT,
@@ -221,6 +228,7 @@ export class GameScene extends Phaser.Scene {
         dt,
         BALANCE.jump,
       );
+      this.emitJumpEvents(this.jump.mode, out.state.mode);
       this.jump = out.state;
       if (out.canMove) this.player.steer(intent.move, dt);
       else if (out.fixedVelocity) this.player.setFixedVelocity(out.fixedVelocity);
@@ -306,6 +314,13 @@ export class GameScene extends Phaser.Scene {
     this.health = { ...this.health, halfHearts: r.state.halfHearts, maxHalfHearts: r.state.maxHalfHearts };
     this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
     return r;
+  }
+
+  private emitJumpEvents(from: JumpState['mode'], to: JumpState['mode']): void {
+    if (from === to) return;
+    if (to === 'air') this.bus.emit('player-jumped', undefined);
+    else if (to === 'fall') this.bus.emit('player-fell', undefined);
+    else if (to === 'ground' && from === 'air') this.bus.emit('player-landed', undefined);
   }
 
   private setPhysicsFrozen(frozen: boolean): void {

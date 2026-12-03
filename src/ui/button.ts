@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getAudio } from '../game/AudioPlayer';
 import { UI } from './colors';
 import { addLabel } from './text';
 
@@ -31,6 +32,7 @@ export function addButton(
     bg.on('pointerout', () => button.setScale(1));
     bg.on('pointerup', () => {
       button.setScale(1);
+      getAudio(scene).playSfx('click');
       onClick();
     });
   }

@@ -134,5 +134,15 @@ export const BALANCE = {
     leap: { landRadius: 18, flightFraction: 0.35 },
     thorn: { radius: 12, activeTime: 0.3 },
   },
+  fx: {
+    hurt: { hitStop: 0.05, shakePx: 3, shakeTime: 0.25, edgeFlash: 0.2 }, // GAME_FEEL 2.6
+    specialHitStop: 0.03, // GAME_FEEL 3.3
+    // GAME_FEEL 3.3: screen shake of each special move [px, seconds]
+    specialShake: { ring: [2, 0.2], spear: [3, 0.3], tsunami: [3, 0.8], fan: [2, 0.2], clones: [0, 0], rain: [3, 0.4], breath: [2, 2], claws: [1, 0.1] },
+    debris: { count: 6, speedMin: 50, speedMax: 110, time: 0.35, size: 3 }, // GAME_FEEL 4.1
+    sparkle: { time: 0.18, radius: 14 }, // GAME_FEEL 5
+    heartbeatGap: 1.1, // s, GAME_FEEL 2.6
+    lowHalfHearts: 2, // one heart or less
+  },
   hud: { height: 40 },
 } as const;

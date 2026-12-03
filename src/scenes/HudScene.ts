@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { GameEvents, StickView, TypedEmitter } from '../core/events';
 import type { CharacterId } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
+import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
 import { addButton } from '../ui/button';
 import { FACE_ICON, JUMP_BUTTON } from '../game/input/zones';
 import { tr } from '../game/i18n';
@@ -28,6 +28,8 @@ export class HudScene extends Phaser.Scene {
   private stickBase!: Phaser.GameObjects.Arc;
   private stickKnob!: Phaser.GameObjects.Arc;
   private bossBar!: Phaser.GameObjects.Graphics;
+  private edge!: Phaser.GameObjects.Rectangle;
+  private pulse: Phaser.Tweens.Tween | null = null;
 
   constructor() {
     super(SceneKey.Hud);
@@ -73,6 +75,13 @@ export class HudScene extends Phaser.Scene {
     this.add.circle(BASE_WIDTH - 98, 20, 5, 0xffcc33).setStrokeStyle(1, 0x1a1428);
     this.coinText = addLabel(this, BASE_WIDTH - 60, 20, String(this.initialCoins), { align: 'right' }).setOrigin(1, 0.5);
 
+    // GAME_FEEL 2.6: the screen edge flashes red for 0.2 s when the player is hurt
+    this.edge = this.add.rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT).setOrigin(0).setStrokeStyle(10, 0xff2a2a).setAlpha(0).setDepth(900);
+    const offDamaged = this.bus.on('player-damaged', () => {
+      this.tweens.killTweensOf(this.edge);
+      this.edge.setAlpha(0.8);
+      this.tweens.add({ targets: this.edge, alpha: 0, duration: BALANCE.fx.hurt.edgeFlash * 1000 });
+    });
     this.bossBar = this.add.graphics();
     const offBossIntro = this.bus.on('boss-intro', ({ id }) => this.showBossBand(id));
     const offBossHp = this.bus.on('boss-hp-changed', ({ hp, max }) => this.drawBossBar(hp, max));
@@ -85,6 +94,8 @@ export class HudScene extends Phaser.Scene {
     const offCoins = this.bus.on('coins-changed', ({ total }) => this.setCoins(total));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offCoins();
+      offDamaged();
+      this.pulse?.stop();
       offBossIntro();
       offBossHp();
       offBossEnd();
@@ -121,8 +132,20 @@ export class HudScene extends Phaser.Scene {
     g.lineStyle(1, 0x1a1428).strokeRect(80.5, 44.5, 199, 4);
   }
 
+  /** One heart or less: the hearts pulse at 3 Hz (GAME_FEEL 2.6). */
+  private setLowPulse(on: boolean): void {
+    if (on && !this.pulse) {
+      this.pulse = this.tweens.add({ targets: this.hearts, alpha: 0.35, duration: 1000 / 6, yoyo: true, repeat: -1 }); // 3 full cycles per second
+    } else if (!on && this.pulse) {
+      this.pulse.stop();
+      this.pulse = null;
+      this.hearts.setAlpha(1);
+    }
+  }
+
   /** Hearts in the top-left, one per 2 halves (ART_BIBLE 3.1 red; empty = dark outline). */
   private drawHearts(half: number, max: number): void {
+    this.setLowPulse(half <= BALANCE.fx.lowHalfHearts);
     const g = this.hearts.clear();
     for (let i = 0; i < Math.ceil(max / 2); i++) {
       const x = 8 + i * 16;

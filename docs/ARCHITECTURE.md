@@ -227,7 +227,7 @@ CLAUDE.md の規則どおり、自信が無い部分は調べてから、`docs/t
 |---|---|---|
 | R1 | 高解像度のスマホで 360×640 をきれいに拡大する方法 → **済み**: [tech/R1-scaling.md](tech/R1-scaling.md) | 段階0 |
 | R2 | フリック・スワイプの判定の実装例と、しきい値の決め方 | 段階3(済み。[tech/R2-flick-detection.md](tech/R2-flick-detection.md)) |
-| R3 | 生成した `AudioBuffer` を Phaser 4 のサウンドに登録する方法と、スマホで音を鳴らせるようにする操作(最初のタップ) | 段階7 |
+| R3 | 生成した `AudioBuffer` を Phaser 4 のサウンドに登録する方法と、スマホで音を鳴らせるようにする操作(最初のタップ) | 段階7(済: [tech/R3-audio.md](tech/R3-audio.md)) |
 | R4 | Phaser 4 での複数の指の扱い → **済み**: [tech/R4-R5-pointers-and-cliffs.md](tech/R4-R5-pointers-and-cliffs.md) | 段階2 |
 | R5 | 崖の見た目 → **済み**: Tilemap は使わず、起動時に1枚のテクスチャへ描く([同メモ](tech/R4-R5-pointers-and-cliffs.md)) | 段階2 |
 | R6 | ピクセルアートに合う日本語フォント → **済み**: DotGothic16。[tech/R6-japanese-font.md](tech/R6-japanese-font.md) | 段階1 |

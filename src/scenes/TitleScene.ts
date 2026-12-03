@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { getAudio } from '../game/AudioPlayer';
 import { tr } from '../game/i18n';
+import { goTo } from '../game/navigation';
 import { BASE_HEIGHT, BASE_WIDTH, RENDER_SCALE, setupWorldCamera } from '../game/render-scale';
 import { addButton } from '../ui/button';
 import { UI } from '../ui/colors';
@@ -19,7 +21,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    setupWorldCamera(this);
+    setupWorldCamera(this, !this.openSettingsOnStart); // a paused scene would freeze half-way through the fade-in
+    getAudio(this).playBgm('title');
 
     addLabel(this, BASE_WIDTH / 2, 220, 'WonderDuo', { size: 'heading' });
     const tap = addLabel(this, BASE_WIDTH / 2, 400, tr(this, 'title_tap'), { color: UI.goldText });
@@ -29,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
 
     // Tap anywhere except on a button
     this.input.on('pointerup', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (over.length === 0) this.scene.start(SceneKey.StageSelect);
+      if (over.length === 0) goTo(this, SceneKey.StageSelect);
     });
 
     if (import.meta.env.DEV) {

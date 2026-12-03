@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getAudio } from '../game/AudioPlayer';
 import { tr } from '../game/i18n';
 import { leaveGame } from '../game/navigation';
 import { setupWorldCamera } from '../game/render-scale';
@@ -21,6 +22,8 @@ export class GameOverScene extends Phaser.Scene {
 
   create(): void {
     setupWorldCamera(this);
+    getAudio(this).stopBgm();
+    getAudio(this).playSfx('gameOver');
     const toCharacter: CharacterSelectData = { stage: this.session.stage };
     const panel = addModal(this, 280, 340);
     panel.add([

@@ -30,7 +30,7 @@ export class PickupSystem {
   }
 
   /** `canHeal` false = full hearts: hearts are left on the floor (GAME_FEEL 5). */
-  update(dt: number, player: Vec2, canHeal: boolean, onPick: (kind: PickupKind, value: number) => void): void {
+  update(dt: number, player: Vec2, canHeal: boolean, onPick: (kind: PickupKind, value: number, pos: Vec2) => void): void {
     for (let i = this.live.length - 1; i >= 0; i--) {
       const p = this.live[i];
       if (!p) continue;
@@ -44,7 +44,7 @@ export class PickupSystem {
         continue;
       }
       if (takeable && circlesOverlap(p.pos, BALANCE.pickup.pickRadius, player, BALANCE.enemy.playerRadius)) {
-        onPick(p.kind, p.value);
+        onPick(p.kind, p.value, p.pos);
         this.drop(p, i);
         continue;
       }

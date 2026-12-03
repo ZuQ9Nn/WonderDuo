@@ -487,3 +487,25 @@ export const TEXT = {
 ```
 - 画面に出す文字は、すべてこの表から取る(コードに直接書かない)
 - 日本語と英語でキーが揃っていることをテストで確かめる
+
+---
+
+## 16. 音と演出(段階7。実装済み)
+
+調査メモ: [tech/R3-audio.md](tech/R3-audio.md)。
+
+### 16.1 音
+- 生成: `core/audio/synth.ts`(波形テーブル・FM・フィルタ・リバーブ。乱数は使わず、同じ音になる)、`sfx.ts`(効果音24種。GAME_FEEL 8章の表。FMのベル・フィルタ付きノイズ・低音のドスン)、`bgm.ts`(コード進行から伴奏を作り、メロディは手書き。タイトル / ステージ選択 / ステージ1 / ボス / リザルトの5曲)。32 kHz。BGM はステレオ + リバーブで、ループは2周分を通して後半を使うので継ぎ目が出ない。方針と測定: [tech/R3b-modern-audio.md](tech/R3b-modern-audio.md)。入手先の候補: [tech/audio-sources.md](tech/audio-sources.md)
+- 再生: `game/AudioPlayer.ts`。生成した `AudioBuffer` を Phaser の音のキャッシュへ入れて鳴らす。効果音は起動時、BGM は起動後にバックグラウンドで 8ms ずつ生成する(必要な曲は先頭へ繰り上げ、できたら自動で鳴り始める)。最初のタップでの再生の解除は Phaser がする
+- 設定: `settings.bgm` / `settings.sfx`。効果音が OFF なら鳴らさない。BGM が OFF なら止めて、曲は覚えておき、ON に戻したら続きではなく頭から鳴らす
+- 光線は音量 0.22〜0.25、最短 0.08秒の間隔、高さを ±5%(±86 セント)ずらす
+- 出来事 → 音は `game/GameAudio.ts` がイベントバスを聞いて行う(ゲームのロジックは音を知らない)。BGM: ステージ 1 / ボス登場でボス曲 / 撃破の間は無音 / 中ボス後はステージ曲へ戻る / Result はリザルト曲 + 効果音 / GameOver は無音 + 効果音
+- ハートが半分 2 個(1個)以下: 1.1秒ごとに心音。HUD のハートが 3Hz で脈打つ
+- ボタンを押すとクリック音(`ui/button.ts`)
+
+### 16.2 演出
+- `game/Fx.ts`(イベントを聞く): 被弾 = ヒットストップ 0.05秒 + 揺れ 3px / 0.25秒(落下は除く)。必殺技 = ヒットストップ 0.03秒 + 技ごとの揺れ(GAME_FEEL 3.3)。撃破 = 破片 6個。拾う = 0.18秒のきらめき。ボスの爆発 = 破片
+- HUD: 被弾で画面の縁が赤く 0.2秒光る
+- 画面の切り替え: 黒へ 0.25秒、明るく 0.25秒(`goTo` / `leaveGame`)。フェード中の2度目のタップは無視する
+- Result: 数値を 0.4秒おきに出し、最後に評価の文字を 1.5倍から 1倍へ
+- 追加したイベント: `beam-fired` `enemy-hit` `enemy-killed` `pickup` `chest-opened` `player-jumped` `player-landed` `player-fell` `boss-enraged` `boss-dying` `boss-explosion`

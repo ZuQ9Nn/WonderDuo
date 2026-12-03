@@ -103,7 +103,10 @@ export class BossSystem {
     this.enrageFlash = Math.max(0, this.enrageFlash - dt);
 
     if (out.walking) this.walk(dt);
-    if (out.windupStarted) this.beginWindup(out.windupStarted, player);
+    if (out.windupStarted) {
+      this.beginWindup(out.windupStarted, player);
+      this.bus.emit('boss-warn', undefined);
+    }
     if (out.telegraph) this.telegraph(out.telegraph.attack, out.telegraph.progress, state.enraged);
     else this.endTelegraph();
     for (const a of out.actions) this.act(a, player);
@@ -134,6 +137,7 @@ export class BossSystem {
     if (r.enragedNow) {
       this.enrageFlash = BALANCE.boss.enrageFlash; // GAME_FEEL 4.3: a hit stop and the body glows red
       this.hooks.freeze(BALANCE.boss.enrageHitStop);
+      this.bus.emit('boss-enraged', undefined);
     }
     if (r.died) this.die();
     return r.died;
@@ -342,6 +346,7 @@ export class BossSystem {
   private die(): void {
     this.dying = true;
     this.hidden = false;
+    this.bus.emit('boss-dying', undefined);
     this.bullets.clear();
     this.hooks.clearMinions();
     this.hooks.invincibleFor(4);
@@ -363,6 +368,7 @@ export class BossSystem {
     if (!def) return;
     const x = this.pos.x + (Math.random() - 0.5) * def.radius * 2;
     const y = this.pos.y - def.radius + (Math.random() - 0.5) * def.radius * 2;
+    this.bus.emit('boss-explosion', { pos: { x, y } });
     const boom = this.scene.add.circle(x, y, 6, 0xffb23a, 0.9).setDepth(6);
     this.scene.tweens.add({ targets: boom, scale: 3, alpha: 0, duration: 300, onComplete: () => boom.destroy() });
     if (this.visual) this.visual.setAlpha(Math.max(0.2, this.visual.alpha - 0.18));

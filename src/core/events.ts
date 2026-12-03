@@ -1,5 +1,6 @@
 // Minimal typed event bus (Phaser-free so core logic can be unit tested)
 import type { SpecialId } from './special';
+import type { CharacterId, Vec2 } from './types';
 
 type Listener<T> = (payload: T) => void;
 
@@ -47,4 +48,17 @@ export type GameEvents = {
   'boss-intro': { id: 'spider' | 'witch' }; // the name band
   'boss-hp-changed': { hp: number; max: number };
   'boss-ended': undefined;
+  // Feedback events: sounds and effects only listen to these (ARCHITECTURE 6.2)
+  'beam-fired': { character: CharacterId };
+  'enemy-hit': { boss: boolean };
+  'enemy-killed': { pos: Vec2 };
+  'pickup': { kind: 'coin' | 'heart' | 'crystal'; pos: Vec2 };
+  'chest-opened': { pos: Vec2 };
+  'player-jumped': undefined;
+  'player-landed': undefined;
+  'player-fell': undefined;
+  'boss-warn': undefined; // a boss attack telegraph begins
+  'boss-enraged': undefined;
+  'boss-dying': undefined;
+  'boss-explosion': { pos: Vec2 };
 };

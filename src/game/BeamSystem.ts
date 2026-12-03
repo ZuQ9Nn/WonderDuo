@@ -50,7 +50,7 @@ export class BeamSystem {
 
   /**
    * `origins` = the player's feet plus any clones; every origin fires on the same tick.
-   * `damage` is the per-beam damage already including tier and form bonuses.
+   * `damage` is the per-beam damage already including tier and form bonuses. Returns true when a volley was fired.
    */
   update(
     dt: number,
@@ -60,10 +60,11 @@ export class BeamSystem {
     tier: WeaponTier,
     damage: number,
     onHit: BeamHitHandler,
-  ): void {
+  ): boolean {
     const b = BALANCE.beam;
     this.timer -= dt;
-    if (this.timer <= 0) {
+    const volley = this.timer <= 0;
+    if (volley) {
       this.timer = Math.max(this.timer + b.interval, 0);
       for (const origin of origins) for (const shot of weaponShots(tier)) this.fireShot(origin, facing, targets, shot, damage);
     }
@@ -78,6 +79,7 @@ export class BeamSystem {
         this.live.splice(i, 1);
       }
     }
+    return volley; // true on the frame a volley left (a sound cue)
   }
 
   /** A straight, non-aiming beam for a special move (the sword fan). */

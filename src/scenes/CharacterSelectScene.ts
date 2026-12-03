@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { CharacterId, StageId } from '../core/types';
+import { getAudio } from '../game/AudioPlayer';
 import { tr } from '../game/i18n';
+import { goTo } from '../game/navigation';
 import { BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
 import { addButton } from '../ui/button';
 import { UI } from '../ui/colors';
@@ -26,7 +28,8 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    setupWorldCamera(this);
+    setupWorldCamera(this, true);
+    getAudio(this).playBgm('select');
     addLabel(this, BASE_WIDTH / 2, 48, tr(this, 'character_select'), { size: 'heading' });
     addLabel(this, BASE_WIDTH / 2, 96, `${tr(this, 'stage_label', { n: this.stage })} ${tr(this, `stage_name_${this.stage}`)}`, {
       color: UI.goldText,
@@ -34,7 +37,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     for (const id of ['dragon', 'tiger'] as const) this.addCard(id);
 
-    addButton(this, BASE_WIDTH / 2, 600, tr(this, 'back'), () => this.scene.start(SceneKey.StageSelect), { width: 160 });
+    addButton(this, BASE_WIDTH / 2, 600, tr(this, 'back'), () => goTo(this, SceneKey.StageSelect), { width: 160 });
   }
 
   private addCard(id: CharacterId): void {
@@ -47,6 +50,6 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     const data: GameData = { stage: this.stage, character: id };
     card.setInteractive({ useHandCursor: true });
-    card.on('pointerup', () => this.scene.start(SceneKey.Game, data));
+    card.on('pointerup', () => goTo(this, SceneKey.Game, data));
   }
 }

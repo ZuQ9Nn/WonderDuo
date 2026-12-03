@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { JUMP_CONTROLS, type JumpControl, type Settings } from '../core/save';
+import { getAudio } from '../game/AudioPlayer';
 import { tr } from '../game/i18n';
 import { setupWorldCamera } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
@@ -42,7 +43,9 @@ export class SettingsScene extends Phaser.Scene {
 
   private applySettings(change: Partial<Settings>): void {
     const save = getSave(this);
-    setSave(this, { ...save, settings: { ...save.settings, ...change } });
+    const next = { ...save, settings: { ...save.settings, ...change } };
+    setSave(this, next);
+    getAudio(this).apply(next.settings); // BGM / sound effects switch at once
     this.scene.restart();
   }
 
