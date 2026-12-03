@@ -86,15 +86,15 @@ export class EnemySystem {
   }
 
   /** Applies a beam hit. Returns the enemy when it died (the caller handles drops and counters). */
-  hit(id: number, damage: number, dir: Vec2): Enemy | null {
+  hit(id: number, damage: number, dir: Vec2, push: number = BALANCE.enemy.knockback): Enemy | null {
     const i = this.list.findIndex((e) => e.id === id);
     const e = this.list[i];
     if (!e) return null;
     e.hp -= damage;
     e.flash = BALANCE.enemy.hitFlash;
     const body = e.host.body as Phaser.Physics.Arcade.Body;
-    body.x += dir.x * BALANCE.enemy.knockback;
-    body.y += dir.y * BALANCE.enemy.knockback;
+    body.x += dir.x * push;
+    body.y += dir.y * push;
     if (e.hp > 0) return null;
     this.remove(e, i, true);
     return e;

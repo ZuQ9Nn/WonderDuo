@@ -5,6 +5,7 @@ import { BALANCE } from '../data/balance';
 import { CHARACTER_SPEED } from '../data/characters';
 
 const COLOR: Record<CharacterId, number> = { dragon: 0x2a9d8f, tiger: 0xeeeeee };
+const AURA: Record<CharacterId, number> = { dragon: 0x4fd8ff, tiger: 0xfff1a8 }; // same colors as the beams
 const BLINK_HZ = 15; // GAME_FEEL 2.6
 
 /**
@@ -17,11 +18,17 @@ export class PlayerView {
   private readonly visual: Phaser.GameObjects.Rectangle;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private velocity: Vec2 = { x: 0, y: 0 };
-  readonly speed: number;
+  private readonly baseSpeed: number;
+  private speedFactor = 1;
+  private readonly aura: Phaser.GameObjects.Ellipse;
+  private form = { on: false, blink: false };
+  private readonly color: number;
 
-  constructor(scene: Phaser.Scene, character: CharacterId, at: Vec2) {
+  constructor(scene: Phaser.Scene, private readonly character: CharacterId, at: Vec2) {
     const { spriteWidth: w, spriteHeight: h, bodyWidth, bodyHeight } = BALANCE.player;
-    this.speed = CHARACTER_SPEED[character];
+    this.baseSpeed = CHARACTER_SPEED[character];
+    this.color = COLOR[character];
+    this.aura = scene.add.ellipse(at.x, at.y, 34, 40, AURA[character], 0.35).setDepth(3).setVisible(false);
     this.shadow = scene.add.ellipse(at.x, at.y, 18, 8, 0x000000, 0.3).setDepth(1);
     this.visual = scene.add.rectangle(at.x, at.y, w, h, COLOR[character]).setStrokeStyle(1, 0x1a1428).setDepth(4);
     this.sprite = scene.add.rectangle(at.x, at.y, w, h).setVisible(false);
@@ -29,6 +36,18 @@ export class PlayerView {
     this.body.setSize(bodyWidth, bodyHeight);
     this.body.setOffset((w - bodyWidth) / 2, h - bodyHeight);
     this.place(at);
+  }
+
+  get speed(): number {
+    return this.baseSpeed * this.speedFactor;
+  }
+
+  /** Transformation: a glowing aura, a brighter body, and the male speed bonus. `blink` = the form is about to end. */
+  setForm(on: boolean, blink: boolean, speedFactor: number): void {
+    this.form = { on, blink };
+    this.speedFactor = on ? speedFactor : 1;
+    this.visual.setFillStyle(on ? AURA[this.character] : this.color);
+    if (!on) this.aura.setVisible(false);
   }
 
   get body(): Phaser.Physics.Arcade.Body {
@@ -89,5 +108,7 @@ export class PlayerView {
     this.shadow.setPosition(x, y).setScale(1 - 0.35 * Math.min(1, z / BALANCE.jump.height)).setAlpha(fall > 0 ? 0 : 1);
     const blinkOff = invincibleLeft > 0 && Math.floor(invincibleLeft * BLINK_HZ * 2) % 2 === 0;
     this.visual.setAlpha(blinkOff ? 0.25 : 1);
+    const auraBlinkOff = this.form.blink && Math.floor(performance.now() / 120) % 2 === 0; // warning: the form is ending
+    this.aura.setVisible(this.form.on && !auraBlinkOff).setPosition(x, y - (h - bodyHeight) / 2 - z + drop);
   }
 }

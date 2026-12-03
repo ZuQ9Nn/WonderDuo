@@ -2,6 +2,11 @@
 // Legend: . floor  # wall  T tree (wall)  ~ pit  P start  M mid-boss arena  S shop  B boss arena
 //         W weapon chest  C chest. Top row = far end of the stage.
 // Enemy letters (phase 4): s slime, g goblin, k kobold, b bee, w wolf (see STAGE1_LEGEND in data/enemies.ts).
+import type { ChestContent } from '../../core/chest';
+
+// Chest letters in the map -> contents, taken in map order (top to bottom). W = the side-path weapon chest.
+export const STAGE1_CHESTS: Record<string, readonly ChestContent[]> = { C: ['coin30', 'heart2'], W: ['weapon'] };
+
 export const stage1Map: readonly string[] = [
   '##############################',
   '#............................#',

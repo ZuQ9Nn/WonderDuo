@@ -3,42 +3,69 @@ import { newBeam, stepBeam, type BeamState } from '../core/beam';
 import { circlesOverlap, pickTarget } from '../core/combat';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
 import type { CharacterId, Vec2 } from '../core/types';
+import { weaponShots, type Shot, type WeaponTier } from '../core/weapon';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
 export type BeamTarget = { id: number; pos: Vec2; radius: number };
-const MAX_STEP = 6; // px per collision check
-type Live = { state: BeamState; view: Phaser.GameObjects.Rectangle };
+/** `fromWeapon`: a normal volley beam (it charges the special gauge); false for special-move beams. */
+export type BeamHitHandler = (id: number, damage: number, dir: Vec2, fromWeapon: boolean) => void;
+
+type Live = {
+  state: BeamState;
+  view: Phaser.GameObjects.Rectangle;
+  damage: number;
+  radius: number;
+  pierce: boolean;
+  fromWeapon: boolean;
+  hitIds: Set<number>; // piercing beams hit each enemy once
+};
 
 const COLOR: Record<CharacterId, number> = { dragon: 0x4fd8ff, tiger: 0xfff1a8 }; // ART_BIBLE 3.1
+const MAX_STEP = 6; // px per collision check
 
-/** Automatic beam fire with weak auto-aim. Tier 1 only (one straight beam); later tiers come with stage 5. */
+function rotate(v: Vec2, angle: number): Vec2 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c };
+}
+
+/** Automatic beam fire with weak auto-aim, weapon tiers (1 beam / 3 beams / thick piercing) and extra origins (clones). */
 export class BeamSystem {
   private readonly pool: Pool<Phaser.GameObjects.Rectangle>;
   private readonly live: Live[] = [];
   private timer = 0;
-  private readonly damage: number;
-  private readonly radius: number;
+  private readonly baseRadius: number;
 
   constructor(
     scene: Phaser.Scene,
     private readonly stage: ParsedStage,
-    character: CharacterId,
+    private readonly character: CharacterId,
   ) {
     const b = BALANCE.beam;
-    this.damage = b.damage[character];
-    this.radius = b.radius[character];
+    this.baseRadius = b.radius[character];
     const width = character === 'dragon' ? 5 : 3;
     this.pool = new Pool(b.maxActive, () => scene.add.rectangle(0, 0, width, 12, COLOR[character]).setDepth(5));
   }
 
-  /** `origin` is the player's feet; `facing` the last movement direction. Calls `onHit` once per beam that connects. */
-  update(dt: number, origin: Vec2, facing: Vec2, targets: readonly BeamTarget[], onHit: (id: number, damage: number, dir: Vec2) => void): void {
+  /**
+   * `origins` = the player's feet plus any clones; every origin fires on the same tick.
+   * `damage` is the per-beam damage already including tier and form bonuses.
+   */
+  update(
+    dt: number,
+    origins: readonly Vec2[],
+    facing: Vec2,
+    targets: readonly BeamTarget[],
+    tier: WeaponTier,
+    damage: number,
+    onHit: BeamHitHandler,
+  ): void {
     const b = BALANCE.beam;
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = Math.max(this.timer + b.interval, 0);
-      this.fire(origin, facing, targets);
+      for (const origin of origins) for (const shot of weaponShots(tier)) this.fireShot(origin, facing, targets, shot, damage);
     }
 
     // Sub-steps keep a slow frame from letting a fast beam jump over a small enemy (480 px/s = 48 px at 10 fps)
@@ -53,8 +80,29 @@ export class BeamSystem {
     }
   }
 
+  /** A straight, non-aiming beam for a special move (the sword fan). */
+  fireSpecial(origin: Vec2, dir: Vec2, damage: number): void {
+    this.spawn(origin, dir, null, damage, 1, false, false);
+  }
+
+  private fireShot(origin: Vec2, facing: Vec2, targets: readonly BeamTarget[], shot: Shot, damage: number): void {
+    const b = BALANCE.beam;
+    const dir = rotate(facing, shot.angle);
+    const targetId = shot.aim ? pickTarget(origin, dir, targets, b.range, b.aimHalfAngle) : null;
+    this.spawn(origin, dir, targetId, damage, shot.widthScale, shot.pierce, true);
+  }
+
+  private spawn(origin: Vec2, dir: Vec2, targetId: number | null, damage: number, widthScale: number, pierce: boolean, fromWeapon: boolean): void {
+    const view = this.pool.acquire();
+    if (!view) return;
+    const state = newBeam(origin, dir, targetId);
+    view.setScale(widthScale, 1);
+    this.place(view, state);
+    this.live.push({ state, view, damage, radius: this.baseRadius * widthScale, pierce, fromWeapon, hitIds: new Set() });
+  }
+
   /** Moves one beam; returns true when it is finished (hit, wall or out of range). */
-  private advance(beam: Live, subDt: number, steps: number, targets: readonly BeamTarget[], onHit: (id: number, damage: number, dir: Vec2) => void): boolean {
+  private advance(beam: Live, subDt: number, steps: number, targets: readonly BeamTarget[], onHit: BeamHitHandler): boolean {
     const t = this.stage.tileSize;
     for (let n = 0; n < steps; n++) {
       const target = beam.state.targetId === null ? undefined : targets.find((e) => e.id === beam.state.targetId);
@@ -62,24 +110,19 @@ export class BeamSystem {
       beam.state = state;
       if (expired) return true;
       if (cellAt(this.stage, Math.floor(state.pos.x / t), Math.floor(state.pos.y / t)) === 'wall') return true;
-      const hit = targets.find((e) => circlesOverlap(state.pos, this.radius, e.pos, e.radius));
+      const hit = targets.find((e) => !beam.hitIds.has(e.id) && circlesOverlap(state.pos, beam.radius, e.pos, e.radius));
       if (hit) {
-        onHit(hit.id, this.damage, state.dir);
-        return true;
+        onHit(hit.id, beam.damage, state.dir, beam.fromWeapon);
+        if (!beam.pierce) return true;
+        beam.hitIds.add(hit.id);
       }
     }
-    beam.view.setPosition(beam.state.pos.x, beam.state.pos.y - 8).setRotation(Math.atan2(beam.state.dir.y, beam.state.dir.x) + Math.PI / 2);
+    this.place(beam.view, beam.state);
     return false;
   }
 
-  private fire(origin: Vec2, facing: Vec2, targets: readonly BeamTarget[]): void {
-    const view = this.pool.acquire();
-    if (!view) return;
-    const b = BALANCE.beam;
-    const targetId = pickTarget(origin, facing, targets, b.range, b.aimHalfAngle);
-    const state = newBeam(origin, facing, targetId);
+  private place(view: Phaser.GameObjects.Rectangle, state: BeamState): void {
     view.setPosition(state.pos.x, state.pos.y - 8).setRotation(Math.atan2(state.dir.y, state.dir.x) + Math.PI / 2);
-    this.live.push({ state, view });
   }
 
   get activeCount(): number {

@@ -1,0 +1,233 @@
+import Phaser from 'phaser';
+import { resolveChest, type ChestContent } from '../core/chest';
+import { rollDrops } from '../core/drops';
+import type { GameEvents, TypedEmitter } from '../core/events';
+import { addSpecial, initialGauges, isEndingSoon, isSpecialReady, isTransformed, pickCrystal, tickTransform, useSpecial, type Gauges } from '../core/gauges';
+import { dirToVector } from '../core/movement';
+import { pickSpecial, specialInvincible } from '../core/special';
+import type { CharacterId, Dir8, Vec2 } from '../core/types';
+import { weaponDamage, type WeaponTier } from '../core/weapon';
+import type { ParsedStage } from '../core/stage-parser';
+import { BALANCE } from '../data/balance';
+import { ENEMIES } from '../data/enemies';
+import { BeamSystem } from './BeamSystem';
+import { ChestSystem, type ChestSpawn } from './ChestSystem';
+import { EnemyBullets } from './EnemyBullets';
+import { EnemySystem, type Enemy, type EnemyGroups, type SpawnPoint } from './EnemySystem';
+import { PickupSystem, type PickupKind } from './PickupSystem';
+import type { PlayerView } from './PlayerView';
+import { SpecialSystem, type SpecialCtx } from './SpecialSystem';
+
+/** What the director asks of the scene (health and time belong to the scene). */
+export type DirectorHooks = {
+  hurt(halves: number, cause: 'contact' | 'stone', from: Vec2 | null): void;
+  heal(halves: number): void;
+  canHeal(): boolean;
+  invincibleFor(seconds: number): void;
+  freeze(seconds: number): void;
+  teleport(at: Vec2): void;
+};
+
+export type DirectorInput = {
+  dt: number;
+  facing: Vec2;
+  move: Dir8 | null;
+  specialPressed: boolean;
+  camTop: number;
+  viewHeight: number;
+};
+
+export type DirectorConfig = {
+  stage: ParsedStage;
+  player: PlayerView;
+  character: CharacterId;
+  bus: TypedEmitter<GameEvents>;
+  groups: EnemyGroups;
+  spawns: SpawnPoint[];
+  chests: ChestSpawn[];
+  hooks: DirectorHooks;
+};
+
+export type RunCounters = { kills: number; enemiesTotal: number; coins: number; coinsPicked: number; coinsTotal: number };
+
+/**
+ * Everything that fights: beams, enemies, stones, drops, chests, the gauges, the transformation and the
+ * special moves. GameScene keeps input, jumping, health and the camera.
+ */
+export class CombatDirector {
+  readonly enemies: EnemySystem;
+  readonly bullets: EnemyBullets;
+  readonly beams: BeamSystem;
+  readonly pickups: PickupSystem;
+  readonly chests: ChestSystem;
+  readonly specials: SpecialSystem;
+  gauges: Gauges = initialGauges();
+  tier: WeaponTier = 1;
+  readonly run: RunCounters;
+  private readonly player: PlayerView;
+  private readonly character: CharacterId;
+  private readonly bus: TypedEmitter<GameEvents>;
+  private readonly hooks: DirectorHooks;
+
+  constructor(scene: Phaser.Scene, cfg: DirectorConfig) {
+    this.player = cfg.player;
+    this.character = cfg.character;
+    this.bus = cfg.bus;
+    this.hooks = cfg.hooks;
+
+    this.bullets = new EnemyBullets(scene, cfg.stage);
+    this.enemies = new EnemySystem(scene, cfg.spawns, cfg.groups, this.bullets);
+    this.beams = new BeamSystem(scene, cfg.stage, cfg.character);
+    this.pickups = new PickupSystem(scene);
+    this.chests = new ChestSystem(scene, cfg.chests);
+    this.specials = new SpecialSystem(scene, {
+      damage: (id, amount, dir, push) => this.damageEnemy(id, amount, dir, push, false),
+      fireBeam: (origin, dir, dmg) => this.beams.fireSpecial(origin, dir, dmg),
+      teleport: (at) => this.hooks.teleport(at),
+    });
+
+    const chestCoins = cfg.chests.filter((c) => c.content === 'coin30').length * 30;
+    this.run = {
+      kills: 0,
+      enemiesTotal: cfg.spawns.length,
+      coins: 0,
+      coinsPicked: 0,
+      coinsTotal: cfg.spawns.reduce((sum, sp) => sum + ENEMIES[sp.kind].coin, 0) + chestCoins,
+    };
+  }
+
+  /** The player cannot move or jump while this is true (dragon breath, tiger claws). */
+  get immobilized(): boolean {
+    return this.specials.immobilizesPlayer;
+  }
+
+  get transformed(): boolean {
+    return isTransformed(this.gauges);
+  }
+
+  update(input: DirectorInput): void {
+    const { dt } = input;
+    const feet = this.player.feet;
+    this.tickForm(dt);
+
+    const ctx: SpecialCtx = {
+      dt,
+      player: feet,
+      facing: input.facing,
+      move: input.move,
+      camTop: input.camTop,
+      viewHeight: input.viewHeight,
+      enemies: this.enemies.targets,
+    };
+    if (input.specialPressed) this.tryStartSpecial(ctx);
+    if (this.specials.playing) this.specials.update(ctx);
+
+    this.enemies.update(dt, feet, input.camTop, input.viewHeight, (def, from) => this.hooks.hurt(def.contactDamage, 'contact', from));
+    this.bullets.update(dt, feet, () => this.hooks.hurt(1, 'stone', null));
+
+    const origins = [feet, ...this.specials.clonePositions(feet)];
+    const dmg = weaponDamage(this.character, this.tier, this.transformed);
+    this.beams.update(dt, origins, input.facing, this.enemies.targets, this.tier, dmg, (id, amount, dir, fromWeapon) => {
+      if (fromWeapon) this.addGauge(BALANCE.gauge.perBeamHit);
+      this.damageEnemy(id, amount, dir, BALANCE.enemy.knockback, fromWeapon);
+    });
+
+    this.pickups.update(dt, feet, this.hooks.canHeal(), (kind, value) => this.onPick(kind, value));
+    this.chests.update(feet, (content, at) => this.onChest(content, at));
+  }
+
+  // --- special gauge, moves ---
+
+  private addGauge(amount: number): void {
+    const next = addSpecial(this.gauges, amount, this.specials.playing);
+    if (next === this.gauges) return;
+    this.gauges = next;
+    this.emitGauge();
+  }
+
+  private emitGauge(): void {
+    this.bus.emit('special-gauge-changed', { value: this.gauges.special, full: isSpecialReady(this.gauges) });
+  }
+
+  private tryStartSpecial(ctx: SpecialCtx): void {
+    if (!isSpecialReady(this.gauges) || this.specials.playing) return;
+    const id = pickSpecial(this.character, this.tier, this.transformed);
+    const mul = this.character === 'tiger' && this.transformed ? BALANCE.gauge.femaleDamageFactor : 1;
+    this.gauges = useSpecial(this.gauges);
+    this.emitGauge();
+    this.hooks.invincibleFor(specialInvincible(id));
+    this.specials.start(id, ctx, mul);
+    this.bus.emit('special-used', { id });
+  }
+
+  // --- crystals and transformation ---
+
+  private onCrystal(): void {
+    const r = pickCrystal(this.gauges);
+    this.gauges = r.gauges;
+    this.bus.emit('crystals-changed', { count: this.gauges.crystals });
+    if (!r.transformStarted) return;
+    this.hooks.freeze(BALANCE.gauge.transformFreeze); // time stops during the transformation scene
+    this.hooks.invincibleFor(BALANCE.gauge.transformFreeze + 0.2);
+    this.applyForm();
+    this.bus.emit('transform-started', undefined);
+  }
+
+  private tickForm(dt: number): void {
+    if (!this.transformed) return;
+    const r = tickTransform(this.gauges, dt);
+    this.gauges = r.gauges;
+    if (r.extended) this.bus.emit('crystals-changed', { count: this.gauges.crystals });
+    if (r.ended) {
+      this.applyForm();
+      this.bus.emit('transform-ended', undefined);
+      this.bus.emit('transform-changed', { left: 0 });
+      return;
+    }
+    this.applyForm();
+    this.bus.emit('transform-changed', { left: this.gauges.transformLeft });
+  }
+
+  private applyForm(): void {
+    this.player.setForm(this.transformed, isEndingSoon(this.gauges), this.character === 'dragon' ? BALANCE.gauge.maleSpeedFactor : 1);
+  }
+
+  // --- damage, drops, pickups, chests ---
+
+  private damageEnemy(id: number, amount: number, dir: Vec2, push: number, byBeam: boolean): void {
+    const dead = this.enemies.hit(id, amount, dir, push);
+    if (dead) this.onKill(dead, byBeam);
+  }
+
+  private onKill(dead: Enemy, byBeam: boolean): void {
+    this.run.kills++;
+    if (byBeam) this.addGauge(BALANCE.gauge.perKill);
+    const drops = rollDrops(dead.def, Math.random);
+    if (!this.pickups.spawn('coin', dead.pos, drops.coins)) this.onPick('coin', drops.coins);
+    if (drops.heart) this.pickups.spawn('heart', { x: dead.pos.x + 8, y: dead.pos.y }, BALANCE.pickup.heal);
+    if (drops.crystal && !this.pickups.spawn('crystal', { x: dead.pos.x - 8, y: dead.pos.y }, 1)) this.onCrystal();
+  }
+
+  private onPick(kind: PickupKind, value: number): void {
+    if (kind === 'coin') this.addCoins(value);
+    else if (kind === 'heart') this.hooks.heal(value);
+    else this.onCrystal();
+  }
+
+  private addCoins(n: number): void {
+    this.run.coins += n;
+    this.run.coinsPicked += n;
+    this.bus.emit('coins-changed', { total: this.run.coins });
+  }
+
+  private onChest(content: ChestContent, at: Vec2): void {
+    const r = resolveChest(content, this.tier);
+    if (r.tier !== this.tier) {
+      this.tier = r.tier;
+      this.bus.emit('weapon-tier-changed', { tier: this.tier });
+    }
+    if (r.coins > 0) this.addCoins(r.coins);
+    if (r.healHalves > 0) this.hooks.heal(r.healHalves);
+    for (let i = 0; i < r.crystals; i++) if (!this.pickups.spawn('crystal', { x: at.x, y: at.y + 10 }, 1)) this.onCrystal();
+  }
+}

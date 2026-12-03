@@ -83,5 +83,34 @@ export const BALANCE = {
     heal: 1, // half-hearts
     pickRadius: 8,
   },
+  weapon: {
+    tierDamage: [10, 10, 14], // female; tier 2 = three beams of 10, tier 3 = one thick piercing beam of 14
+    maleFactor: 1.3,
+    sideAngle: (15 * Math.PI) / 180, // tier 2 side beams
+    thickScale: 2, // tier 3 beam width and hit radius
+    maxTier: 3,
+  },
+  gauge: {
+    specialMax: 100,
+    perBeamHit: 2,
+    perKill: 4,
+    crystalsToTransform: 3,
+    transformTime: 20, // s
+    transformFreeze: 0.6, // s, time stops during the transformation scene
+    blinkWarning: 3, // s: the form blinks before it ends
+    maleSpeedFactor: 1.35,
+    femaleDamageFactor: 1.5,
+  },
+  special: {
+    // GAME_FEEL 3.3. `invincible` = seconds the player cannot be hurt while the move plays
+    ring: { damage: 40, radius: 96, time: 0.4, push: 48, invincible: 1 },
+    spear: { damage: 60, speed: 480, range: 320, strikeDamage: 30, strikeRadius: 32, strikes: 3, strikeGap: 0.15, invincible: 1 },
+    tsunami: { damage: 80, time: 0.8, invincible: 1 },
+    fan: { damage: 25, count: 7, spread: (90 * Math.PI) / 180, speed: 480, invincible: 1 },
+    clones: { time: 5, offset: 24, invincible: 1 },
+    rain: { damage: 70, time: 0.6, invincible: 1 },
+    breath: { tickDamage: 8, tick: 0.1, time: 2, halfAngle: (30 * Math.PI) / 180, length: 160, invincible: 2 },
+    claws: { hitsPerEnemy: 4, hitDamage: 15, perEnemy: 0.25, maxEnemies: 8, invincible: 2 },
+  },
   hud: { height: 40 },
 } as const;

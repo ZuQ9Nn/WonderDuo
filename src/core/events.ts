@@ -1,4 +1,6 @@
 // Minimal typed event bus (Phaser-free so core logic can be unit tested)
+import type { SpecialId } from './special';
+
 type Listener<T> = (payload: T) => void;
 
 export class TypedEmitter<E extends Record<string, unknown>> {
@@ -34,4 +36,12 @@ export type GameEvents = {
   'player-damaged': { cause: 'fall' | 'contact' | 'stone' };
   'coins-changed': { total: number };
   'jump-requested': undefined; // the virtual JUMP button
+  'special-requested': undefined; // the face icon was tapped
+  'special-used': { id: SpecialId };
+  'special-gauge-changed': { value: number; full: boolean };
+  'crystals-changed': { count: number };
+  'transform-started': undefined;
+  'transform-ended': undefined;
+  'transform-changed': { left: number }; // seconds left while transformed (0 = human form)
+  'weapon-tier-changed': { tier: number };
 };

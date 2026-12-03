@@ -5,12 +5,12 @@ import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
-export type PickupKind = 'coin' | 'heart';
+export type PickupKind = 'coin' | 'heart' | 'crystal';
 type Pickup = { kind: PickupKind; value: number; pos: Vec2; age: number; view: Phaser.GameObjects.Arc };
 
 const MAX_PICKUPS = 40;
 const DROP_HOP = 0.35; // s (GAME_FEEL 5)
-const COLOR: Record<PickupKind, number> = { coin: 0xffcc33, heart: 0xff4d4d };
+const COLOR: Record<PickupKind, number> = { coin: 0xffcc33, heart: 0xff4d4d, crystal: 0xb06cff }; // ART_BIBLE 3.1
 
 export class PickupSystem {
   private readonly pool: Pool<Phaser.GameObjects.Arc>;
@@ -24,7 +24,7 @@ export class PickupSystem {
   spawn(kind: PickupKind, at: Vec2, value: number): boolean {
     const view = this.pool.acquire();
     if (!view) return false;
-    view.setFillStyle(COLOR[kind]).setRadius(kind === 'coin' ? 3 + Math.min(3, value / 4) : 5).setAlpha(1);
+    view.setFillStyle(COLOR[kind]).setRadius(kind === 'coin' ? 3 + Math.min(3, value / 4) : kind === 'crystal' ? 6 : 5).setAlpha(1);
     this.live.push({ kind, value, pos: { ...at }, age: 0, view });
     return true;
   }
@@ -36,7 +36,7 @@ export class PickupSystem {
       if (!p) continue;
       p.age += dt;
       const phase = p.kind === 'coin' ? coinPhase(p.age) : 'alive';
-      const takeable = p.kind === 'coin' || canHeal;
+      const takeable = p.kind !== 'heart' || canHeal;
       if (takeable) p.pos = magnetStep(p.pos, player, dt);
 
       if (phase === 'gone') {

@@ -2,22 +2,22 @@ import Phaser from 'phaser';
 import { initialCamera, playerMaxY, stepCamera, type CameraParams, type CameraState } from '../core/camera-limit';
 import { TypedEmitter, type GameEvents } from '../core/events';
 import { damage, heal, initialHealth, tickHealth, type DamageResult, type Health } from '../core/health';
-import { rollDrops } from '../core/drops';
 import { mergeIntents, type PlayerIntent } from '../core/input/intent';
 import { initialJump, stepJump, type JumpState } from '../core/jump';
 import { dirToVector } from '../core/movement';
 import { rate, type RunStats } from '../core/rating';
+import { freeze, initialTime, stepTime, type TimeState } from '../core/time-scale';
+import type { ChestContent } from '../core/chest';
 import { applyStageClear } from '../core/save';
 import { cellAt, parseStage, type ParsedStage } from '../core/stage-parser';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { ENEMIES, STAGE1_LEGEND, type EnemyDef } from '../data/enemies';
-import { stage1Map } from '../data/stages/stage1';
-import { BeamSystem } from '../game/BeamSystem';
-import { EnemyBullets } from '../game/EnemyBullets';
-import { EnemySystem, type SpawnPoint } from '../game/EnemySystem';
+import { STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
+import { STAGE1_LEGEND } from '../data/enemies';
+import { CombatDirector } from '../game/CombatDirector';
+import type { ChestSpawn } from '../game/ChestSystem';
+import type { SpawnPoint } from '../game/EnemySystem';
 import { tr } from '../game/i18n';
-import { PickupSystem, type PickupKind } from '../game/PickupSystem';
 import { DragStickSource } from '../game/input/DragStickSource';
 import { DoubleTapSource } from '../game/input/DoubleTapSource';
 import { FlickSource } from '../game/input/FlickSource';
@@ -48,11 +48,10 @@ export class GameScene extends Phaser.Scene {
   private moveAtPress: Dir8 | null = null; // movement direction just before a mouse press
   private pendingJump: { fromMouse: boolean } | null = null;
   private facing: Vec2 = { x: 0, y: -1 }; // last movement direction (beams go this way)
-  private enemies!: EnemySystem;
-  private bullets!: EnemyBullets;
-  private beams!: BeamSystem;
-  private pickups!: PickupSystem;
-  private run = { kills: 0, enemiesTotal: 0, coins: 0, coinsPicked: 0, coinsTotal: 0 };
+  private director!: CombatDirector;
+  private gameTime: TimeState = initialTime(); // game time stops during the transformation scene
+  private physicsFrozen = false;
+  private pendingSpecial = false;
 
   constructor() {
     super(SceneKey.Game);
@@ -67,7 +66,9 @@ export class GameScene extends Phaser.Scene {
     this.moveAtPress = null;
     this.pendingJump = null;
     this.facing = { x: 0, y: -1 };
-    this.run = { kills: 0, enemiesTotal: 0, coins: 0, coinsPicked: 0, coinsTotal: 0 };
+    this.gameTime = initialTime();
+    this.physicsFrozen = false;
+    this.pendingSpecial = false;
   }
 
   create(): void {
@@ -82,17 +83,35 @@ export class GameScene extends Phaser.Scene {
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
     const groups = this.addCollisions();
 
-    this.bullets = new EnemyBullets(this, this.stage);
     const spawns: SpawnPoint[] = [];
+    const chestSpawns: ChestSpawn[] = [];
+    const nextChest: Record<string, number> = {};
     for (const m of this.stage.markers) {
       const kind = STAGE1_LEGEND[m.char];
       if (kind) spawns.push({ kind, at: m.at, spawned: false });
+      const contents: readonly ChestContent[] | undefined = STAGE1_CHESTS[m.char];
+      if (contents) {
+        const n = (nextChest[m.char] = (nextChest[m.char] ?? -1) + 1); // chests of one letter take the list in map order
+        chestSpawns.push({ at: m.at, content: contents[n] ?? 'coin30' });
+      }
     }
-    this.run.enemiesTotal = spawns.length;
-    this.run.coinsTotal = spawns.reduce((sum, sp) => sum + ENEMIES[sp.kind].coin, 0);
-    this.enemies = new EnemySystem(this, spawns, groups, this.bullets);
-    this.beams = new BeamSystem(this, this.stage, this.session.character);
-    this.pickups = new PickupSystem(this);
+    this.director = new CombatDirector(this, {
+      stage: this.stage,
+      player: this.player,
+      character: this.session.character,
+      bus: this.bus,
+      groups,
+      spawns,
+      chests: chestSpawns,
+      hooks: {
+        hurt: (halves, cause, from) => this.hurt(halves, cause, from),
+        heal: (halves) => this.healPlayer(halves),
+        canHeal: () => this.health.halfHearts < this.health.maxHalfHearts,
+        invincibleFor: (seconds) => (this.health = { ...this.health, invincibleLeft: Math.max(this.health.invincibleLeft, seconds) }),
+        freeze: (seconds) => (this.gameTime = freeze(this.gameTime, seconds)),
+        teleport: (at) => this.player.place(at),
+      },
+    });
 
     this.camParams = {
       viewHeight: BASE_HEIGHT,
@@ -125,11 +144,13 @@ export class GameScene extends Phaser.Scene {
         .setDepth(1000);
     }
 
-    const hudData: HudData = { bus: this.bus, hearts: { half: this.health.halfHearts, max: this.health.maxHalfHearts }, coins: 0, jumpButton: getSave(this).settings.jumpControl === 'button' };
+    const hudData: HudData = { bus: this.bus, hearts: { half: this.health.halfHearts, max: this.health.maxHalfHearts }, coins: 0, jumpButton: getSave(this).settings.jumpControl === 'button', character: this.session.character };
     this.scene.launch(SceneKey.Hud, hudData);
 
     // Subscriptions in one place, released on shutdown
     this.bus.on('jump-requested', () => (this.pendingJump = { fromMouse: false })); // live stick direction; cleared with the bus
+    this.bus.on('special-requested', () => (this.pendingSpecial = true));
+    this.bus.on('transform-started', () => this.cameras.main.flash(300, 255, 255, 255)); // the white flash of the transformation
     const offPause = this.bus.on('pause-requested', () => this.openOverlay(SceneKey.Pause, this.session));
     const onHidden = () => this.openOverlay(SceneKey.Pause, this.session); // GDD 2: auto pause
     this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
@@ -142,36 +163,49 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    const dt = Math.min(delta / 1000, 0.1); // a long frame (tab switch) must not teleport the player
+    const real = Math.min(delta / 1000, 0.1); // a long frame (tab switch) must not teleport the player
+    const t = stepTime(this.gameTime, real);
+    this.gameTime = t.state;
+    this.setPhysicsFrozen(t.frozen);
+    if (t.frozen) return; // the transformation scene: everything holds still
+    const dt = t.dt;
+
     const intent = mergeIntents([this.keyboard.intent(), this.stick.intent()]);
     this.health = tickHealth(this.health, dt);
+    const locked = this.director.immobilized; // dragon breath / tiger claws
 
     const feet = this.player.feet;
     const jumpRequest = this.consumeJumpRequest(intent);
-    const out = stepJump(
-      this.jump,
-      {
-        jumpPressed: jumpRequest.pressed,
-        moveDir: jumpRequest.dir,
-        speed: this.player.speed,
-        feet,
-        overPit: this.isPit(feet),
-        safe: this.isSafe(feet),
-        isPit: (p) => this.isPit(p),
-      },
-      dt,
-      BALANCE.jump,
-    );
-    this.jump = out.state;
-
-    if (out.canMove) this.player.steer(intent.move, dt);
-    else if (out.fixedVelocity) this.player.setFixedVelocity(out.fixedVelocity);
-
-    if (out.respawnAt) this.onRespawn(out.respawnAt);
+    if (locked) {
+      // The player holds still; any jump in progress is cancelled so nothing carries over the move
+      this.jump = { ...initialJump(), lastSafe: this.jump.lastSafe };
+      this.player.setFixedVelocity({ x: 0, y: 0 });
+    } else {
+      const out = stepJump(
+        this.jump,
+        {
+          jumpPressed: jumpRequest.pressed,
+          moveDir: jumpRequest.dir,
+          speed: this.player.speed,
+          feet,
+          overPit: this.isPit(feet),
+          safe: this.isSafe(feet),
+          isPit: (p) => this.isPit(p),
+        },
+        dt,
+        BALANCE.jump,
+      );
+      this.jump = out.state;
+      if (out.canMove) this.player.steer(intent.move, dt);
+      else if (out.fixedVelocity) this.player.setFixedVelocity(out.fixedVelocity);
+      if (out.respawnAt) this.onRespawn(out.respawnAt);
+    }
     this.prevMove = intent.move;
     if (intent.move !== null) this.facing = dirToVector(intent.move);
 
-    this.updateCombat(dt);
+    const specialPressed = intent.specialPressed || this.pendingSpecial;
+    this.pendingSpecial = false;
+    this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, camTop: this.camState.y, viewHeight: BASE_HEIGHT });
 
     // Camera first, so the "bottom edge of the screen" limit uses this frame's value
     this.camState = stepCamera(this.camState, this.player.feet.y, dt, this.camParams);
@@ -182,39 +216,16 @@ export class GameScene extends Phaser.Scene {
     this.player.syncFromBody(this.jump.z, fall, 1 - 0.7 * fall, this.health.invincibleLeft);
   }
 
-  /** Beams, enemies, stones and pickups for one frame (all of them hit the player even while jumping). */
-  private updateCombat(dt: number): void {
-    const feet = this.player.feet;
-    this.enemies.update(dt, feet, this.camState.y, BASE_HEIGHT, (def, from) => this.onContact(def, from));
-    this.bullets.update(dt, feet, () => this.hurt(1, 'stone', null));
-    this.beams.update(dt, feet, this.facing, this.enemies.targets, (id, dmg, dir) => this.onBeamHit(id, dmg, dir));
-    const canHeal = this.health.halfHearts < this.health.maxHalfHearts;
-    this.pickups.update(dt, feet, canHeal, (kind, value) => this.onPick(kind, value));
+  private setPhysicsFrozen(frozen: boolean): void {
+    if (frozen === this.physicsFrozen) return;
+    this.physicsFrozen = frozen;
+    if (frozen) this.physics.pause();
+    else this.physics.resume();
   }
 
-  private onBeamHit(id: number, dmg: number, dir: Vec2): void {
-    const dead = this.enemies.hit(id, dmg, dir);
-    if (!dead) return;
-    this.run.kills++;
-    const drops = rollDrops(dead.def, Math.random);
-    if (!this.pickups.spawn('coin', dead.pos, drops.coins)) this.onPick('coin', drops.coins);
-    if (drops.heart) this.pickups.spawn('heart', { x: dead.pos.x + 8, y: dead.pos.y }, BALANCE.pickup.heal);
-    // drops.crystal: the beast crystal arrives with transformation in phase 5
-  }
-
-  private onPick(kind: PickupKind, value: number): void {
-    if (kind === 'coin') {
-      this.run.coins += value;
-      this.run.coinsPicked += value;
-      this.bus.emit('coins-changed', { total: this.run.coins });
-    } else {
-      this.health = heal(this.health, value);
-      this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
-    }
-  }
-
-  private onContact(def: EnemyDef, from: Vec2): void {
-    this.hurt(def.contactDamage, 'contact', from);
+  private healPlayer(halves: number): void {
+    this.health = heal(this.health, halves);
+    this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
   }
 
   /** Normal damage (respects invincibility). `from` = where the hit came from, for the push-back. */
@@ -298,7 +309,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private debugClear(): void {
-    const { kills, enemiesTotal, coinsPicked, coinsTotal } = this.run;
+    const { kills, enemiesTotal, coinsPicked, coinsTotal } = this.director.run;
     const stats: RunStats = { halfHearts: this.health.halfHearts, kills, enemiesTotal, coinsPicked, coinsTotal };
     const rating = rate(stats);
     const outcome = applyStageClear(getSave(this), this.session.stage, rating.rank);

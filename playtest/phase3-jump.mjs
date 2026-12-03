@@ -21,7 +21,7 @@ export default [
     game.scene.start('Game', { stage: 1, character: 'tiger' });` },
   { name: 'Game up', action: 'waitFor', expression: `!!${scene}.player`, timeout: 5000 },
   // No enemies: this scenario is about jumping and falling only
-  { name: 'empty field', action: 'eval', code: `${scene}.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.enemies.list.length = 0` },
+  { name: 'empty field', action: 'eval', code: `${scene}.director.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.director.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.director.enemies.list.length = 0` },
 
   // --- Space jump over pit band A ---
   placeAt(100, 856),
@@ -82,7 +82,7 @@ export default [
     for (const sc of game.scene.getScenes(false)) game.scene.stop(sc.scene.key);
     game.scene.start('Game', { stage: 1, character: 'tiger' });` },
   { name: 'Game up 2', action: 'waitFor', expression: `!!${scene}.player`, timeout: 5000 },
-  { name: 'empty field 2', action: 'eval', code: `${scene}.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.enemies.list.length = 0` },
+  { name: 'empty field 2', action: 'eval', code: `${scene}.director.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.director.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.director.enemies.list.length = 0` },
   placeAt(100, 1100),
   { name: 'settle 4', action: 'wait', ms: 300 },
   { name: 'click 1 down', action: 'eval', code: mouse('mousedown', 180, 400) },
@@ -153,7 +153,7 @@ export default [
     for (const sc of game.scene.getScenes(false)) game.scene.stop(sc.scene.key);
     game.scene.start('Game', { stage: 1, character: 'tiger' });` },
   { name: 'Game up 3', action: 'waitFor', expression: `!!${scene}.player && !!game.scene.getScene('Hud').coinText`, timeout: 5000 },
-  { name: 'empty field 3', action: 'eval', code: `${scene}.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.enemies.list.length = 0` },
+  { name: 'empty field 3', action: 'eval', code: `${scene}.director.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.director.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.director.enemies.list.length = 0` },
   { name: 'JUMP button is shown in button mode', action: 'expect', expect: { expression: `!!game.scene.getScene('Hud').jumpButton`, equals: true } },
   placeAt(100, 1100),
   { name: 'settle 3b', action: 'wait', ms: 300 },
