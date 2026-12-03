@@ -8,6 +8,7 @@ export const SceneKey = {
   Hud: 'Hud',
   Pause: 'Pause',
   Shop: 'Shop',
+  Debug: 'Debug',
   GameOver: 'GameOver',
   Result: 'Result',
 } as const;

@@ -35,7 +35,8 @@ import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale'
 import { getSave, setSave } from '../game/save-store';
 import { buildStageView } from '../game/StageView';
 import { addButton } from '../ui/button';
-import type { GameData, HudData, ResultData, ShopData } from '../types/scene-data';
+import type { DebugData, GameData, HudData, ResultData, ShopData } from '../types/scene-data';
+import { addLabel } from '../ui/text';
 import { SceneKey } from '../types/scene-keys';
 
 /** Stage play. Phase 2: movement, camera, walls. Enemies, jump and combat come in later phases. */
@@ -49,6 +50,7 @@ export class GameScene extends Phaser.Scene {
   private camState!: CameraState;
   private camParams!: CameraParams;
   private jump: JumpState = initialJump();
+  private debugNoGameOver = false; // dev only: hearts can reach 0 without ending the run
   private health: Health = initialHealth(BALANCE.health.startHalfHearts);
   private prevMove: Dir8 | null = null; // last frame's movement direction
   private moveAtPress: Dir8 | null = null; // movement direction just before a mouse press
@@ -73,6 +75,7 @@ export class GameScene extends Phaser.Scene {
     this.bus = new TypedEmitter<GameEvents>();
     this.jump = initialJump();
     this.health = initialHealth(BALANCE.health.startHalfHearts);
+    this.debugNoGameOver = false;
     this.prevMove = null;
     this.moveAtPress = null;
     this.pendingJump = null;
@@ -165,15 +168,7 @@ export class GameScene extends Phaser.Scene {
     else if (control === 'doubletap') new DoubleTapSource(this, requestJump);
     // 'button': the HUD's JUMP button emits 'jump-requested'; the right mouse button and Space always work
 
-    if (import.meta.env.DEV) {
-      addButton(this, 90, 72, tr(this, 'debug_clear'), () => this.debugClear(), { width: 160 }).setDepth(1000);
-      addButton(this, 90, 124, tr(this, 'debug_game_over'), () => this.openOverlay(SceneKey.GameOver, this.session), { width: 160 })
-        .setDepth(1000);
-      addButton(this, 90, 176, tr(this, 'debug_shop'), () => this.openShop(), { width: 160 }).setDepth(1000);
-      addButton(this, 90, 228, tr(this, 'debug_mid_boss'), () => this.debugWarp('mid'), { width: 160 }).setDepth(1000);
-      addButton(this, 90, 280, tr(this, 'debug_boss'), () => this.debugWarp('boss'), { width: 160 }).setDepth(1000);
-      addButton(this, 90, 332, tr(this, 'debug_boss_hp'), () => this.director.boss.debugWeaken(), { width: 160 }).setDepth(1000);
-    }
+    if (import.meta.env.DEV) this.createDebugButton();
 
     const hudData: HudData = { bus: this.bus, hearts: { half: this.health.halfHearts, max: this.health.maxHalfHearts }, coins: 0, jumpButton: getSave(this).settings.jumpControl === 'button', character: this.session.character };
     this.scene.launch(SceneKey.Hud, hudData);
@@ -297,6 +292,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Dev only: jump to an arena's entrance so a boss can be tried at once. */
+  /** Dev only: a small "D" at the top left (under the HUD band) opens the full-screen debug menu. */
+  private createDebugButton(): void {
+    const actions = (): DebugData['actions'] => [
+      { label: tr(this, this.debugNoGameOver ? 'debug_gameover_off' : 'debug_gameover_on'), run: () => (this.debugNoGameOver = !this.debugNoGameOver) },
+      { label: tr(this, 'debug_clear'), run: () => this.debugClear() },
+      { label: tr(this, 'debug_game_over'), run: () => this.openOverlay(SceneKey.GameOver, this.session) },
+      { label: tr(this, 'debug_shop'), run: () => this.openShop() },
+      { label: tr(this, 'debug_mid_boss'), run: () => this.debugWarp('mid') },
+      { label: tr(this, 'debug_boss'), run: () => this.debugWarp('boss') },
+      { label: tr(this, 'debug_boss_hp'), run: () => this.director.boss.debugWeaken() },
+    ];
+    const box = this.add.rectangle(0, 0, 26, 26, 0x2a1f4a, 0.8).setStrokeStyle(1, 0xffcc33).setScrollFactor(0);
+    const d = addLabel(this, 0, 0, 'D', { color: '#ffcc33' }).setScrollFactor(0);
+    this.add.container(15, BALANCE.hud.height + 15, [box, d]).setScrollFactor(0).setDepth(1000);
+    box.setInteractive({ useHandCursor: true });
+    box.on('pointerup', () => this.openOverlay(SceneKey.Debug, { actions: actions() } satisfies DebugData));
+  }
+
   private debugWarp(kind: ArenaKind): void {
     const arena = this.arenas.find((a) => a.def.kind === kind);
     if (!arena || this.lockedArena()) return;
@@ -352,7 +365,7 @@ export class GameScene extends Phaser.Scene {
     this.health = result.health;
     this.bus.emit('player-damaged', { cause });
     this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
-    if (result.dead) this.openOverlay(SceneKey.GameOver, this.session);
+    if (result.dead && !this.debugNoGameOver) this.openOverlay(SceneKey.GameOver, this.session);
     return true;
   }
 

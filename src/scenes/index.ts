@@ -1,5 +1,6 @@
 import { BootScene } from './BootScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
+import { DebugScene } from './DebugScene';
 import { GameOverScene } from './GameOverScene';
 import { GameScene } from './GameScene';
 import { HudScene } from './HudScene';
@@ -21,6 +22,7 @@ export const SCENES = [
   HudScene,
   PauseScene,
   ShopScene,
+  DebugScene,
   GameOverScene,
   ResultScene,
 ];

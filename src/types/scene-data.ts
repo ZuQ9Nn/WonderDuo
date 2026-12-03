@@ -11,3 +11,4 @@ export type GameData = { stage: StageId; character: CharacterId };
 export type HudData = { bus: TypedEmitter<GameEvents>; hearts: { half: number; max: number }; coins: number; jumpButton: boolean; character: CharacterId };
 export type ResultData = GameData & { stats: RunStats; rating: RatingResult; newlyUnlocked: StageId | null };
 export type ShopData = { state: ShopState; buy: (item: ShopItem) => ShopResult };
+export type DebugData = { actions: { label: string; run: () => void }[] };
