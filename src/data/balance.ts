@@ -112,5 +112,27 @@ export const BALANCE = {
     breath: { tickDamage: 8, tick: 0.1, time: 2, halfAngle: (30 * Math.PI) / 180, length: 160, invincible: 2 },
     claws: { hitsPerEnemy: 4, hitDamage: 15, perEnemy: 0.25, maxEnemies: 8, invincible: 2 },
   },
+  shop: { weapon: 150, armor: 100, heal: 50, healHalves: 4, armorHalves: 2, rearm: 40 }, // GDD 5.5; rearm = px to walk away before the shop can open again
+  boss: {
+    arenaMarkerRow: 6, // the boss marker sits this many tiles below the arena's top edge
+    lockMargin: 48, // px above the arena's bottom edge where the arena locks
+    cameraRate: 6, // how fast the camera settles onto the arena
+    clampMargin: 10,
+    intro: 2, // s of invulnerability (GDD 7.2)
+    contactDamage: 2, // a boss body or attack costs a full heart
+    maxSpiderlings: 6,
+    hitFlash: 0.06,
+    enrageFlash: 0.5,
+    enrageHitStop: 0.08,
+    deathShake: { px: 6, time: 0.8 },
+    deathSlow: { scale: 0.3, time: 0.6 },
+    explosions: { count: 5, gap: 0.18 },
+    resultDelay: 1,
+    leapShake: { px: 4, time: 0.3 },
+    bullet: { ringSpeed: 90, aimedSpeed: 80, radius: 4 },
+    thread: { speed: 140, range: 140, radius: 5, slowTime: 2, webLife: 5, webRadius: 10 },
+    leap: { landRadius: 22, flightFraction: 0.35 },
+    thorn: { radius: 14, activeTime: 0.4 },
+  },
   hud: { height: 40 },
 } as const;

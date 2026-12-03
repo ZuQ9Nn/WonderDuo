@@ -10,7 +10,9 @@ import { weaponDamage, type WeaponTier } from '../core/weapon';
 import type { ParsedStage } from '../core/stage-parser';
 import { BALANCE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
+import type { ArenaDef, ArenaKind } from '../core/arena';
 import { BeamSystem } from './BeamSystem';
+import { BOSS_TARGET_ID, BossSystem } from './BossSystem';
 import { ChestSystem, type ChestSpawn } from './ChestSystem';
 import { EnemyBullets } from './EnemyBullets';
 import { EnemySystem, type Enemy, type EnemyGroups, type SpawnPoint } from './EnemySystem';
@@ -26,6 +28,10 @@ export type DirectorHooks = {
   invincibleFor(seconds: number): void;
   freeze(seconds: number): void;
   teleport(at: Vec2): void;
+  slowPlayer(seconds: number): void;
+  slowTime(seconds: number, scale: number): void;
+  shake(px: number, seconds: number): void;
+  bossDefeated(kind: ArenaKind): void;
 };
 
 export type DirectorInput = {
@@ -61,6 +67,9 @@ export class CombatDirector {
   readonly pickups: PickupSystem;
   readonly chests: ChestSystem;
   readonly specials: SpecialSystem;
+  readonly boss: BossSystem;
+  armorBought = false; // SHOP: one more heart, once per stage
+  private arenaKind: ArenaKind = 'mid';
   gauges: Gauges = initialGauges();
   tier: WeaponTier = 1;
   readonly run: RunCounters;
@@ -86,6 +95,25 @@ export class CombatDirector {
       teleport: (at) => this.hooks.teleport(at),
     });
 
+    this.boss = new BossSystem(scene, this.bullets, cfg.bus, {
+      hurt: (halves, cause, from) => this.hooks.hurt(halves, cause, from),
+      slowPlayer: (seconds) => this.hooks.slowPlayer(seconds),
+      freeze: (seconds) => this.hooks.freeze(seconds),
+      slowTime: (seconds, scale) => this.hooks.slowTime(seconds, scale),
+      shake: (px, seconds) => this.hooks.shake(px, seconds),
+      invincibleFor: (seconds) => this.hooks.invincibleFor(seconds),
+      summon: (kind, at) => {
+        // DETAILED_DESIGN 6.3: at most 6 baby spiders at a time
+        if (kind === 'spiderling' && this.enemies.list.filter((e) => e.summoned && e.def.id === 'spiderling').length >= BALANCE.boss.maxSpiderlings) return;
+        this.enemies.summon(kind, at);
+      },
+      clearMinions: () => this.enemies.clearSummoned(),
+      dropCrystal: (at) => {
+        if (!this.pickups.spawn('crystal', at, 1)) this.onCrystal();
+      },
+      defeated: () => this.hooks.bossDefeated(this.arenaKind),
+    });
+
     const chestCoins = cfg.chests.filter((c) => c.content === 'coin30').length * 30;
     this.run = {
       kills: 0,
@@ -105,6 +133,25 @@ export class CombatDirector {
     return isTransformed(this.gauges);
   }
 
+  /** The player entered a boss arena (the scene has locked the camera). */
+  startArena(arena: ArenaDef): void {
+    this.arenaKind = arena.kind;
+    this.boss.start(arena);
+  }
+
+  /** SHOP: the scene has computed the new state; the director owns coins and the weapon tier. */
+  applyShop(coins: number, tier: WeaponTier, armorBought: boolean): void {
+    if (coins !== this.run.coins) {
+      this.run.coins = coins; // spending does not touch coinsPicked: the rating counts what was picked up
+      this.bus.emit('coins-changed', { total: coins });
+    }
+    if (tier !== this.tier) {
+      this.tier = tier;
+      this.bus.emit('weapon-tier-changed', { tier });
+    }
+    this.armorBought = armorBought;
+  }
+
   update(input: DirectorInput): void {
     const { dt } = input;
     const feet = this.player.feet;
@@ -117,17 +164,18 @@ export class CombatDirector {
       move: input.move,
       camTop: input.camTop,
       viewHeight: input.viewHeight,
-      enemies: this.enemies.targets,
+      enemies: [...this.enemies.targets, ...this.boss.targets],
     };
     if (input.specialPressed) this.tryStartSpecial(ctx);
     if (this.specials.playing) this.specials.update(ctx);
 
     this.enemies.update(dt, feet, input.camTop, input.viewHeight, (def, from) => this.hooks.hurt(def.contactDamage, 'contact', from));
-    this.bullets.update(dt, feet, () => this.hooks.hurt(1, 'stone', null));
+    this.bullets.update(dt, feet, (halves) => this.hooks.hurt(halves, 'stone', null));
+    this.boss.update(dt, feet);
 
     const origins = [feet, ...this.specials.clonePositions(feet)];
     const dmg = weaponDamage(this.character, this.tier, this.transformed);
-    this.beams.update(dt, origins, input.facing, this.enemies.targets, this.tier, dmg, (id, amount, dir, fromWeapon) => {
+    this.beams.update(dt, origins, input.facing, [...this.enemies.targets, ...this.boss.targets], this.tier, dmg, (id, amount, dir, fromWeapon) => {
       if (fromWeapon) this.addGauge(BALANCE.gauge.perBeamHit);
       this.damageEnemy(id, amount, dir, BALANCE.enemy.knockback, fromWeapon);
     });
@@ -195,11 +243,16 @@ export class CombatDirector {
   // --- damage, drops, pickups, chests ---
 
   private damageEnemy(id: number, amount: number, dir: Vec2, push: number, byBeam: boolean): void {
+    if (id === BOSS_TARGET_ID) {
+      this.boss.hit(amount);
+      return;
+    }
     const dead = this.enemies.hit(id, amount, dir, push);
     if (dead) this.onKill(dead, byBeam);
   }
 
   private onKill(dead: Enemy, byBeam: boolean): void {
+    if (dead.summoned) return; // a boss's minions do not count and drop nothing
     this.run.kills++;
     if (byBeam) this.addGauge(BALANCE.gauge.perKill);
     const drops = rollDrops(dead.def, Math.random);

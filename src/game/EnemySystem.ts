@@ -15,6 +15,7 @@ export type Enemy = {
   ai: AiState;
   pos: Vec2;
   hp: number;
+  summoned: boolean; // called by a boss: not counted, drops nothing
   flash: number;
   host: Phaser.GameObjects.Rectangle; // invisible physics body
   visual: Phaser.GameObjects.Rectangle;
@@ -100,7 +101,20 @@ export class EnemySystem {
     return e;
   }
 
-  private create(sp: SpawnPoint): void {
+  /** A boss calls a minion: it does not count toward the kill ratio and is removed with the boss. */
+  summon(kind: EnemyId, at: Vec2): void {
+    this.create({ kind, at, spawned: true }, true);
+  }
+
+  /** Removes every summoned minion without drops (the boss died). */
+  clearSummoned(): void {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const e = this.list[i];
+      if (e?.summoned) this.remove(e, i, true);
+    }
+  }
+
+  private create(sp: SpawnPoint, summoned = false): void {
     const def = ENEMIES[sp.kind];
     const d = def.radius * 2;
     const id = this.nextId++;
@@ -110,7 +124,7 @@ export class EnemySystem {
     body.setSize(d, d);
     const visual = this.scene.add.rectangle(sp.at.x, sp.at.y, d, d, def.color).setStrokeStyle(1, 0x1a1428).setDepth(3);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
-    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, flash: 0, host, visual, shadow });
+    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, shadow });
   }
 
   private remove(e: Enemy, index: number, killed = false): void {

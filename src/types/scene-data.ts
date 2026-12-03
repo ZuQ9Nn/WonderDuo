@@ -1,4 +1,5 @@
 import type { TypedEmitter, GameEvents } from '../core/events';
+import type { ShopItem, ShopResult, ShopState } from '../core/shop';
 import type { RatingResult, RunStats } from '../core/rating';
 import type { CharacterId, StageId } from '../core/types';
 
@@ -9,3 +10,4 @@ export type CharacterSelectData = { stage: StageId };
 export type GameData = { stage: StageId; character: CharacterId };
 export type HudData = { bus: TypedEmitter<GameEvents>; hearts: { half: number; max: number }; coins: number; jumpButton: boolean; character: CharacterId };
 export type ResultData = GameData & { stats: RunStats; rating: RatingResult; newlyUnlocked: StageId | null };
+export type ShopData = { state: ShopState; buy: (item: ShopItem) => ShopResult };

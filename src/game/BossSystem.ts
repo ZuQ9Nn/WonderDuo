@@ -1,0 +1,383 @@
+import Phaser from 'phaser';
+import { circlesOverlap, normalize } from '../core/combat';
+import { initialBoss, hitBoss, stepBoss, type BossAction, type BossState } from '../core/boss';
+import type { ArenaDef } from '../core/arena';
+import type { GameEvents, TypedEmitter } from '../core/events';
+import type { Vec2 } from '../core/types';
+import { BALANCE } from '../data/balance';
+import { BOSS_COUNTS, BOSSES, type BossAttackId, type BossDef } from '../data/bosses';
+import type { EnemyId } from '../data/enemies';
+import type { BeamTarget } from './BeamSystem';
+import type { EnemyBullets } from './EnemyBullets';
+
+export const BOSS_TARGET_ID = 1_000_000; // ids of grunts count up from 1
+
+/** What the boss asks of the scene (health, time and the camera belong to the scene). */
+export type BossHooks = {
+  hurt(halves: number, cause: 'contact' | 'stone', from: Vec2 | null): void;
+  slowPlayer(seconds: number): void;
+  freeze(seconds: number): void;
+  slowTime(seconds: number, scale: number): void;
+  shake(px: number, seconds: number): void;
+  invincibleFor(seconds: number): void;
+  summon(kind: EnemyId, at: Vec2): void;
+  clearMinions(): void;
+  dropCrystal(at: Vec2): void;
+  defeated(): void; // the death sequence is over
+};
+
+type Thread = { pos: Vec2; vel: Vec2; travelled: number; view: Phaser.GameObjects.Arc };
+type Web = { pos: Vec2; life: number; view: Phaser.GameObjects.Arc };
+
+const BLINK_HZ = 8;
+const VANISH_TIME = 0.4; // GDD 7.4: the witch fades for 0.4 s, the arrival spot glows for 0.5 s
+const THORN_COLOR = 0x3fae4a;
+
+/** One mid-boss or boss at a time: the pure state machine drives it, this class draws and applies the effects. */
+export class BossSystem {
+  private def: BossDef | null = null;
+  private arena: ArenaDef | null = null;
+  private state: BossState | null = null;
+  private pos: Vec2 = { x: 0, y: 0 };
+  private dir: 1 | -1 = 1;
+  private flash = 0;
+  private enrageFlash = 0;
+  private hidden = false;
+  private lift = 0; // px the body is lifted (the spider's leap)
+  private leapFrom: Vec2 = { x: 0, y: 0 };
+  private leapTo: Vec2 = { x: 0, y: 0 };
+  private blinkTo: Vec2 = { x: 0, y: 0 };
+  private marks: Vec2[] = [];
+  private thornLeft = 0;
+  private visual: Phaser.GameObjects.Rectangle | null = null;
+  private shadow: Phaser.GameObjects.Ellipse | null = null;
+  private readonly mark: Phaser.GameObjects.Arc; // leap shadow / blink arrival glow (reused)
+  private readonly markViews: Phaser.GameObjects.Arc[] = [];
+  private readonly threads: Thread[] = [];
+  private readonly webs: Web[] = [];
+  private dying = false;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly bullets: EnemyBullets,
+    private readonly bus: TypedEmitter<GameEvents>,
+    private readonly hooks: BossHooks,
+  ) {
+    this.mark = scene.add.circle(0, 0, 10, 0xff3030, 0.35).setDepth(1).setVisible(false);
+  }
+
+  get active(): boolean {
+    return this.def !== null;
+  }
+
+  /** Beam / special target: only while the boss is on the field and can be hurt. */
+  get targets(): BeamTarget[] {
+    if (!this.def || !this.state || this.hidden || this.dying) return [];
+    if (this.state.phase === 'intro' || this.state.phase === 'dead') return [];
+    return [{ id: BOSS_TARGET_ID, pos: this.pos, radius: this.def.radius }];
+  }
+
+  start(arena: ArenaDef): void {
+    const def = BOSSES[arena.boss];
+    this.def = def;
+    this.arena = arena;
+    this.state = initialBoss(def.id);
+    this.pos = { ...arena.bossAt };
+    this.dir = 1;
+    this.dying = false;
+    this.hidden = false;
+    const d = def.radius * 2;
+    this.visual = this.scene.add.rectangle(this.pos.x, this.pos.y, d, d, def.color).setStrokeStyle(2, 0x1a1428).setDepth(3);
+    this.shadow = this.scene.add.ellipse(this.pos.x, this.pos.y, d + 6, 8, 0x000000, 0.3).setDepth(1);
+    this.bus.emit('boss-intro', { id: def.id });
+    this.bus.emit('boss-hp-changed', { hp: def.hp, max: def.hp });
+    this.hooks.shake(2, 0.6); // GAME_FEEL 4.3
+  }
+
+  update(dt: number, player: Vec2): void {
+    if (!this.def || !this.state || !this.arena || !this.visual || !this.shadow || this.dying) return;
+    const def = this.def;
+    const { state, out } = stepBoss(this.state, def.id, dt);
+    this.state = state;
+    this.flash = Math.max(0, this.flash - dt);
+    this.enrageFlash = Math.max(0, this.enrageFlash - dt);
+
+    if (out.walking) this.walk(dt);
+    if (out.windupStarted) this.beginWindup(out.windupStarted, player);
+    if (out.telegraph) this.telegraph(out.telegraph.attack, out.telegraph.progress, state.enraged);
+    else this.endTelegraph();
+    for (const a of out.actions) this.act(a, player);
+
+    this.updateThorns(dt, player);
+    this.updateThreads(dt, player);
+    this.updateWebs(dt, player);
+
+    const touching = state.phase !== 'intro' && !this.hidden && circlesOverlap(this.pos, def.radius, player, BALANCE.enemy.playerRadius);
+    if (touching) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', this.pos);
+
+    this.draw(out.telegraph !== null);
+  }
+
+  /** A beam / special hit. Returns true when it was the killing blow. */
+  hit(amount: number): boolean {
+    if (!this.def || !this.state || this.dying) return false;
+    const r = hitBoss(this.state, this.def.id, amount);
+    if (r.state === this.state) return false; // the intro: invulnerable
+    this.state = r.state;
+    this.flash = BALANCE.boss.hitFlash;
+    this.bus.emit('boss-hp-changed', { hp: r.state.hp, max: this.def.hp });
+    if (r.enragedNow) {
+      this.enrageFlash = BALANCE.boss.enrageFlash; // GAME_FEEL 4.3: a hit stop and the body glows red
+      this.hooks.freeze(BALANCE.boss.enrageHitStop);
+    }
+    if (r.died) this.die();
+    return r.died;
+  }
+
+  // --- attacks ---
+
+  private walk(dt: number): void {
+    const a = this.arena;
+    const def = this.def;
+    if (!a || !def) return;
+    this.pos.x += this.dir * def.speed * dt;
+    const min = a.left + 40;
+    const max = a.left + a.width - 40;
+    if (this.pos.x < min || this.pos.x > max) {
+      this.pos.x = Math.min(max, Math.max(min, this.pos.x));
+      this.dir = this.dir === 1 ? -1 : 1;
+    }
+  }
+
+  /** Decides the target spots when the telegraph starts: they are fixed so the player can read them. */
+  private beginWindup(attack: BossAttackId, player: Vec2): void {
+    const a = this.arena;
+    if (!a) return;
+    if (attack === 'leap') {
+      this.leapFrom = { ...this.pos };
+      this.leapTo = { x: Math.min(a.left + a.width - 24, Math.max(a.left + 24, player.x)), y: Math.min(a.top + a.height - 24, Math.max(a.top + 70, player.y)) };
+    } else if (attack === 'blink') {
+      this.blinkTo = this.pickBlinkSpot(player);
+    } else if (attack === 'thorns') {
+      this.marks = [{ ...player }];
+      for (let i = 1; i < BOSS_COUNTS.thornMarks; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = 30 + Math.random() * 40;
+        this.marks.push({ x: Math.min(a.left + a.width - 16, Math.max(a.left + 16, player.x + Math.cos(ang) * r)), y: Math.min(a.top + a.height - 16, Math.max(a.top + 60, player.y + Math.sin(ang) * r)) });
+      }
+    }
+  }
+
+  private pickBlinkSpot(player: Vec2): Vec2 {
+    const a = this.arena;
+    if (!a) return this.pos;
+    let best: Vec2 = { x: a.left + a.width / 2, y: a.top + 120 };
+    for (let i = 0; i < 6; i++) {
+      const c = { x: a.left + 40 + Math.random() * (a.width - 80), y: a.top + 70 + Math.random() * 200 };
+      best = c;
+      if (Math.hypot(c.x - player.x, c.y - player.y) > 90) break;
+    }
+    return best;
+  }
+
+  private telegraph(attack: BossAttackId, progress: number, enraged: boolean): void {
+    const def = this.def;
+    if (!def) return;
+    if (attack === 'leap') {
+      const f = BALANCE.boss.leap.flightFraction;
+      this.mark.setVisible(true).setPosition(this.leapTo.x, this.leapTo.y).setRadius(BALANCE.boss.leap.landRadius * (0.4 + 0.6 * progress)).setFillStyle(0xff3030, 0.35);
+      const flight = (progress - (1 - f)) / f; // the last part of the telegraph is the jump
+      if (flight > 0) {
+        this.pos = { x: this.leapFrom.x + (this.leapTo.x - this.leapFrom.x) * flight, y: this.leapFrom.y + (this.leapTo.y - this.leapFrom.y) * flight };
+        this.lift = Math.sin(Math.PI * flight) * 36;
+      }
+    } else if (attack === 'blink') {
+      const windup = enraged ? 0.6 : 0.9;
+      const vanish = VANISH_TIME / windup;
+      this.hidden = progress >= vanish;
+      this.lift = 0;
+      if (progress >= vanish) this.mark.setVisible(true).setPosition(this.blinkTo.x, this.blinkTo.y).setRadius(14).setFillStyle(0xfff1a8, 0.5);
+    } else if (attack === 'thorns') {
+      this.showMarks(0xff3030, 0.35);
+    }
+  }
+
+  private endTelegraph(): void {
+    if (this.hidden && this.state?.phase !== 'windup') this.hidden = false;
+    this.lift = 0;
+    this.mark.setVisible(false);
+  }
+
+  private act(a: BossAction, player: Vec2): void {
+    const i = a.enraged ? 1 : 0;
+    switch (a.attack) {
+      case 'thread': {
+        const n = BOSS_COUNTS.threadDirs[i] ?? 3;
+        const base = Math.atan2(player.y - this.pos.y, player.x - this.pos.x);
+        for (let k = 0; k < n; k++) this.fireThread(base + (k - (n - 1) / 2) * BOSS_COUNTS.threadSpread);
+        break;
+      }
+      case 'leap': {
+        this.pos = { ...this.leapTo };
+        this.lift = 0;
+        this.hooks.shake(BALANCE.boss.leapShake.px, BALANCE.boss.leapShake.time);
+        if (circlesOverlap(this.pos, BALANCE.boss.leap.landRadius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', this.pos);
+        break;
+      }
+      case 'brood':
+        for (let k = 0; k < BOSS_COUNTS.brood; k++) {
+          const ang = (k / BOSS_COUNTS.brood) * Math.PI * 2 + Math.PI / 2;
+          this.hooks.summon('spiderling', { x: this.pos.x + Math.cos(ang) * 26, y: this.pos.y + Math.sin(ang) * 26 });
+        }
+        break;
+      case 'blink':
+        this.pos = { ...this.blinkTo };
+        this.hidden = false;
+        break;
+      case 'ring': {
+        const count = BOSS_COUNTS.ringBullets[i] ?? 12;
+        const offset = (a.n * Math.PI * 2) / count / 3;
+        for (let k = 0; k < count; k++) {
+          const ang = (k / count) * Math.PI * 2 + offset;
+          this.fireBullet({ x: Math.cos(ang), y: Math.sin(ang) }, BALANCE.boss.bullet.ringSpeed, 0xb04aff);
+        }
+        break;
+      }
+      case 'aimed':
+        this.fireBullet(normalize({ x: player.x - this.pos.x, y: player.y - this.pos.y }), BALANCE.boss.bullet.aimedSpeed, 0xff7ad0);
+        break;
+      case 'thorns':
+        this.thornLeft = BALANCE.boss.thorn.activeTime;
+        this.showMarks(THORN_COLOR, 0.85);
+        break;
+      case 'call':
+        for (const side of [-1, 1]) this.hooks.summon('wolf', { x: this.pos.x + side * 40, y: this.pos.y + 20 });
+        break;
+    }
+  }
+
+  private fireBullet(dir: Vec2, speed: number, color: number): void {
+    this.bullets.fire(this.pos, dir, { speed, radius: BALANCE.boss.bullet.radius, damage: BALANCE.boss.contactDamage, color });
+  }
+
+  private fireThread(angle: number): void {
+    const t = BALANCE.boss.thread;
+    const view = this.scene.add.circle(this.pos.x, this.pos.y, t.radius, 0xf2f2f2).setStrokeStyle(1, 0x1a1428).setDepth(5);
+    this.threads.push({ pos: { ...this.pos }, vel: { x: Math.cos(angle) * t.speed, y: Math.sin(angle) * t.speed }, travelled: 0, view });
+  }
+
+  // --- projectiles and zones ---
+
+  private updateThreads(dt: number, player: Vec2): void {
+    const t = BALANCE.boss.thread;
+    for (let i = this.threads.length - 1; i >= 0; i--) {
+      const s = this.threads[i];
+      if (!s) continue;
+      s.pos = { x: s.pos.x + s.vel.x * dt, y: s.pos.y + s.vel.y * dt };
+      s.travelled += t.speed * dt;
+      s.view.setPosition(s.pos.x, s.pos.y);
+      const hitPlayer = circlesOverlap(s.pos, t.radius, player, BALANCE.enemy.playerRadius);
+      if (hitPlayer) this.hooks.slowPlayer(t.slowTime); // no damage: only slows (GDD 7.3)
+      if (hitPlayer || s.travelled >= t.range) {
+        if (!hitPlayer) this.webs.push({ pos: { ...s.pos }, life: t.webLife, view: this.scene.add.circle(s.pos.x, s.pos.y, t.webRadius, 0xf2f2f2, 0.35).setStrokeStyle(1, 0xf2f2f2).setDepth(1) });
+        s.view.destroy();
+        this.threads.splice(i, 1);
+      }
+    }
+  }
+
+  private updateWebs(dt: number, player: Vec2): void {
+    const t = BALANCE.boss.thread;
+    for (let i = this.webs.length - 1; i >= 0; i--) {
+      const w = this.webs[i];
+      if (!w) continue;
+      w.life -= dt;
+      if (circlesOverlap(w.pos, t.webRadius, player, BALANCE.enemy.playerRadius)) this.hooks.slowPlayer(0.3);
+      if (w.life <= 0) {
+        w.view.destroy();
+        this.webs.splice(i, 1);
+      } else w.view.setAlpha(w.life < 1 ? w.life * 0.35 : 0.35);
+    }
+  }
+
+  private showMarks(color: number, alpha: number): void {
+    while (this.markViews.length < this.marks.length) this.markViews.push(this.scene.add.circle(0, 0, BALANCE.boss.thorn.radius, color, alpha).setDepth(1));
+    this.markViews.forEach((v, i) => {
+      const m = this.marks[i];
+      if (m) v.setVisible(true).setPosition(m.x, m.y).setFillStyle(color, alpha);
+      else v.setVisible(false);
+    });
+  }
+
+  private updateThorns(dt: number, player: Vec2): void {
+    if (this.thornLeft <= 0) {
+      if (this.state?.phase !== 'windup' || this.state.attack !== 'thorns') for (const v of this.markViews) v.setVisible(false);
+      return;
+    }
+    this.thornLeft -= dt;
+    for (const m of this.marks) if (circlesOverlap(m, BALANCE.boss.thorn.radius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', m);
+  }
+
+  // --- drawing ---
+
+  private draw(telegraphing: boolean): void {
+    const def = this.def;
+    if (!def || !this.visual || !this.shadow) return;
+    const blinkRed = telegraphing && Math.floor(this.scene.time.now / 1000 * BLINK_HZ * 2) % 2 === 0;
+    const glow = this.enrageFlash > 0 && Math.floor(this.scene.time.now / 60) % 2 === 0;
+    const color = this.flash > 0 ? 0xffffff : blinkRed || glow ? 0xff2a2a : def.color;
+    const intro = this.state?.phase === 'intro';
+    const alpha = this.hidden ? 0 : intro ? 0.6 + 0.4 * Math.sin(this.scene.time.now / 60) ** 2 : 1; // the intro flickers: invulnerable
+    this.visual.setFillStyle(color).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
+    this.shadow.setPosition(this.pos.x, this.pos.y).setAlpha(this.hidden ? 0 : 1);
+  }
+
+  // --- death (GAME_FEEL 4.3) ---
+
+  private die(): void {
+    this.dying = true;
+    this.hidden = false;
+    this.bullets.clear();
+    this.hooks.clearMinions();
+    this.hooks.invincibleFor(4);
+    this.hooks.shake(BALANCE.boss.deathShake.px, BALANCE.boss.deathShake.time);
+    this.hooks.slowTime(BALANCE.boss.deathSlow.time, BALANCE.boss.deathSlow.scale);
+    for (const th of this.threads) th.view.destroy();
+    this.threads.length = 0;
+    this.thornLeft = 0;
+    for (const v of this.markViews) v.setVisible(false);
+    this.mark.setVisible(false);
+    this.bus.emit('boss-hp-changed', { hp: 0, max: this.def?.hp ?? 0 });
+    const ex = BALANCE.boss.explosions;
+    for (let i = 0; i < ex.count; i++) this.scene.time.delayedCall(i * ex.gap * 1000, () => this.explode());
+    this.scene.time.delayedCall((ex.count * ex.gap + BALANCE.boss.resultDelay) * 1000, () => this.finish());
+  }
+
+  private explode(): void {
+    const def = this.def;
+    if (!def) return;
+    const x = this.pos.x + (Math.random() - 0.5) * def.radius * 2;
+    const y = this.pos.y - def.radius + (Math.random() - 0.5) * def.radius * 2;
+    const boom = this.scene.add.circle(x, y, 6, 0xffb23a, 0.9).setDepth(6);
+    this.scene.tweens.add({ targets: boom, scale: 3, alpha: 0, duration: 300, onComplete: () => boom.destroy() });
+    if (this.visual) this.visual.setAlpha(Math.max(0.2, this.visual.alpha - 0.18));
+  }
+
+  private finish(): void {
+    const at = { ...this.pos };
+    this.visual?.destroy();
+    this.shadow?.destroy();
+    for (const w of this.webs) w.view.destroy();
+    this.webs.length = 0;
+    this.visual = null;
+    this.shadow = null;
+    const kind = this.arena?.kind;
+    this.def = null;
+    this.state = null;
+    this.arena = null;
+    this.dying = false;
+    this.bus.emit('boss-ended', undefined);
+    if (kind === 'mid') this.hooks.dropCrystal(at); // GDD 5.4: the mid-boss always drops a beast crystal
+    this.hooks.defeated();
+  }
+}

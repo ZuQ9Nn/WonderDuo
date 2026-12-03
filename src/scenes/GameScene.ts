@@ -6,13 +6,16 @@ import { mergeIntents, type PlayerIntent } from '../core/input/intent';
 import { initialJump, stepJump, type JumpState } from '../core/jump';
 import { dirToVector } from '../core/movement';
 import { rate, type RunStats } from '../core/rating';
-import { freeze, initialTime, stepTime, type TimeState } from '../core/time-scale';
+import { arenaFromMarker, clampToArena, lockCameraY, shouldLock, type ArenaDef, type ArenaKind, type ArenaPhase } from '../core/arena';
+import { buy, type ShopItem, type ShopResult, type ShopState } from '../core/shop';
+import { freeze, initialTime, slow, stepTime, type TimeState } from '../core/time-scale';
+import type { WeaponTier } from '../core/weapon';
 import type { ChestContent } from '../core/chest';
 import { applyStageClear } from '../core/save';
 import { cellAt, parseStage, type ParsedStage } from '../core/stage-parser';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
+import { STAGE1_ARENAS, STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
 import { STAGE1_LEGEND } from '../data/enemies';
 import { CombatDirector } from '../game/CombatDirector';
 import type { ChestSpawn } from '../game/ChestSystem';
@@ -29,7 +32,7 @@ import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale'
 import { getSave, setSave } from '../game/save-store';
 import { buildStageView } from '../game/StageView';
 import { addButton } from '../ui/button';
-import type { GameData, HudData, ResultData } from '../types/scene-data';
+import type { GameData, HudData, ResultData, ShopData } from '../types/scene-data';
 import { SceneKey } from '../types/scene-keys';
 
 /** Stage play. Phase 2: movement, camera, walls. Enemies, jump and combat come in later phases. */
@@ -52,6 +55,11 @@ export class GameScene extends Phaser.Scene {
   private gameTime: TimeState = initialTime(); // game time stops during the transformation scene
   private physicsFrozen = false;
   private pendingSpecial = false;
+  private arenas: { def: ArenaDef; phase: ArenaPhase }[] = [];
+  private slowLeft = 0; // spider thread: the player is slowed
+  private shopAt: Vec2[] = [];
+  private shopArmed = true;
+  private finished = false;
 
   constructor() {
     super(SceneKey.Game);
@@ -69,6 +77,11 @@ export class GameScene extends Phaser.Scene {
     this.gameTime = initialTime();
     this.physicsFrozen = false;
     this.pendingSpecial = false;
+    this.arenas = [];
+    this.slowLeft = 0;
+    this.shopAt = [];
+    this.shopArmed = true;
+    this.finished = false;
   }
 
   create(): void {
@@ -89,6 +102,9 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.stage.markers) {
       const kind = STAGE1_LEGEND[m.char];
       if (kind) spawns.push({ kind, at: m.at, spawned: false });
+      if (m.char === 'S') this.shopAt.push(m.at);
+      const arena = STAGE1_ARENAS.find((a) => a.marker === m.char);
+      if (arena) this.arenas.push({ def: arenaFromMarker(arena.kind, arena.boss, m.at, this.stage.tileSize, worldW, BASE_WIDTH, BASE_HEIGHT), phase: 'waiting' });
       const contents: readonly ChestContent[] | undefined = STAGE1_CHESTS[m.char];
       if (contents) {
         const n = (nextChest[m.char] = (nextChest[m.char] ?? -1) + 1); // chests of one letter take the list in map order
@@ -110,6 +126,10 @@ export class GameScene extends Phaser.Scene {
         invincibleFor: (seconds) => (this.health = { ...this.health, invincibleLeft: Math.max(this.health.invincibleLeft, seconds) }),
         freeze: (seconds) => (this.gameTime = freeze(this.gameTime, seconds)),
         teleport: (at) => this.player.place(at),
+        slowPlayer: (seconds) => (this.slowLeft = Math.max(this.slowLeft, seconds)),
+        slowTime: (seconds, scale) => (this.gameTime = slow(this.gameTime, seconds, scale)),
+        shake: (px, seconds) => this.cameras.main.shake(seconds * 1000, px / BASE_WIDTH),
+        bossDefeated: (kind) => this.onBossDefeated(kind),
       },
     });
 
@@ -172,6 +192,8 @@ export class GameScene extends Phaser.Scene {
 
     const intent = mergeIntents([this.keyboard.intent(), this.stick.intent()]);
     this.health = tickHealth(this.health, dt);
+    this.slowLeft = Math.max(0, this.slowLeft - dt);
+    this.player.setSlowed(this.slowLeft > 0);
     const locked = this.director.immobilized; // dragon breath / tiger claws
 
     const feet = this.player.feet;
@@ -207,13 +229,68 @@ export class GameScene extends Phaser.Scene {
     this.pendingSpecial = false;
     this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, camTop: this.camState.y, viewHeight: BASE_HEIGHT });
 
+    this.updateArenas();
+    this.updateShop();
+
     // Camera first, so the "bottom edge of the screen" limit uses this frame's value
-    this.camState = stepCamera(this.camState, this.player.feet.y, dt, this.camParams);
-    this.player.clampFeetY(playerMaxY(this.camState, this.camParams, 8));
-    this.placeCamera(this.cameras.main);
+    const arena = this.lockedArena();
+    if (arena) {
+      // A boss arena: the camera settles on the arena and the player is held inside it
+      this.camState = { ...this.camState, ...lockCameraY(this.camState.y, this.camState.bestY, arena.top, dt) };
+      const m = BALANCE.boss.clampMargin;
+      this.player.clampFeetBox(arena.left + m, arena.left + arena.width - m, arena.top + m + 4, arena.top + arena.height - 8);
+    } else {
+      this.camState = stepCamera(this.camState, this.player.feet.y, dt, this.camParams);
+      this.player.clampFeetY(playerMaxY(this.camState, this.camParams, 8));
+    }
+    this.placeCamera(this.cameras.main, arena);
 
     const fall = this.jump.mode === 'fall' ? this.jump.t / BALANCE.jump.fallTime : 0;
     this.player.syncFromBody(this.jump.z, fall, 1 - 0.7 * fall, this.health.invincibleLeft);
+  }
+
+  private lockedArena(): ArenaDef | null {
+    return this.arenas.find((a) => a.phase === 'locked')?.def ?? null;
+  }
+
+  /** Closes an arena when the player walks in (DETAILED_DESIGN 7.4) and starts its boss. */
+  private updateArenas(): void {
+    if (this.lockedArena()) return;
+    const next = this.arenas.find((a) => a.phase === 'waiting' && shouldLock(a.def, this.player.feet.y));
+    if (!next) return;
+    next.phase = 'locked';
+    this.director.startArena(next.def);
+  }
+
+  private onBossDefeated(kind: ArenaKind): void {
+    const arena = this.arenas.find((a) => a.phase === 'locked');
+    if (arena) arena.phase = 'cleared'; // the walls open and the camera follows again
+    if (kind === 'boss') this.finishStage();
+  }
+
+  /** The shop is a platform: stepping on it stops the game and opens the goods (GDD 5.5). */
+  private updateShop(): void {
+    const feet = this.player.feet;
+    const near = (at: Vec2, r: number) => Math.hypot(at.x - feet.x, at.y - feet.y) <= r;
+    if (this.shopAt.some((at) => near(at, 14))) {
+      if (!this.shopArmed || this.lockedArena()) return;
+      this.shopArmed = false;
+      const data: ShopData = { state: this.shopState(), buy: (item) => this.buyItem(item) };
+      this.openOverlay(SceneKey.Shop, data);
+    } else if (!this.shopAt.some((at) => near(at, BALANCE.shop.rearm))) this.shopArmed = true;
+  }
+
+  private shopState(): ShopState {
+    return { coins: this.director.run.coins, tier: this.director.tier, armorBought: this.director.armorBought, halfHearts: this.health.halfHearts, maxHalfHearts: this.health.maxHalfHearts };
+  }
+
+  private buyItem(item: ShopItem): ShopResult {
+    const r = buy(this.shopState(), item);
+    if (!r.ok) return r;
+    this.director.applyShop(r.state.coins, r.state.tier as WeaponTier, r.state.armorBought);
+    this.health = { ...this.health, halfHearts: r.state.halfHearts, maxHalfHearts: r.state.maxHalfHearts };
+    this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
+    return r;
   }
 
   private setPhysicsFrozen(frozen: boolean): void {
@@ -282,9 +359,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Camera shows the 360x640 window at (x, y); x follows the player inside the world width. */
-  private placeCamera(camera: Phaser.Cameras.Scene2D.Camera): void {
+  private placeCamera(camera: Phaser.Cameras.Scene2D.Camera, arena: ArenaDef | null = null): void {
     const worldW = this.stage.cols * this.stage.tileSize;
-    const x = Phaser.Math.Clamp(this.player.feet.x - BASE_WIDTH / 2, 0, Math.max(0, worldW - BASE_WIDTH));
+    const x = arena ? arena.left : Phaser.Math.Clamp(this.player.feet.x - BASE_WIDTH / 2, 0, Math.max(0, worldW - BASE_WIDTH));
     // With origin (0,0) and zoom k, scroll is the top-left of the view in world px
     camera.setScroll(Math.round(x), Math.round(this.camState.y));
   }
@@ -309,6 +386,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private debugClear(): void {
+    this.finishStage();
+  }
+
+  /** The boss is down: rate the run, save it and show the result. */
+  private finishStage(): void {
+    if (this.finished) return;
+    this.finished = true;
     const { kills, enemiesTotal, coinsPicked, coinsTotal } = this.director.run;
     const stats: RunStats = { halfHearts: this.health.halfHearts, kills, enemiesTotal, coinsPicked, coinsTotal };
     const rating = rate(stats);

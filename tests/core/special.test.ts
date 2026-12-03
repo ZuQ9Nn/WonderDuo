@@ -91,6 +91,6 @@ describe('time scale', () => {
     expect(stepTime(t, 0.02).dt).toBe(0.02);
   });
   it('keeps the longer of overlapping freezes', () => {
-    expect(freeze({ freezeLeft: 0.5 }, 0.2).freezeLeft).toBe(0.5);
+    expect(freeze({ ...initialTime(), freezeLeft: 0.5 }, 0.2).freezeLeft).toBe(0.5);
   });
 });

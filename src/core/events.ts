@@ -44,4 +44,7 @@ export type GameEvents = {
   'transform-ended': undefined;
   'transform-changed': { left: number }; // seconds left while transformed (0 = human form)
   'weapon-tier-changed': { tier: number };
+  'boss-intro': { id: 'spider' | 'witch' }; // the name band
+  'boss-hp-changed': { hp: number; max: number };
+  'boss-ended': undefined;
 };

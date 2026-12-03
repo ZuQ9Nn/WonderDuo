@@ -19,7 +19,7 @@ const start = (character, jumpControl = 'doubletap') => [
   { name: `Game up (${character})`, action: 'waitFor', expression: `!!${D} && !!${hud}.coinText`, timeout: 5000 },
   { name: 'empty field', action: 'eval', code: `${D}.enemies.spawns.forEach((s) => (s.spawned = true)); ${clear}
     ${D}.beams.timer = 1e9; // no auto-fire: only the special move deals damage
-    ${g}.player.place({ x: 240, y: 1150 });` },
+    ${g}.player.place({ x: 240, y: 2334 });` },
   { name: 'settle', action: 'wait', ms: 300 },
 ];
 const clear = `{ const L = ${D}.enemies.list; for (const e of L) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } L.length = 0; }`;
@@ -42,7 +42,7 @@ export default [
   ...start('tiger'),
 
   // --- Gauge fills by hitting, the face icon lights up when full ---
-  { name: 'beams on, goblin ahead', action: 'eval', code: `${D}.beams.timer = 0; ${enemy('goblin', 240, 1050)}` },
+  { name: 'beams on, goblin ahead', action: 'eval', code: `${D}.beams.timer = 0; ${enemy('goblin', 240, 2234)}` },
   { name: 'gauge grows when beams hit', action: 'waitFor', expression: `${D}.gauges.special > 0`, timeout: 3000, poll: 30 },
   { name: 'beams off again', action: 'eval', code: `${D}.beams.timer = 1e9; ${clear}` },
   { name: 'gauge full', action: 'eval', code: arm(1) },
@@ -50,7 +50,7 @@ export default [
   { name: 'icon glowing', action: 'screenshot' },
 
   // --- Face icon tap fires the move (tiger tier 1 = sword fan) and empties the gauge ---
-  { name: 'kobold 140 ahead', action: 'eval', code: enemy('kobold', 240, 1010) },
+  { name: 'kobold 140 ahead', action: 'eval', code: enemy('kobold', 240, 2194) },
   { name: 'move the pointer to the icon', action: 'eval', code: mouse('mousemove', 316, 588) },
   { name: 'settle pointer', action: 'wait', ms: 50 },
   { name: 'tap icon down', action: 'eval', code: mouse('mousedown', 316, 588) },
@@ -74,7 +74,7 @@ export default [
   { name: 'beams off', action: 'eval', code: `${D}.beams.timer = 1e9; ${D}.tier = 1;` },
 
   // --- Tier 3: light rain hits every enemy on screen, not the ones off screen ---
-  { name: 'two on screen, one far above', action: 'eval', code: `${enemy('goblin', 150, 1050)}; window.__a = ${last}; ${enemy('goblin', 330, 1100)}; window.__b = ${last}; ${enemy('goblin', 240, 200)}; window.__c = ${last};` },
+  { name: 'two on screen, one far above', action: 'eval', code: `${enemy('goblin', 150, 2234)}; window.__a = ${last}; ${enemy('goblin', 330, 2284)}; window.__b = ${last}; ${enemy('goblin', 240, 1384)}; window.__c = ${last};` },
   { name: 'tier 3 (rain)', action: 'eval', code: arm(3) },
   ...pressE,
   { name: 'rain hit both on-screen enemies (70)', action: 'waitFor', expression: `window.__a.hp === 930 && window.__b.hp === 930`, timeout: 2500, poll: 30 },
@@ -84,7 +84,7 @@ export default [
 
   // --- Transformation: 3 crystals, time stops 0.6 s, 20 s, stored crystals extend it, otherwise it ends ---
   { name: 'clear 3', action: 'eval', code: clear },
-  { name: 'goblin near, to prove time stops', action: 'eval', code: `${enemy('goblin', 240, 1000)}; window.__x0 = ${last}.pos.x; window.__y0 = ${last}.pos.y;` },
+  { name: 'goblin near, to prove time stops', action: 'eval', code: `${enemy('goblin', 240, 2184)}; window.__x0 = ${last}.pos.x; window.__y0 = ${last}.pos.y;` },
   { name: 'crystal 1', action: 'eval', code: `${D}.onCrystal()` },
   { name: 'crystal 2', action: 'eval', code: `${D}.onCrystal()` },
   { name: 'crystals shown', action: 'expect', expect: { expression: `${D}.gauges.crystals`, equals: 2 } },
@@ -109,7 +109,7 @@ export default [
 
   // --- Ultra move while transformed (tiger = claws, 8 enemies max, then back to the start spot) ---
   ...transform,
-  { name: 'three goblins on screen', action: 'eval', code: `${enemy('goblin', 150, 1000)}; window.__a = ${last}; ${enemy('goblin', 330, 1040)}; window.__b = ${last}; ${enemy('goblin', 240, 960)}; window.__c = ${last}; window.__o = { ...${g}.player.feet };` },
+  { name: 'three goblins on screen', action: 'eval', code: `${enemy('goblin', 150, 2184)}; window.__a = ${last}; ${enemy('goblin', 330, 2224)}; window.__b = ${last}; ${enemy('goblin', 240, 2144)}; window.__c = ${last}; window.__o = { ...${g}.player.feet };` },
   { name: 'gauge full', action: 'eval', code: arm(1) },
   ...pressE,
   { name: 'claws playing', action: 'waitFor', expression: `${D}.specials.id === 'claws'`, timeout: 1000, poll: 20 },
@@ -140,21 +140,21 @@ export default [
   // --- Dragon: speed x1.35, wave ring / spear / tsunami by tier, dragon breath when transformed ---
   ...start('dragon'),
   { name: 'dragon base speed 102', action: 'expect', expect: { expression: `Math.round(${g}.player.speed)`, equals: 102 } },
-  { name: 'goblin 60px ahead', action: 'eval', code: enemy('goblin', 240, 1090) },
+  { name: 'goblin 60px ahead', action: 'eval', code: enemy('goblin', 240, 2274) },
   { name: 'tier 1 (ring)', action: 'eval', code: arm(1) },
   ...pressE,
   { name: 'ring hit once (40)', action: 'waitFor', expression: `${last}.hp === 960`, timeout: 2000, poll: 30 },
   { name: 'ring', action: 'screenshot' },
   { name: 'wait', action: 'wait', ms: 700 },
   { name: 'clear 5', action: 'eval', code: clear },
-  { name: 'kobold 140 ahead', action: 'eval', code: enemy('kobold', 240, 1010) },
+  { name: 'kobold 140 ahead', action: 'eval', code: enemy('kobold', 240, 2194) },
   { name: 'tier 2 (spear)', action: 'eval', code: arm(2) },
   ...pressE,
   { name: 'spear 60 + 3 lightning x 30 = 150', action: 'waitFor', expression: `${last}.hp === 850`, timeout: 3000, poll: 30 },
   { name: 'spear', action: 'screenshot' },
   { name: 'wait 2', action: 'wait', ms: 600 },
   { name: 'clear 6', action: 'eval', code: clear },
-  { name: 'two goblins at different heights', action: 'eval', code: `${enemy('goblin', 100, 1000)}; window.__a = ${last}; ${enemy('goblin', 400, 1100)}; window.__b = ${last};` },
+  { name: 'two goblins at different heights', action: 'eval', code: `${enemy('goblin', 100, 2184)}; window.__a = ${last}; ${enemy('goblin', 400, 2284)}; window.__b = ${last};` },
   { name: 'tier 3 (tsunami)', action: 'eval', code: arm(3) },
   ...pressE,
   { name: 'tsunami hit both (80)', action: 'waitFor', expression: `window.__a.hp === 920 && window.__b.hp === 920`, timeout: 3000, poll: 30 },
@@ -163,7 +163,7 @@ export default [
   { name: 'clear 7', action: 'eval', code: clear },
   ...transform,
   { name: 'transformed dragon is faster (x1.35)', action: 'expect', expect: { expression: `Math.round(${g}.player.speed)`, equals: 138 } },
-  { name: 'kobold 140 ahead for the breath', action: 'eval', code: `${enemy('kobold', 240, 1010)}; window.__o = { ...${g}.player.feet };` },
+  { name: 'kobold 140 ahead for the breath', action: 'eval', code: `${enemy('kobold', 240, 2194)}; window.__o = { ...${g}.player.feet };` },
   { name: 'gauge full', action: 'eval', code: arm(1) },
   ...pressE,
   { name: 'dragon breath playing', action: 'waitFor', expression: `${D}.specials.id === 'breath'`, timeout: 1000, poll: 20 },

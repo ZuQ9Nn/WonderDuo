@@ -62,6 +62,7 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
     }
 
     case 'goblin':
+    case 'spiderling': // small and quick: plain chase
       return { state: s, out: out({ velocity: scale(toward(self, target), speed) }) };
 
     case 'kobold': {

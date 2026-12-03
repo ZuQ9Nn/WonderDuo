@@ -29,14 +29,14 @@ export default [
 
   // Crossing the pit band over the bridge (rows 56-61 = y 896..992); start is at y ~1216
   { name: 'hold Up', action: 'eval', code: `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', keyCode: 38, which: 38, bubbles: true }))` },
-  { name: 'walk up over the bridge', action: 'waitFor', expression: `${feet}.y < 893`, timeout: 8000, poll: 20 },
+  { name: 'walk up over the bridge', action: 'waitFor', expression: `${feet}.y < 2077`, timeout: 8000, poll: 20 },
   { name: 'release Up', action: 'eval', code: `window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp', key: 'ArrowUp', keyCode: 38, which: 38, bubbles: true }))` },
-  { name: 'crossed the pit band', action: 'expect', expect: { expression: `${feet}.y < 896`, equals: true } },
+  { name: 'crossed the pit band', action: 'expect', expect: { expression: `${feet}.y < 2080`, equals: true } },
   { name: 'camera follows the player (player on screen)', action: 'expect', expect: { expression: `${feet}.y - ${scene}.cameras.main.scrollY > 0 && ${feet}.y - ${scene}.cameras.main.scrollY < 640`, equals: true } },
   { name: 'cliffs', action: 'screenshot' },
 
   // Walls: walk left into the border wall (x = 16) and stay out of it
-  { name: 'move away from the pits', action: 'eval', code: `${scene}.player.place({ x: 242, y: 856 })` },
+  { name: 'move away from the pits', action: 'eval', code: `${scene}.player.place({ x: 242, y: 2040 })` },
   { name: 'settle', action: 'wait', ms: 300 },
   { name: 'hold Left', action: 'eval', code: `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', key: 'ArrowLeft', keyCode: 37, which: 37, bubbles: true }))` },
   { name: 'walk left into the wall', action: 'waitFor', expression: `${scene}.player.body.x < 40`, timeout: 8000, poll: 20 },

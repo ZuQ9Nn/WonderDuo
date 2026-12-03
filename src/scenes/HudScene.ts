@@ -27,6 +27,7 @@ export class HudScene extends Phaser.Scene {
   jumpButton?: Phaser.GameObjects.Arc; // only in 'button' jump mode
   private stickBase!: Phaser.GameObjects.Arc;
   private stickKnob!: Phaser.GameObjects.Arc;
+  private bossBar!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super(SceneKey.Hud);
@@ -72,6 +73,10 @@ export class HudScene extends Phaser.Scene {
     this.add.circle(BASE_WIDTH - 98, 20, 5, 0xffcc33).setStrokeStyle(1, 0x1a1428);
     this.coinText = addLabel(this, BASE_WIDTH - 60, 20, String(this.initialCoins), { align: 'right' }).setOrigin(1, 0.5);
 
+    this.bossBar = this.add.graphics();
+    const offBossIntro = this.bus.on('boss-intro', ({ id }) => this.showBossBand(id));
+    const offBossHp = this.bus.on('boss-hp-changed', ({ hp, max }) => this.drawBossBar(hp, max));
+    const offBossEnd = this.bus.on('boss-ended', () => this.bossBar.clear());
     const offStick = this.bus.on('stick-changed', (view) => this.showStick(view));
     const offHearts = this.bus.on('hearts-changed', ({ half, max }) => this.drawHearts(half, max));
     const offGauge = this.bus.on('special-gauge-changed', ({ value, full }) => this.drawGauge(value, full));
@@ -80,6 +85,9 @@ export class HudScene extends Phaser.Scene {
     const offCoins = this.bus.on('coins-changed', ({ total }) => this.setCoins(total));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offCoins();
+      offBossIntro();
+      offBossHp();
+      offBossEnd();
       offGauge();
       offCrystals();
       offForm();
@@ -87,6 +95,30 @@ export class HudScene extends Phaser.Scene {
       offStick();
       offHearts();
     });
+  }
+
+  /** The boss's name band: in 0.3 s, shown 1.2 s, out 0.5 s (GAME_FEEL 4.3). */
+  private showBossBand(id: 'spider' | 'witch'): void {
+    const band = this.add.rectangle(0, 200, BASE_WIDTH, 44, 0x000000, 0.7).setOrigin(0);
+    const name = addLabel(this, BASE_WIDTH / 2, 222, tr(this, id === 'spider' ? 'boss_spider' : 'boss_witch'), { size: 'heading', color: '#ff6a6a' });
+    const parts = [band, name];
+    for (const p of parts) p.setAlpha(0);
+    this.tweens.chain({
+      targets: parts,
+      tweens: [
+        { alpha: 1, duration: 300 },
+        { alpha: 1, duration: 1200 },
+        { alpha: 0, duration: 500, onComplete: () => parts.forEach((p) => p.destroy()) },
+      ],
+    });
+  }
+
+  /** A thin HP bar under the top band while a boss is on the field. */
+  private drawBossBar(hp: number, max: number): void {
+    const g = this.bossBar.clear();
+    g.fillStyle(0x3a2a3a).fillRect(80, 44, 200, 5);
+    g.fillStyle(0xff4d4d).fillRect(80, 44, 200 * Math.max(0, hp / max), 5);
+    g.lineStyle(1, 0x1a1428).strokeRect(80.5, 44.5, 199, 4);
   }
 
   /** Hearts in the top-left, one per 2 halves (ART_BIBLE 3.1 red; empty = dark outline). */

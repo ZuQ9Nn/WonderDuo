@@ -19,8 +19,8 @@ export default [
     ${g}.director.pickups.live.forEach((p) => { p.kind = 'coin'; p.age = 99; });
     ${g}.director.run.kills = 0; ${g}.director.run.coins = 0; ${g}.director.run.coinsPicked = 0; ${g}.bus.emit('coins-changed', { total: 0 });` },
   { name: 'old pickups gone', action: 'waitFor', expression: `${g}.director.pickups.live.length === 0`, timeout: 1000, poll: 30 },
-  { name: 'player at a free spot', action: 'eval', code: `${g}.player.place({ x: 240, y: 1150 })` },
-  { name: 'goblin 80px ahead', action: 'eval', code: sp('goblin', 240, 1070) },
+  { name: 'player at a free spot', action: 'eval', code: `${g}.player.place({ x: 240, y: 2334 })` },
+  { name: 'goblin 80px ahead', action: 'eval', code: sp('goblin', 240, 2254) },
   { name: 'beams fire on their own', action: 'waitFor', expression: `${g}.director.beams.activeCount > 0`, timeout: 1000, poll: 30 },
   { name: 'fight', action: 'screenshot' },
   { name: 'goblin defeated by beams', action: 'waitFor', expression: `${g}.director.run.kills === 1`, timeout: 3000, poll: 50 },
@@ -33,7 +33,7 @@ export default [
   { name: 'hud', action: 'screenshot' },
 
   // Contact damage + invincibility, then a heart heals
-  { name: 'goblin on top of the player', action: 'eval', code: sp('goblin', 240, 1150) },
+  { name: 'goblin on top of the player', action: 'eval', code: sp('goblin', 240, 2334) },
   { name: 'lost half a heart', action: 'waitFor', expression: `${g}.health.halfHearts === 9`, timeout: 800, poll: 30 },
   { name: 'invincible after the hit', action: 'expect', expect: { expression: `${g}.health.invincibleLeft > 0`, equals: true } },
   { name: 'only one hit during invincibility', action: 'wait', ms: 300 },
@@ -50,7 +50,7 @@ export default [
   // Kobold throws a stone after a telegraph
   { name: 'remove the leftover heart', action: 'eval', code: `${g}.director.pickups.live.forEach((p) => { p.kind = 'coin'; p.age = 99; })` },
   { name: 'wait for invincibility to end', action: 'wait', ms: 700 },
-  { name: 'tough kobold 140px ahead', action: 'eval', code: `${sp('kobold', 240, 1010)}; ${last}.hp = 99999` },
+  { name: 'tough kobold 140px ahead', action: 'eval', code: `${sp('kobold', 240, 2194)}; ${last}.hp = 99999` },
   { name: 'kobold telegraphs', action: 'waitFor', expression: `${last}.ai.phase === 'windup'`, timeout: 4000, poll: 30 },
   { name: 'stone in the air', action: 'waitFor', expression: `${g}.director.bullets.live.length > 0`, timeout: 1000, poll: 20 },
   { name: 'stone', action: 'screenshot' },
@@ -59,7 +59,7 @@ export default [
 
   // Wolf: telegraph first, then a charge
   { name: 'wait for invincibility', action: 'wait', ms: 900 },
-  { name: 'tough wolf 120px ahead', action: 'eval', code: `${sp('wolf', 240, 1030)}; ${last}.hp = 99999` },
+  { name: 'tough wolf 120px ahead', action: 'eval', code: `${sp('wolf', 240, 2214)}; ${last}.hp = 99999` },
   { name: 'wolf telegraphs', action: 'waitFor', expression: `${last}.ai.phase === 'telegraph'`, timeout: 2000, poll: 30 },
   { name: 'wolf charges', action: 'waitFor', expression: `${last}.ai.phase === 'charge'`, timeout: 1500, poll: 30 },
   { name: 'wolf retreats after contact', action: 'waitFor', expression: `${last}.ai.phase === 'retreat'`, timeout: 2000, poll: 30 },

@@ -20,6 +20,7 @@ export class PlayerView {
   private velocity: Vec2 = { x: 0, y: 0 };
   private readonly baseSpeed: number;
   private speedFactor = 1;
+  private slowed = false;
   private readonly aura: Phaser.GameObjects.Ellipse;
   private form = { on: false, blink: false };
   private readonly color: number;
@@ -39,7 +40,12 @@ export class PlayerView {
   }
 
   get speed(): number {
-    return this.baseSpeed * this.speedFactor;
+    return this.baseSpeed * this.speedFactor * (this.slowed ? 0.5 : 1);
+  }
+
+  /** Spider thread: movement is halved while true (GDD 7.3). */
+  setSlowed(on: boolean): void {
+    this.slowed = on;
   }
 
   /** Transformation: a glowing aura, a brighter body, and the male speed bonus. `blink` = the form is about to end. */
@@ -94,6 +100,13 @@ export class PlayerView {
       if (this.body.velocity.y > 0) this.body.setVelocityY(0);
       this.velocity.y = Math.min(this.velocity.y, 0);
     }
+  }
+
+  /** Keeps the feet inside a box (a boss arena's closed walls). */
+  clampFeetBox(minX: number, maxX: number, minY: number, maxY: number): void {
+    const c = this.body.center;
+    this.body.x += Math.min(maxX, Math.max(minX, c.x)) - c.x;
+    this.body.y += Math.min(maxY, Math.max(minY, c.y)) - c.y;
   }
 
   /**
