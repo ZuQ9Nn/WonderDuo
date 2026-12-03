@@ -12,7 +12,7 @@ const fire = (type, sx, sy) => `
 export default [
   { name: 'start Game directly', action: 'eval', code: `
     for (const s of game.scene.getScenes(false)) game.scene.stop(s.scene.key);
-    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja' } });
+    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja', jumpControl: 'doubletap' } });
     game.scene.start('Game', { stage: 1, character: 'tiger' });` },
   { name: 'Game up', action: 'waitFor', expression: `!!${scene}.player`, timeout: 5000 },
   { name: 'remember', action: 'eval', code: `window.__y0 = ${feet}.y; window.__x0 = ${feet}.x` },

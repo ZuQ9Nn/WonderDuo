@@ -22,8 +22,8 @@ export class PlayerView {
   constructor(scene: Phaser.Scene, character: CharacterId, at: Vec2) {
     const { spriteWidth: w, spriteHeight: h, bodyWidth, bodyHeight } = BALANCE.player;
     this.speed = CHARACTER_SPEED[character];
-    this.shadow = scene.add.ellipse(at.x, at.y, 18, 8, 0x000000, 0.3);
-    this.visual = scene.add.rectangle(at.x, at.y, w, h, COLOR[character]).setStrokeStyle(1, 0x1a1428);
+    this.shadow = scene.add.ellipse(at.x, at.y, 18, 8, 0x000000, 0.3).setDepth(1);
+    this.visual = scene.add.rectangle(at.x, at.y, w, h, COLOR[character]).setStrokeStyle(1, 0x1a1428).setDepth(4);
     this.sprite = scene.add.rectangle(at.x, at.y, w, h).setVisible(false);
     scene.physics.add.existing(this.sprite);
     this.body.setSize(bodyWidth, bodyHeight);
@@ -51,6 +51,12 @@ export class PlayerView {
   setFixedVelocity(v: Vec2): void {
     this.velocity = { ...v };
     this.body.setVelocity(v.x, v.y);
+  }
+
+  /** Pushes the player `px` away along a unit direction (hit reaction); walls still stop it on the next physics step. */
+  shove(dir: Vec2, px: number): void {
+    this.body.x += dir.x * px;
+    this.body.y += dir.y * px;
   }
 
   /** Teleport so the feet are at `at` (respawn). */

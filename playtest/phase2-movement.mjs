@@ -7,7 +7,7 @@ const feet = `${scene}.player.feet`;
 export default [
   { name: 'fresh save, Title', action: 'eval', code: `
     localStorage.removeItem('wonderduo.save');
-    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja' } });
+    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja', jumpControl: 'doubletap' } });
     for (const s of game.scene.getScenes(false)) if (s.scene.key !== 'Title') game.scene.stop(s.scene.key);
     game.scene.start('Title');` },
   { name: 'Title', action: 'waitFor', expression: `game.scene.isActive('Title')`, timeout: 3000 },

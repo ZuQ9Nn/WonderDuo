@@ -7,5 +7,5 @@ export type TitleData = { openSettings?: boolean };
 export type StageSelectData = { unlockAnimation?: StageId };
 export type CharacterSelectData = { stage: StageId };
 export type GameData = { stage: StageId; character: CharacterId };
-export type HudData = { bus: TypedEmitter<GameEvents>; hearts: { half: number; max: number } };
+export type HudData = { bus: TypedEmitter<GameEvents>; hearts: { half: number; max: number }; coins: number; jumpButton: boolean };
 export type ResultData = GameData & { stats: RunStats; rating: RatingResult; newlyUnlocked: StageId | null };

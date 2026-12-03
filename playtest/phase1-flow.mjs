@@ -8,7 +8,7 @@ const savedField = (expr) => `JSON.parse(localStorage.getItem('wonderduo.save') 
 
 const reset = `
   localStorage.removeItem('wonderduo.save');
-  game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja' } });
+  game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja', jumpControl: 'doubletap' } });
   for (const s of game.scene.getScenes(false)) if (s.scene.key !== 'Title') game.scene.stop(s.scene.key);
   game.scene.start('Title');
 `;
@@ -20,12 +20,20 @@ export default [
   // F2: settings modal, language switch persists
   { name: 'open settings', action: 'click', ...at(180, 560) },
   waitActive('Settings'),
-  { name: 'switch language', action: 'click', ...at(250, 348) },
+  { name: 'switch language', action: 'click', ...at(250, 316) },
   { name: 'language saved as en', action: 'waitFor', expression: savedField('.settings?.lang') + ` === 'en'`, timeout: 3000 },
   { name: 'settings-en', action: 'screenshot' },
-  { name: 'switch back to ja', action: 'click', ...at(250, 348) },
+  { name: 'switch back to ja', action: 'click', ...at(250, 316) },
   { name: 'language saved as ja', action: 'waitFor', expression: savedField('.settings?.lang') + ` === 'ja'`, timeout: 3000 },
-  { name: 'close settings', action: 'click', ...at(180, 424) },
+  // Jump control switch (double tap <-> flick) persists
+  { name: 'switch jump control', action: 'click', ...at(250, 372) },
+  { name: 'jump control saved as flick', action: 'waitFor', expression: savedField('.settings?.jumpControl') + ` === 'flick'`, timeout: 3000 },
+  { name: 'switch jump control again', action: 'click', ...at(250, 372) },
+  { name: 'jump control saved as button', action: 'waitFor', expression: savedField('.settings?.jumpControl') + ` === 'button'`, timeout: 3000 },
+  { name: 'switch jump control back to the start', action: 'click', ...at(250, 372) },
+  { name: 'jump control saved as doubletap', action: 'waitFor', expression: savedField('.settings?.jumpControl') + ` === 'doubletap'`, timeout: 3000 },
+  { name: 'settings', action: 'screenshot' },
+  { name: 'close settings', action: 'click', ...at(180, 448) },
   { name: 'Title resumed', action: 'waitFor', expression: `${active('Title')} && !game.scene.isActive('Settings')`, timeout: 3000 },
 
   // F1, F3, F4
@@ -67,9 +75,11 @@ export default [
   { name: 'unlock animation', action: 'wait', ms: 1500 },
   { name: 'stage-select-unlocked', action: 'screenshot' },
   { name: 'stage 2 unlocked in storage', action: 'expect', expect: { expression: savedField('.unlockedStage'), equals: 2 } },
-  { name: 'best rank stored', action: 'expect', expect: { expression: savedField('.bestRank?.["1"]'), equals: 'A' } },
+  // The debug clear now rates the real run: full hearts but no kills and no coins = B
+  { name: 'best rank stored', action: 'expect', expect: { expression: savedField('.bestRank?.["1"]'), equals: 'B' } },
 
   // Persistence across reload
   { name: 'reload page', action: 'eval', code: `setTimeout(() => location.reload(), 0)` },
+  { name: 'let the reload finish', action: 'wait', ms: 1500 },
   { name: 'reloaded game sees stage 2', action: 'waitFor', expression: `window.__PHASER_GAME__?.registry.get('save')?.unlockedStage === 2`, timeout: 10000 },
 ];

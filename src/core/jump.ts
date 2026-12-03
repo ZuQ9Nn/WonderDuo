@@ -7,6 +7,7 @@ export type JumpParams = {
   landLock: number;
   coyote: number;
   fallTime: number;
+  assistMax: number; // a jump may stretch up to this factor to clear a pit
 };
 
 export type JumpState = {
@@ -27,6 +28,7 @@ export type JumpInput = {
   feet: Vec2;
   overPit: boolean;
   safe: boolean; // standing on solid floor away from pit edges: a place to return to
+  isPit?: (at: Vec2) => boolean; // lets a jump stretch to clear a pit (omit = no assist)
 };
 
 export type JumpEvent = 'jumped' | 'landed' | 'fell' | 'respawned';
@@ -43,12 +45,29 @@ export function initialJump(): JumpState {
   return { mode: 'ground', t: 0, velocity: { x: 0, y: 0 }, buffer: 0, landLock: 0, pitTime: 0, lastSafe: null, z: 0 };
 }
 
-function startAir(s: JumpState, input: JumpInput): void {
+const ASSIST_STEP = 0.05;
+
+/**
+ * Jump assist: when a normal jump would land in a pit, stretch it a little (up to `assistMax`) so the
+ * far edge is cleared. The player still chooses when and where to jump; this only forgives the take-off spot.
+ */
+function assistFactor(input: JumpInput, p: JumpParams): number {
+  const dir = input.moveDir;
+  if (!dir || !input.isPit) return 1;
+  const reach = input.speed * p.airTime;
+  const landing = (k: number): Vec2 => ({ x: input.feet.x + dir.x * reach * k, y: input.feet.y + dir.y * reach * k });
+  if (!input.isPit(landing(1))) return 1;
+  for (let k = 1 + ASSIST_STEP; k <= p.assistMax + 1e-9; k += ASSIST_STEP) if (!input.isPit(landing(k))) return k;
+  return 1; // too wide to clear: no assist
+}
+
+function startAir(s: JumpState, input: JumpInput, p: JumpParams): void {
   s.mode = 'air';
   s.t = 0;
   s.buffer = 0;
   s.pitTime = 0;
-  s.velocity = input.moveDir ? { x: input.moveDir.x * input.speed, y: input.moveDir.y * input.speed } : { x: 0, y: 0 };
+  const k = assistFactor(input, p);
+  s.velocity = input.moveDir ? { x: input.moveDir.x * input.speed * k, y: input.moveDir.y * input.speed * k } : { x: 0, y: 0 };
 }
 
 /** One frame of jump / pit / fall logic. Pure: takes the state, returns the next one. */
@@ -67,7 +86,7 @@ export function stepJump(prev: JumpState, input: JumpInput, dt: number, p: JumpP
       if (input.safe) s.lastSafe = { ...input.feet };
     }
     if (s.buffer > 0 && s.landLock <= 0) {
-      startAir(s, input);
+      startAir(s, input, p);
       events.push('jumped');
     } else if (input.overPit && s.pitTime >= p.coyote) {
       s.mode = 'fall';
@@ -85,7 +104,7 @@ export function stepJump(prev: JumpState, input: JumpInput, dt: number, p: JumpP
       } else {
         events.push('landed');
         if (s.buffer > 0) {
-          startAir(s, input); // a press just before landing jumps again at once
+          startAir(s, input, p); // a press just before landing jumps again at once
           events.push('jumped');
         } else {
           s.mode = 'ground';

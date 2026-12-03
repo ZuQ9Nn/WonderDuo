@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { initialJump, stepJump, type JumpInput, type JumpParams, type JumpState } from '../../src/core/jump';
 import { damage, initialHealth, tickHealth } from '../../src/core/health';
 
-const P: JumpParams = { airTime: 0.6, height: 24, buffer: 0.1, landLock: 0.1, coyote: 0.08, fallTime: 0.5 };
+const P: JumpParams = { airTime: 0.6, height: 24, buffer: 0.1, landLock: 0.1, coyote: 0.08, fallTime: 0.5, assistMax: 1.3 };
 const DT = 1 / 60;
 const base: JumpInput = { jumpPressed: false, moveDir: null, speed: 100, feet: { x: 50, y: 50 }, overPit: false, safe: true };
 
@@ -17,6 +17,24 @@ function run(state: JumpState, input: Partial<JumpInput>, seconds: number) {
   }
   return { s, events, last };
 }
+
+describe('jump assist', () => {
+  const east = { x: 1, y: 0 };
+  const press = (isPit: (p: { x: number; y: number }) => boolean) =>
+    stepJump(initialJump(), { ...base, speed: 120, feet: { x: 0, y: 0 }, jumpPressed: true, moveDir: east, isPit }, DT, P);
+
+  it('does nothing when the normal jump already lands on floor', () => {
+    expect(press(() => false).fixedVelocity).toEqual({ x: 120, y: 0 });
+  });
+  it('stretches the jump just enough to clear a pit', () => {
+    // normal landing x=72 is inside the pit [60,80); x = 72*1.15 = 82.8 clears it
+    const v = press((p) => p.x >= 60 && p.x < 80).fixedVelocity;
+    expect(v?.x).toBeCloseTo(120 * 1.15);
+  });
+  it('gives up when the pit is too wide for the maximum stretch', () => {
+    expect(press((p) => p.x >= 60 && p.x < 200).fixedVelocity).toEqual({ x: 120, y: 0 });
+  });
+});
 
 describe('jump', () => {
   it('starts on a press, peaks at mid-air, lands after airTime', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cellAt, parseStage } from '../../src/core/stage-parser';
+import { STAGE1_LEGEND } from '../../src/data/enemies';
 import { stage1Map } from '../../src/data/stages/stage1';
 
 describe('parseStage', () => {
@@ -33,7 +34,11 @@ describe('parseStage', () => {
   it('accepts the real stage 1 map', () => {
     const s = parseStage(stage1Map);
     expect(s.cols).toBe(30);
-    expect(s.markers.map((m) => m.char).sort()).toEqual(['B', 'C', 'C', 'M', 'S', 'W']);
+    expect(s.markers.map((m) => m.char).filter((c) => c === c.toUpperCase()).sort()).toEqual(['B', 'C', 'C', 'M', 'S', 'W']);
+    // Every lowercase marker is an enemy letter known to the legend
+    const enemyLetters = s.markers.map((m) => m.char).filter((c) => c !== c.toUpperCase());
+    expect(enemyLetters.length).toBeGreaterThan(12);
+    expect(enemyLetters.every((c) => c in STAGE1_LEGEND)).toBe(true);
     // The start must be reachable from the first row's open floor without crossing pits/walls
     expect(cellAt(s, Math.floor(s.playerStart.x / 16), Math.floor(s.playerStart.y / 16))).toBe('floor');
   });

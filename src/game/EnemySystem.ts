@@ -1,0 +1,127 @@
+import Phaser from 'phaser';
+import { initialAi, stepAi, type AiState } from '../core/ai';
+import { circlesOverlap } from '../core/combat';
+import { shouldDespawn, shouldSpawn } from '../core/spawn';
+import type { Vec2 } from '../core/types';
+import { BALANCE } from '../data/balance';
+import { ENEMIES, type EnemyDef, type EnemyId } from '../data/enemies';
+import type { BeamTarget } from './BeamSystem';
+import type { EnemyBullets } from './EnemyBullets';
+
+export type SpawnPoint = { kind: EnemyId; at: Vec2; spawned: boolean };
+export type Enemy = {
+  id: number;
+  def: EnemyDef;
+  ai: AiState;
+  pos: Vec2;
+  hp: number;
+  flash: number;
+  host: Phaser.GameObjects.Rectangle; // invisible physics body
+  visual: Phaser.GameObjects.Rectangle;
+  shadow: Phaser.GameObjects.Ellipse;
+};
+export type EnemyGroups = { walls: Phaser.Physics.Arcade.StaticGroup; pits: Phaser.Physics.Arcade.StaticGroup };
+
+const TELEGRAPH_HZ = 8; // GAME_FEEL 4.1
+const DEATH_TIME = 250; // ms
+
+export class EnemySystem {
+  readonly list: Enemy[] = [];
+  private readonly ground: Phaser.Physics.Arcade.Group;
+  private readonly air: Phaser.Physics.Arcade.Group;
+  private nextId = 1;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly spawns: SpawnPoint[],
+    groups: EnemyGroups,
+    private readonly bullets: EnemyBullets,
+  ) {
+    this.ground = scene.physics.add.group();
+    this.air = scene.physics.add.group();
+    scene.physics.add.collider(this.ground, groups.walls);
+    scene.physics.add.collider(this.ground, groups.pits); // ground enemies cannot cross a pit
+    scene.physics.add.collider(this.air, groups.walls); // bees fly over pits but not through trees
+    scene.physics.add.collider(this.ground, this.ground); // groups push each other apart a little
+    scene.physics.add.collider(this.air, this.air);
+  }
+
+  get targets(): BeamTarget[] {
+    return this.list.map((e) => ({ id: e.id, pos: e.pos, radius: e.def.radius }));
+  }
+
+  /** `onContact(def)` fires every frame an enemy overlaps the player; the scene decides about invincibility. */
+  update(dt: number, player: Vec2, camTop: number, viewHeight: number, onContact: (def: EnemyDef, from: Vec2) => void): void {
+    for (const sp of this.spawns) {
+      if (sp.spawned || this.list.length >= BALANCE.enemy.maxActive) continue;
+      if (shouldSpawn(sp.at.y, camTop, viewHeight)) {
+        sp.spawned = true;
+        this.create(sp);
+      }
+    }
+
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const e = this.list[i];
+      if (!e) continue;
+      const body = e.host.body as Phaser.Physics.Arcade.Body;
+      e.pos = { x: body.center.x, y: body.center.y };
+      if (shouldDespawn(e.pos.y, camTop, viewHeight)) {
+        this.remove(e, i);
+        continue;
+      }
+      const contact = circlesOverlap(e.pos, e.def.radius, player, BALANCE.enemy.playerRadius);
+      if (contact) onContact(e.def, e.pos);
+
+      const { state, out } = stepAi(e.def.id, e.ai, { self: e.pos, target: player, dt, contact });
+      e.ai = state;
+      body.setVelocity(out.velocity.x, out.velocity.y);
+      if (out.fire) this.bullets.fire(e.pos, out.fire);
+
+      e.flash = Math.max(0, e.flash - dt);
+      const blinkRed = out.telegraph && Math.floor(this.scene.time.now / 1000 * TELEGRAPH_HZ * 2) % 2 === 0;
+      const color = e.flash > 0 ? 0xffffff : blinkRed ? 0xff2a2a : e.def.color;
+      e.visual.setFillStyle(color).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(1 + out.squish * 0.3, 1 - out.squish);
+      e.shadow.setPosition(e.pos.x, e.pos.y);
+    }
+  }
+
+  /** Applies a beam hit. Returns the enemy when it died (the caller handles drops and counters). */
+  hit(id: number, damage: number, dir: Vec2): Enemy | null {
+    const i = this.list.findIndex((e) => e.id === id);
+    const e = this.list[i];
+    if (!e) return null;
+    e.hp -= damage;
+    e.flash = BALANCE.enemy.hitFlash;
+    const body = e.host.body as Phaser.Physics.Arcade.Body;
+    body.x += dir.x * BALANCE.enemy.knockback;
+    body.y += dir.y * BALANCE.enemy.knockback;
+    if (e.hp > 0) return null;
+    this.remove(e, i, true);
+    return e;
+  }
+
+  private create(sp: SpawnPoint): void {
+    const def = ENEMIES[sp.kind];
+    const d = def.radius * 2;
+    const id = this.nextId++;
+    const host = this.scene.add.rectangle(sp.at.x, sp.at.y, d, d).setVisible(false);
+    (def.flying ? this.air : this.ground).add(host);
+    const body = host.body as Phaser.Physics.Arcade.Body;
+    body.setSize(d, d);
+    const visual = this.scene.add.rectangle(sp.at.x, sp.at.y, d, d, def.color).setStrokeStyle(1, 0x1a1428).setDepth(3);
+    const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
+    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, flash: 0, host, visual, shadow });
+  }
+
+  private remove(e: Enemy, index: number, killed = false): void {
+    this.list.splice(index, 1);
+    e.host.destroy();
+    e.shadow.destroy();
+    if (!killed) {
+      e.visual.destroy();
+      return;
+    }
+    // Death: swell and fade (GAME_FEEL 4.1; debris comes in stage 7)
+    this.scene.tweens.add({ targets: e.visual, scale: 1.6, alpha: 0, duration: DEATH_TIME, onComplete: () => e.visual.destroy() });
+  }
+}

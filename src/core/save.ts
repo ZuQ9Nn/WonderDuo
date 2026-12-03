@@ -1,7 +1,9 @@
 import { isBetterRank } from './rating';
 import { LAST_STAGE, isStageId, type Lang, type Rank, type StageId } from './types';
 
-export type Settings = { bgm: boolean; sfx: boolean; lang: Lang };
+export type JumpControl = 'doubletap' | 'flick' | 'button';
+export const JUMP_CONTROLS: readonly JumpControl[] = ['doubletap', 'flick', 'button']; // settings cycle order
+export type Settings = { bgm: boolean; sfx: boolean; lang: Lang; jumpControl: JumpControl };
 
 export type SaveData = {
   version: 1;
@@ -17,7 +19,7 @@ export function defaultLang(browserLanguage: string | undefined): Lang {
 }
 
 export function defaultSave(lang: Lang): SaveData {
-  return { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang } };
+  return { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang, jumpControl: 'doubletap' } };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -55,6 +57,8 @@ export function parseSave(raw: string | null, fallbackLang: Lang): SaveData {
     if (typeof s.bgm === 'boolean') save.settings.bgm = s.bgm;
     if (typeof s.sfx === 'boolean') save.settings.sfx = s.sfx;
     if (s.lang === 'ja' || s.lang === 'en') save.settings.lang = s.lang;
+    const control = JUMP_CONTROLS.find((c) => c === s.jumpControl);
+    if (control) save.settings.jumpControl = control;
   }
   return save;
 }

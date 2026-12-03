@@ -7,15 +7,21 @@ const mouse = (type, sx, sy) => `(() => {
   const c = document.querySelector('canvas'); const r = c.getBoundingClientRect(); const k = r.width / 360;
   c.dispatchEvent(new MouseEvent('${type}', { bubbles: true, clientX: r.left + ${sx} * k, clientY: r.top + ${sy} * k, button: 0, buttons: ${type === 'mouseup' ? 0 : 1} }));
 })()`;
+const mouseBtn = (type, sx, sy, button, buttons) => `(() => {
+  const c = document.querySelector('canvas'); const r = c.getBoundingClientRect(); const k = r.width / 360;
+  c.dispatchEvent(new MouseEvent('${type}', { bubbles: true, clientX: r.left + ${sx} * k, clientY: r.top + ${sy} * k, button: ${button}, buttons: ${buttons} }));
+})()`;
 const placeAt = (x, y) => ({ name: `place at (${x},${y})`, action: 'eval', code: `${scene}.player.place({ x: ${x}, y: ${y} })` });
 const hearts = `${scene}.health.halfHearts`;
 
 export default [
   { name: 'start Game (tiger)', action: 'eval', code: `
     for (const s of game.scene.getScenes(false)) game.scene.stop(s.scene.key);
-    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja' } });
+    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja', jumpControl: 'flick' } });
     game.scene.start('Game', { stage: 1, character: 'tiger' });` },
   { name: 'Game up', action: 'waitFor', expression: `!!${scene}.player`, timeout: 5000 },
+  // No enemies: this scenario is about jumping and falling only
+  { name: 'empty field', action: 'eval', code: `${scene}.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.enemies.list.length = 0` },
 
   // --- Space jump over pit band A ---
   placeAt(100, 856),
@@ -69,6 +75,114 @@ export default [
   { name: 's3', action: 'wait', ms: 200 },
   { name: 'release slow', action: 'eval', code: mouse('mouseup', 180, 480) },
   { name: 'no jump from a slow drag', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+
+  // --- Double click mode (the default): restart Game with that setting ---
+  { name: 'switch to double-tap mode and restart', action: 'eval', code: `
+    const save = game.registry.get('save'); game.registry.set('save', { ...save, settings: { ...save.settings, jumpControl: 'doubletap' } });
+    for (const sc of game.scene.getScenes(false)) game.scene.stop(sc.scene.key);
+    game.scene.start('Game', { stage: 1, character: 'tiger' });` },
+  { name: 'Game up 2', action: 'waitFor', expression: `!!${scene}.player`, timeout: 5000 },
+  { name: 'empty field 2', action: 'eval', code: `${scene}.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.enemies.list.length = 0` },
+  placeAt(100, 1100),
+  { name: 'settle 4', action: 'wait', ms: 300 },
+  { name: 'click 1 down', action: 'eval', code: mouse('mousedown', 180, 400) },
+  { name: 'click 1 up', action: 'eval', code: mouse('mouseup', 180, 400) },
+  { name: 'a single click does not jump', action: 'wait', ms: 150 },
+  { name: 'still on the ground after one click', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+  { name: 'click 2 down (double click)', action: 'eval', code: mouse('mousedown', 182, 402) },
+  { name: 'click 2 up', action: 'eval', code: mouse('mouseup', 182, 402) },
+  { name: 'double click jumped', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
+  { name: 'wait landing 2', action: 'wait', ms: 900 },
+  // Two clicks too far apart in time are not a double click
+  { name: 'slow click 1 down', action: 'eval', code: mouse('mousedown', 180, 400) },
+  { name: 'slow click 1 up', action: 'eval', code: mouse('mouseup', 180, 400) },
+  { name: 'gap', action: 'wait', ms: 700 },
+  { name: 'slow click 2 down', action: 'eval', code: mouse('mousedown', 180, 400) },
+  { name: 'slow click 2 up', action: 'eval', code: mouse('mouseup', 180, 400) },
+  { name: 'wait', action: 'wait', ms: 150 },
+  { name: 'slow clicks do not jump', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+  // In this mode a flick does nothing
+  { name: 'flick down', action: 'eval', code: mouse('mousedown', 180, 560) },
+  { name: 'f1', action: 'wait', ms: 15 },
+  { name: 'flick move', action: 'eval', code: mouse('mousemove', 180, 440) },
+  { name: 'f2', action: 'wait', ms: 15 },
+  { name: 'flick up', action: 'eval', code: mouse('mouseup', 180, 440) },
+  { name: 'wait 2', action: 'wait', ms: 150 },
+  { name: 'a flick does not jump in double-tap mode', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+
+  // --- Crossing the pit from a standstill with a pointer (the reported problem) ---
+  placeAt(100, 855),
+  { name: 'settle 5', action: 'wait', ms: 300 },
+  { name: 'dbl 1 down', action: 'eval', code: mouse('mousedown', 150, 300) },
+  { name: 'dbl 1 up', action: 'eval', code: mouse('mouseup', 150, 300) },
+  { name: 'dbl 2 down', action: 'eval', code: mouse('mousedown', 152, 302) },
+  { name: 'dbl 2 up', action: 'eval', code: mouse('mouseup', 152, 302) },
+  { name: 'double click in the air', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
+  { name: 'wait landing 3', action: 'wait', ms: 900 },
+  { name: 'double click from standstill crossed the pit', action: 'expect', expect: { expression: `${feet}.y < 800 && ${hearts} === 10`, equals: true } },
+
+  // --- Right click jumps while the left button keeps dragging (one-handed move + jump) ---
+  placeAt(100, 855),
+  { name: 'settle 7', action: 'wait', ms: 300 },
+  // A real mouse always moves before it presses; Phaser swallows a press that also ends hovering the JUMP button
+  { name: 'move the pointer first', action: 'eval', code: mouse('mousemove', 180, 500) },
+  { name: 'pointer settles', action: 'wait', ms: 50 },
+  { name: 'left press', action: 'eval', code: mouse('mousedown', 180, 500) },
+  { name: 'drag up', action: 'eval', code: mouse('mousemove', 180, 440) },
+  { name: 'moving', action: 'wait', ms: 60 },
+  { name: 'right press (left still held)', action: 'eval', code: mouseBtn('mousedown', 180, 440, 2, 3) },
+  { name: 'right release', action: 'eval', code: mouseBtn('mouseup', 180, 440, 2, 1) },
+  { name: 'right click jumped', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
+  { name: 'the left drag is still the stick', action: 'expect', expect: { expression: `${scene}.stick.intent().move !== null`, equals: true } },
+  { name: 'left release', action: 'eval', code: mouse('mouseup', 180, 440) },
+  { name: 'wait landing 5', action: 'wait', ms: 900 },
+  { name: 'right click crossed the pit', action: 'expect', expect: { expression: `${feet}.y < 800 && ${hearts} === 10`, equals: true } },
+  // A lone right click (nothing held) jumps too and does not start a stick
+  placeAt(100, 855),
+  { name: 'settle 8', action: 'wait', ms: 300 },
+  { name: 'right only down', action: 'eval', code: mouseBtn('mousedown', 180, 300, 2, 2) },
+  { name: 'right only up', action: 'eval', code: mouseBtn('mouseup', 180, 300, 2, 0) },
+  { name: 'lone right click jumped', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
+  { name: 'no stick from a right click', action: 'expect', expect: { expression: `${scene}.stick.intent().move === null`, equals: true } },
+  { name: 'wait landing 6', action: 'wait', ms: 900 },
+
+  // --- 'button' jump mode: the HUD shows the JUMP button (only in this mode) ---
+  { name: 'no JUMP button in double-tap mode', action: 'expect', expect: { expression: `!!game.scene.getScene('Hud').jumpButton`, equals: false } },
+  { name: 'switch to button mode and restart', action: 'eval', code: `
+    const save = game.registry.get('save'); game.registry.set('save', { ...save, settings: { ...save.settings, jumpControl: 'button' } });
+    for (const sc of game.scene.getScenes(false)) game.scene.stop(sc.scene.key);
+    game.scene.start('Game', { stage: 1, character: 'tiger' });` },
+  { name: 'Game up 3', action: 'waitFor', expression: `!!${scene}.player && !!game.scene.getScene('Hud').coinText`, timeout: 5000 },
+  { name: 'empty field 3', action: 'eval', code: `${scene}.enemies.spawns.forEach((s) => (s.spawned = true)); for (const e of ${scene}.enemies.list) { e.host.destroy(); e.visual.destroy(); e.shadow.destroy(); } ${scene}.enemies.list.length = 0` },
+  { name: 'JUMP button is shown in button mode', action: 'expect', expect: { expression: `!!game.scene.getScene('Hud').jumpButton`, equals: true } },
+  placeAt(100, 1100),
+  { name: 'settle 3b', action: 'wait', ms: 300 },
+  { name: 'dbl a down', action: 'eval', code: mouse('mousedown', 150, 300) },
+  { name: 'dbl a up', action: 'eval', code: mouse('mouseup', 150, 300) },
+  { name: 'dbl b down', action: 'eval', code: mouse('mousedown', 152, 302) },
+  { name: 'dbl b up', action: 'eval', code: mouse('mouseup', 152, 302) },
+  { name: 'wait 3c', action: 'wait', ms: 150 },
+  { name: 'a double click does not jump in button mode', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+
+  // --- Virtual JUMP button ---
+  placeAt(100, 855),
+  { name: 'settle 6', action: 'wait', ms: 300 },
+  { name: 'JUMP down', action: 'eval', code: mouse('mousedown', 316, 512) },
+  { name: 'JUMP up', action: 'eval', code: mouse('mouseup', 316, 512) },
+  { name: 'button jumped', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
+  { name: 'wait landing 4', action: 'wait', ms: 900 },
+  { name: 'JUMP button crossed the pit', action: 'expect', expect: { expression: `${feet}.y < 800 && ${hearts} === 10`, equals: true } },
+  { name: 'the button press did not start the stick', action: 'expect', expect: { expression: `${scene}.stick.intent().move === null`, equals: true } },
+  { name: 'jump button', action: 'screenshot' },
+
+  // --- Jump assist: taking off too early (landing 808 would be inside the pit 800..848) still clears it ---
+  placeAt(100, 880),
+  { name: 'settle 9', action: 'wait', ms: 300 },
+  { name: 'JUMP down (early)', action: 'eval', code: mouse('mousedown', 316, 512) },
+  { name: 'JUMP up (early)', action: 'eval', code: mouse('mouseup', 316, 512) },
+  { name: 'assisted jump in the air', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
+  { name: 'wait landing 7', action: 'wait', ms: 900 },
+  { name: 'early take-off still cleared the pit', action: 'expect', expect: { expression: `${feet}.y < 800 && ${hearts} === 10`, equals: true } },
 
   { name: 'frame rate has not collapsed', action: 'expect', expect: { expression: `game.loop.actualFps`, atLeast: 15 } },
 ];

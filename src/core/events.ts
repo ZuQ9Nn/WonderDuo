@@ -31,5 +31,7 @@ export type GameEvents = {
   'pause-requested': undefined;
   'stick-changed': StickView;
   'hearts-changed': { half: number; max: number };
-  'player-damaged': { cause: 'fall' };
+  'player-damaged': { cause: 'fall' | 'contact' | 'stone' };
+  'coins-changed': { total: number };
+  'jump-requested': undefined; // the virtual JUMP button
 };

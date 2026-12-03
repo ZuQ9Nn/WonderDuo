@@ -20,3 +20,8 @@ export function damage(h: Health, halves: number, invincibleTime: number, ignore
   const halfHearts = Math.max(0, h.halfHearts - halves);
   return { health: { ...h, halfHearts, invincibleLeft: invincibleTime }, applied: true, dead: halfHearts <= 0 };
 }
+
+/** Restores half-hearts up to the max. Returns the same object when already full. */
+export function heal(h: Health, halves: number): Health {
+  return h.halfHearts >= h.maxHalfHearts ? h : { ...h, halfHearts: Math.min(h.maxHalfHearts, h.halfHearts + halves) };
+}

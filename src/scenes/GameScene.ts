@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { initialCamera, playerMaxY, stepCamera, type CameraParams, type CameraState } from '../core/camera-limit';
 import { TypedEmitter, type GameEvents } from '../core/events';
-import { damage, initialHealth, tickHealth, type Health } from '../core/health';
+import { damage, heal, initialHealth, tickHealth, type DamageResult, type Health } from '../core/health';
+import { rollDrops } from '../core/drops';
 import { mergeIntents, type PlayerIntent } from '../core/input/intent';
 import { initialJump, stepJump, type JumpState } from '../core/jump';
 import { dirToVector } from '../core/movement';
@@ -10,11 +11,19 @@ import { applyStageClear } from '../core/save';
 import { cellAt, parseStage, type ParsedStage } from '../core/stage-parser';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
+import { ENEMIES, STAGE1_LEGEND, type EnemyDef } from '../data/enemies';
 import { stage1Map } from '../data/stages/stage1';
+import { BeamSystem } from '../game/BeamSystem';
+import { EnemyBullets } from '../game/EnemyBullets';
+import { EnemySystem, type SpawnPoint } from '../game/EnemySystem';
 import { tr } from '../game/i18n';
+import { PickupSystem, type PickupKind } from '../game/PickupSystem';
 import { DragStickSource } from '../game/input/DragStickSource';
+import { DoubleTapSource } from '../game/input/DoubleTapSource';
 import { FlickSource } from '../game/input/FlickSource';
 import { KeyboardSource } from '../game/input/KeyboardSource';
+import { RightClickSource } from '../game/input/RightClickSource';
+import { setJumpButtonShown } from '../game/input/zones';
 import { PlayerView } from '../game/PlayerView';
 import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
@@ -38,6 +47,12 @@ export class GameScene extends Phaser.Scene {
   private prevMove: Dir8 | null = null; // last frame's movement direction
   private moveAtPress: Dir8 | null = null; // movement direction just before a mouse press
   private pendingJump: { fromMouse: boolean } | null = null;
+  private facing: Vec2 = { x: 0, y: -1 }; // last movement direction (beams go this way)
+  private enemies!: EnemySystem;
+  private bullets!: EnemyBullets;
+  private beams!: BeamSystem;
+  private pickups!: PickupSystem;
+  private run = { kills: 0, enemiesTotal: 0, coins: 0, coinsPicked: 0, coinsTotal: 0 };
 
   constructor() {
     super(SceneKey.Game);
@@ -51,6 +66,8 @@ export class GameScene extends Phaser.Scene {
     this.prevMove = null;
     this.moveAtPress = null;
     this.pendingJump = null;
+    this.facing = { x: 0, y: -1 };
+    this.run = { kills: 0, enemiesTotal: 0, coins: 0, coinsPicked: 0, coinsTotal: 0 };
   }
 
   create(): void {
@@ -63,7 +80,19 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
-    this.addCollisions();
+    const groups = this.addCollisions();
+
+    this.bullets = new EnemyBullets(this, this.stage);
+    const spawns: SpawnPoint[] = [];
+    for (const m of this.stage.markers) {
+      const kind = STAGE1_LEGEND[m.char];
+      if (kind) spawns.push({ kind, at: m.at, spawned: false });
+    }
+    this.run.enemiesTotal = spawns.length;
+    this.run.coinsTotal = spawns.reduce((sum, sp) => sum + ENEMIES[sp.kind].coin, 0);
+    this.enemies = new EnemySystem(this, spawns, groups, this.bullets);
+    this.beams = new BeamSystem(this, this.stage, this.session.character);
+    this.pickups = new PickupSystem(this);
 
     this.camParams = {
       viewHeight: BASE_HEIGHT,
@@ -81,7 +110,14 @@ export class GameScene extends Phaser.Scene {
       (view) => this.bus.emit('stick-changed', view),
       () => (this.moveAtPress = this.prevMove),
     );
-    new FlickSource(this, (wasTouch) => (this.pendingJump = { fromMouse: !wasTouch }));
+    // Jump control is a setting (docs/DETAILED_DESIGN 2.3): both feed the same pending-jump request
+    const requestJump = (wasTouch: boolean) => (this.pendingJump = { fromMouse: !wasTouch });
+    new RightClickSource(this, () => (this.pendingJump = { fromMouse: false })); // mouse right button: live stick direction
+    const control = getSave(this).settings.jumpControl;
+    setJumpButtonShown(control === 'button');
+    if (control === 'flick') new FlickSource(this, requestJump);
+    else if (control === 'doubletap') new DoubleTapSource(this, requestJump);
+    // 'button': the HUD's JUMP button emits 'jump-requested'; the right mouse button and Space always work
 
     if (import.meta.env.DEV) {
       addButton(this, 90, 72, tr(this, 'debug_clear'), () => this.debugClear(), { width: 160 }).setDepth(1000);
@@ -89,10 +125,11 @@ export class GameScene extends Phaser.Scene {
         .setDepth(1000);
     }
 
-    const hudData: HudData = { bus: this.bus, hearts: { half: this.health.halfHearts, max: this.health.maxHalfHearts } };
+    const hudData: HudData = { bus: this.bus, hearts: { half: this.health.halfHearts, max: this.health.maxHalfHearts }, coins: 0, jumpButton: getSave(this).settings.jumpControl === 'button' };
     this.scene.launch(SceneKey.Hud, hudData);
 
     // Subscriptions in one place, released on shutdown
+    this.bus.on('jump-requested', () => (this.pendingJump = { fromMouse: false })); // live stick direction; cleared with the bus
     const offPause = this.bus.on('pause-requested', () => this.openOverlay(SceneKey.Pause, this.session));
     const onHidden = () => this.openOverlay(SceneKey.Pause, this.session); // GDD 2: auto pause
     this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
@@ -115,11 +152,12 @@ export class GameScene extends Phaser.Scene {
       this.jump,
       {
         jumpPressed: jumpRequest.pressed,
-        moveDir: jumpRequest.dir === null ? null : dirToVector(jumpRequest.dir),
+        moveDir: jumpRequest.dir,
         speed: this.player.speed,
         feet,
         overPit: this.isPit(feet),
         safe: this.isSafe(feet),
+        isPit: (p) => this.isPit(p),
       },
       dt,
       BALANCE.jump,
@@ -131,6 +169,9 @@ export class GameScene extends Phaser.Scene {
 
     if (out.respawnAt) this.onRespawn(out.respawnAt);
     this.prevMove = intent.move;
+    if (intent.move !== null) this.facing = dirToVector(intent.move);
+
+    this.updateCombat(dt);
 
     // Camera first, so the "bottom edge of the screen" limit uses this frame's value
     this.camState = stepCamera(this.camState, this.player.feet.y, dt, this.camParams);
@@ -141,21 +182,78 @@ export class GameScene extends Phaser.Scene {
     this.player.syncFromBody(this.jump.z, fall, 1 - 0.7 * fall, this.health.invincibleLeft);
   }
 
+  /** Beams, enemies, stones and pickups for one frame (all of them hit the player even while jumping). */
+  private updateCombat(dt: number): void {
+    const feet = this.player.feet;
+    this.enemies.update(dt, feet, this.camState.y, BASE_HEIGHT, (def, from) => this.onContact(def, from));
+    this.bullets.update(dt, feet, () => this.hurt(1, 'stone', null));
+    this.beams.update(dt, feet, this.facing, this.enemies.targets, (id, dmg, dir) => this.onBeamHit(id, dmg, dir));
+    const canHeal = this.health.halfHearts < this.health.maxHalfHearts;
+    this.pickups.update(dt, feet, canHeal, (kind, value) => this.onPick(kind, value));
+  }
+
+  private onBeamHit(id: number, dmg: number, dir: Vec2): void {
+    const dead = this.enemies.hit(id, dmg, dir);
+    if (!dead) return;
+    this.run.kills++;
+    const drops = rollDrops(dead.def, Math.random);
+    if (!this.pickups.spawn('coin', dead.pos, drops.coins)) this.onPick('coin', drops.coins);
+    if (drops.heart) this.pickups.spawn('heart', { x: dead.pos.x + 8, y: dead.pos.y }, BALANCE.pickup.heal);
+    // drops.crystal: the beast crystal arrives with transformation in phase 5
+  }
+
+  private onPick(kind: PickupKind, value: number): void {
+    if (kind === 'coin') {
+      this.run.coins += value;
+      this.run.coinsPicked += value;
+      this.bus.emit('coins-changed', { total: this.run.coins });
+    } else {
+      this.health = heal(this.health, value);
+      this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
+    }
+  }
+
+  private onContact(def: EnemyDef, from: Vec2): void {
+    this.hurt(def.contactDamage, 'contact', from);
+  }
+
+  /** Normal damage (respects invincibility). `from` = where the hit came from, for the push-back. */
+  private hurt(halves: number, cause: 'contact' | 'stone', from: Vec2 | null): void {
+    const result = damage(this.health, halves, BALANCE.health.hitInvincible);
+    if (!this.commitDamage(result, cause)) return;
+    if (from) {
+      const feet = this.player.feet;
+      const away = { x: feet.x - from.x, y: feet.y - from.y };
+      const len = Math.hypot(away.x, away.y) || 1;
+      this.player.shove({ x: away.x / len, y: away.y / len }, BALANCE.enemy.contactShove);
+    }
+  }
+
+  private commitDamage(result: DamageResult, cause: 'fall' | 'contact' | 'stone'): boolean {
+    if (!result.applied) return false;
+    this.health = result.health;
+    this.bus.emit('player-damaged', { cause });
+    this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
+    if (result.dead) this.openOverlay(SceneKey.GameOver, this.session);
+    return true;
+  }
+
   /** Merges the keyboard Space key and the flick/swipe request into one jump press with a direction. */
-  private consumeJumpRequest(intent: PlayerIntent): { pressed: boolean; dir: Dir8 | null } {
-    const flick = this.pendingJump;
+  private consumeJumpRequest(intent: PlayerIntent): { pressed: boolean; dir: Vec2 | null } {
+    const request = this.pendingJump;
     this.pendingJump = null;
-    if (flick) return { pressed: true, dir: flick.fromMouse ? this.moveAtPress : intent.move };
-    return { pressed: intent.jumpPressed, dir: intent.move };
+    if (request) {
+      // Pointer / button jumps go the way the player is moving, else the last way it faced: the stick is
+      // often not held at that moment (mouse), and a jump on the spot could never cross a pit.
+      const dir = request.fromMouse ? this.moveAtPress : intent.move;
+      return { pressed: true, dir: dir === null ? this.facing : dirToVector(dir) };
+    }
+    return { pressed: intent.jumpPressed, dir: intent.move === null ? null : dirToVector(intent.move) };
   }
 
   private onRespawn(at: Vec2): void {
     this.player.place(at);
-    const result = damage(this.health, BALANCE.health.fallDamage, BALANCE.jump.respawnInvincible, true);
-    this.health = result.health;
-    this.bus.emit('player-damaged', { cause: 'fall' });
-    this.bus.emit('hearts-changed', { half: this.health.halfHearts, max: this.health.maxHalfHearts });
-    if (result.dead) this.openOverlay(SceneKey.GameOver, this.session);
+    this.commitDamage(damage(this.health, BALANCE.health.fallDamage, BALANCE.jump.respawnInvincible, true), 'fall');
   }
 
   private isPit(at: Vec2): boolean {
@@ -180,14 +278,17 @@ export class GameScene extends Phaser.Scene {
     camera.setScroll(Math.round(x), Math.round(this.camState.y));
   }
 
-  private addCollisions(): void {
+  private addCollisions(): { walls: Phaser.Physics.Arcade.StaticGroup; pits: Phaser.Physics.Arcade.StaticGroup } {
     const walls = this.physics.add.staticGroup();
-    // Pits are not solid: the jump state decides when the player falls
+    const pits = this.physics.add.staticGroup();
+    // Pits are not solid for the player (the jump state decides when it falls) but block ground enemies
+    for (const r of this.stage.pits) pits.add(this.add.zone(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h));
     for (const r of this.stage.walls) {
       const zone = this.add.zone(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h);
       walls.add(zone);
     }
     this.physics.add.collider(this.player.sprite, walls);
+    return { walls, pits };
   }
 
   private openOverlay(key: SceneKey, data: object): void {
@@ -197,7 +298,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private debugClear(): void {
-    const stats: RunStats = { halfHearts: 10, kills: 8, enemiesTotal: 10, coinsPicked: 5, coinsTotal: 10 };
+    const { kills, enemiesTotal, coinsPicked, coinsTotal } = this.run;
+    const stats: RunStats = { halfHearts: this.health.halfHearts, kills, enemiesTotal, coinsPicked, coinsTotal };
     const rating = rate(stats);
     const outcome = applyStageClear(getSave(this), this.session.stage, rating.rank);
     setSave(this, outcome.save);

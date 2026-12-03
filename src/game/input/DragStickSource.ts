@@ -5,6 +5,7 @@ import { clampTilt, stickDirection } from '../../core/input/stick';
 import type { Vec2 } from '../../core/types';
 import { BALANCE } from '../../data/balance';
 import { BASE_WIDTH, RENDER_SCALE } from '../render-scale';
+import { inReservedZone, isPrimary } from './zones';
 
 /**
  * Virtual stick: touch on the left half, or the mouse anywhere. The press position is the stick center.
@@ -43,10 +44,11 @@ export class DragStickSource {
   }
 
   private down(pointer: Phaser.Input.Pointer): void {
-    if (this.pointerId !== null) return;
+    if (this.pointerId !== null || !isPrimary(pointer)) return;
     const at = this.screen(pointer);
     if (at.y < BALANCE.hud.height) return; // HUD band
-    if (pointer.wasTouch && at.x >= BASE_WIDTH / 2) return; // right half is for the jump swipe
+    if (pointer.wasTouch && at.x >= BASE_WIDTH / 2) return; // right half is for jumping
+    if (inReservedZone(at)) return; // face icon / jump button
     this.onPress(); // lets the jump logic remember the movement direction from before this press
     this.pointerId = pointer.id;
     this.center = at;
@@ -61,7 +63,7 @@ export class DragStickSource {
   }
 
   private up(pointer: Phaser.Input.Pointer): void {
-    if (pointer.id !== this.pointerId) return;
+    if (pointer.id !== this.pointerId || !isPrimary(pointer)) return; // releasing the right button keeps the drag
     this.pointerId = null;
     this.publish(false);
   }

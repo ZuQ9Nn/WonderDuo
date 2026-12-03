@@ -2,9 +2,7 @@ import Phaser from 'phaser';
 import { judgeFlick, type TouchPoint } from '../../core/input/flick';
 import { BALANCE } from '../../data/balance';
 import { BASE_WIDTH, RENDER_SCALE } from '../render-scale';
-
-// Reserved for the special-move face icon (phase 5): its taps must not count as swipes
-const ICON = { x: 316, y: 588, r: 36 } as const;
+import { inReservedZone, isPrimary } from './zones';
 
 /**
  * Jump by an upward flick on release (docs/tech/R2-flick-detection.md).
@@ -35,9 +33,10 @@ export class FlickSource {
   }
 
   private down(pointer: Phaser.Input.Pointer): void {
+    if (!isPrimary(pointer)) return;
     const p = this.point(pointer);
     if (p.y < BALANCE.hud.height) return;
-    if (Math.hypot(p.x - ICON.x, p.y - ICON.y) < ICON.r) return;
+    if (inReservedZone(p)) return; // face icon / jump button
     if (pointer.wasTouch && p.x < BASE_WIDTH / 2) return; // left half = stick
     this.tracks.set(pointer.id, [p]);
   }
@@ -47,6 +46,7 @@ export class FlickSource {
   }
 
   private up(pointer: Phaser.Input.Pointer): void {
+    if (!isPrimary(pointer)) return;
     const points = this.tracks.get(pointer.id);
     if (!points) return;
     this.tracks.delete(pointer.id);
