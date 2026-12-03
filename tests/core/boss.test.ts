@@ -22,10 +22,10 @@ function run(id: BossId, from: BossState, seconds: number, dt = 0.05): { state: 
 describe('boss state machine', () => {
   it('is invulnerable for the 2 s intro, then fights', () => {
     const s0 = initialBoss('spider');
-    expect(hitBoss(s0, 'spider', 100).state.hp).toBe(600);
+    expect(hitBoss(s0, 'spider', 100).state.hp).toBe(450);
     const r = run('spider', s0, 2.2);
     expect(r.state.phase).not.toBe('intro');
-    expect(hitBoss(r.state, 'spider', 100).state.hp).toBe(500);
+    expect(hitBoss(r.state, 'spider', 100).state.hp).toBe(350);
   });
 
   it('telegraphs every attack first and then stays stiff (GDD 7.2)', () => {
@@ -54,7 +54,7 @@ describe('boss state machine', () => {
   });
 
   it('becomes enraged exactly once at half HP; the spider then leaps twice in a row', () => {
-    const s = { ...initialBoss('spider'), phase: 'idle' as const, hp: 302 };
+    const s = { ...initialBoss('spider'), phase: 'idle' as const, hp: 227 };
     const a = hitBoss(s, 'spider', 1);
     expect(a.enragedNow).toBe(false);
     const b = hitBoss(a.state, 'spider', 1);
@@ -65,7 +65,7 @@ describe('boss state machine', () => {
   });
 
   it('the witch calls her wolves once, right when she becomes enraged', () => {
-    const s = { ...initialBoss('witch'), phase: 'idle' as const, hp: 501 };
+    const s = { ...initialBoss('witch'), phase: 'idle' as const, hp: 377 };
     const hit = hitBoss(s, 'witch', 5);
     expect(hit.state.callPending).toBe(true);
     const r = run('witch', hit.state, 20);
@@ -113,33 +113,33 @@ describe('arena', () => {
 describe('shop', () => {
   const base: ShopState = { coins: 200, tier: 1, armorBought: false, halfHearts: 6, maxHalfHearts: 10 };
 
-  it('weapon: +1 tier for 150, not beyond the max', () => {
+  it('weapon: +1 tier for 110, not beyond the max', () => {
     const r = buy(base, 'weapon');
-    expect(r.state).toMatchObject({ coins: 50, tier: 2 });
+    expect(r.state).toMatchObject({ coins: 90, tier: 2 });
     expect(refusal({ ...base, tier: 3 }, 'weapon')).toBe('maxed');
   });
 
-  it('armor: +1 heart (filled) for 100, only once', () => {
+  it('armor: +1 heart (filled) for 80, only once', () => {
     const r = buy(base, 'armor');
-    expect(r.state).toMatchObject({ coins: 100, armorBought: true, maxHalfHearts: 12, halfHearts: 8 });
+    expect(r.state).toMatchObject({ coins: 120, armorBought: true, maxHalfHearts: 12, halfHearts: 8 });
     expect(refusal(r.state, 'armor')).toBe('owned');
   });
 
-  it('heal: 2 hearts for 50, not when full; cannot overheal', () => {
-    expect(buy(base, 'heal').state).toMatchObject({ coins: 150, halfHearts: 10 });
+  it('heal: 2 hearts for 40, not when full; cannot overheal', () => {
+    expect(buy(base, 'heal').state).toMatchObject({ coins: 160, halfHearts: 10 });
     expect(buy({ ...base, halfHearts: 9 }, 'heal').state.halfHearts).toBe(10);
     expect(refusal({ ...base, halfHearts: 10 }, 'heal')).toBe('full');
   });
 
   it('refuses without enough coins and changes nothing', () => {
-    const poor = { ...base, coins: 120 };
+    const poor = { ...base, coins: 100 };
     const r = buy(poor, 'weapon');
     expect(r).toEqual({ state: poor, ok: false, refusal: 'coins' });
     expect(buy(poor, 'armor').ok).toBe(true);
   });
 
-  it('one purchase of the weapon leaves too little for another with ~200 coins (GDD 5.5)', () => {
-    const r = buy({ ...base, coins: 200 }, 'weapon');
+  it('one weapon purchase leaves too little for the armor with the ~160 coins expected at the shop (GDD 5.5)', () => {
+    const r = buy({ ...base, coins: 160 }, 'weapon');
     expect(refusal(r.state, 'armor')).toBe('coins');
   });
 });

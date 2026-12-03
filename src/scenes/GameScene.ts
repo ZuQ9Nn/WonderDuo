@@ -162,6 +162,10 @@ export class GameScene extends Phaser.Scene {
       addButton(this, 90, 72, tr(this, 'debug_clear'), () => this.debugClear(), { width: 160 }).setDepth(1000);
       addButton(this, 90, 124, tr(this, 'debug_game_over'), () => this.openOverlay(SceneKey.GameOver, this.session), { width: 160 })
         .setDepth(1000);
+      addButton(this, 90, 176, tr(this, 'debug_shop'), () => this.openShop(), { width: 160 }).setDepth(1000);
+      addButton(this, 90, 228, tr(this, 'debug_mid_boss'), () => this.debugWarp('mid'), { width: 160 }).setDepth(1000);
+      addButton(this, 90, 280, tr(this, 'debug_boss'), () => this.debugWarp('boss'), { width: 160 }).setDepth(1000);
+      addButton(this, 90, 332, tr(this, 'debug_boss_hp'), () => this.director.boss.debugWeaken(), { width: 160 }).setDepth(1000);
     }
 
     const hudData: HudData = { bus: this.bus, hearts: { half: this.health.halfHearts, max: this.health.maxHalfHearts }, coins: 0, jumpButton: getSave(this).settings.jumpControl === 'button', character: this.session.character };
@@ -275,9 +279,20 @@ export class GameScene extends Phaser.Scene {
     if (this.shopAt.some((at) => near(at, 14))) {
       if (!this.shopArmed || this.lockedArena()) return;
       this.shopArmed = false;
-      const data: ShopData = { state: this.shopState(), buy: (item) => this.buyItem(item) };
-      this.openOverlay(SceneKey.Shop, data);
+      this.openShop();
     } else if (!this.shopAt.some((at) => near(at, BALANCE.shop.rearm))) this.shopArmed = true;
+  }
+
+  private openShop(): void {
+    const data: ShopData = { state: this.shopState(), buy: (item) => this.buyItem(item) };
+    this.openOverlay(SceneKey.Shop, data);
+  }
+
+  /** Dev only: jump to an arena's entrance so a boss can be tried at once. */
+  private debugWarp(kind: ArenaKind): void {
+    const arena = this.arenas.find((a) => a.def.kind === kind);
+    if (!arena || this.lockedArena()) return;
+    this.player.place({ x: arena.def.left + arena.def.width / 2, y: arena.def.top + arena.def.height - BALANCE.boss.lockMargin - 4 });
   }
 
   private shopState(): ShopState {

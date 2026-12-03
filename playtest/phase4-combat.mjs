@@ -25,10 +25,10 @@ export default [
   { name: 'fight', action: 'screenshot' },
   { name: 'goblin defeated by beams', action: 'waitFor', expression: `${g}.director.run.kills === 1`, timeout: 3000, poll: 50 },
   { name: 'a coin dropped', action: 'expect', expect: { expression: `${g}.director.pickups.live.length`, equals: 1 } },
-  { name: 'worth 5 coins (goblin)', action: 'expect', expect: { expression: `${g}.director.pickups.live[0].value`, equals: 5 } },
+  { name: 'worth 12 coins (goblin)', action: 'expect', expect: { expression: `${g}.director.pickups.live[0].value`, equals: 12 } },
   { name: 'walk onto the coin', action: 'eval', code: `${g}.player.place(${g}.director.pickups.live[0].pos)` },
-  { name: 'coin counted', action: 'waitFor', expression: `${g}.director.run.coins === 5`, timeout: 1000, poll: 30 },
-  { name: 'HUD shows 5', action: 'waitFor', expression: `${hud}.coinText.text === '5'`, timeout: 1000, poll: 30 },
+  { name: 'coin counted', action: 'waitFor', expression: `${g}.director.run.coins === 12`, timeout: 1000, poll: 30 },
+  { name: 'HUD shows 12', action: 'waitFor', expression: `${hud}.coinText.text === '12'`, timeout: 1000, poll: 30 },
   { name: 'coin gone from the floor', action: 'expect', expect: { expression: `${g}.director.pickups.live.length`, equals: 0 } },
   { name: 'hud', action: 'screenshot' },
 

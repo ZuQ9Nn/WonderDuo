@@ -56,8 +56,8 @@ describe('circlesOverlap', () => {
 
 describe('drops', () => {
   it('always gives the coins; heart and crystal follow the rng', () => {
-    expect(rollDrops(ENEMIES.wolf, () => 0.99)).toEqual({ coins: 8, heart: false, crystal: false });
-    expect(rollDrops(ENEMIES.wolf, () => 0.0)).toEqual({ coins: 8, heart: true, crystal: true });
+    expect(rollDrops(ENEMIES.wolf, () => 0.99)).toEqual({ coins: 20, heart: false, crystal: false });
+    expect(rollDrops(ENEMIES.wolf, () => 0.0)).toEqual({ coins: 20, heart: true, crystal: true });
   });
 });
 

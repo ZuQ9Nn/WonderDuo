@@ -118,6 +118,11 @@ export class BossSystem {
     this.draw(out.telegraph !== null);
   }
 
+  /** Dev only: leaves the boss one hit from death (and past the half-HP change). */
+  debugWeaken(): void {
+    if (this.state && !this.dying && this.state.phase !== 'intro') this.hit(Math.max(0, this.state.hp - 5));
+  }
+
   /** A beam / special hit. Returns true when it was the killing blow. */
   hit(amount: number): boolean {
     if (!this.def || !this.state || this.dying) return false;

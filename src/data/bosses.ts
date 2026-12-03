@@ -26,10 +26,10 @@ export type BossDef = {
 export const BOSSES: Record<BossId, BossDef> = {
   spider: {
     id: 'spider',
-    hp: 600,
+    hp: 450,
     radius: 18,
-    speed: 45,
-    idle: 0.6,
+    speed: 35,
+    idle: 1.0,
     color: 0x5a2a6a,
     sequence: ['thread', 'leap', 'thread', 'brood'], // DETAILED_DESIGN 6.3: a fixed order, no dice
     enragedSequence: ['thread', 'leap', 'leap', 'thread', 'brood'], // GDD: the leap comes twice in a row
@@ -42,17 +42,17 @@ export const BOSSES: Record<BossId, BossDef> = {
   },
   witch: {
     id: 'witch',
-    hp: 1000,
+    hp: 750,
     radius: 12,
     speed: 0,
-    idle: 0.5,
+    idle: 0.9,
     color: 0x7a3aa8,
     sequence: ['blink', 'ring', 'blink', 'aimed', 'blink', 'thorns'],
     enragedSequence: ['blink', 'ring', 'blink', 'aimed', 'blink', 'thorns'],
     attacks: {
       blink: { windup: 0.9, recover: 1.0, repeats: 1, gap: 0 },
       ring: { windup: 0.7, recover: 1.0, repeats: 2, gap: 0.35 },
-      aimed: { windup: 0.6, recover: 1.0, repeats: 3, gap: 0.3 },
+      aimed: { windup: 0.8, recover: 1.0, repeats: 3, gap: 0.4 },
       thorns: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
       call: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
     },
@@ -68,5 +68,5 @@ export const BOSS_COUNTS = {
   ringBullets: [12, 16],
   brood: 3,
   callWolves: 2,
-  thornMarks: 5,
+  thornMarks: 4,
 } as const;
