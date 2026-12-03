@@ -18,6 +18,7 @@ export class DragStickSource {
   constructor(
     scene: Phaser.Scene,
     private readonly onView: (view: StickView) => void,
+    private readonly onPress: () => void = () => {},
   ) {
     scene.input.on('pointerdown', this.down, this);
     scene.input.on('pointermove', this.move, this);
@@ -46,6 +47,7 @@ export class DragStickSource {
     const at = this.screen(pointer);
     if (at.y < BALANCE.hud.height) return; // HUD band
     if (pointer.wasTouch && at.x >= BASE_WIDTH / 2) return; // right half is for the jump swipe
+    this.onPress(); // lets the jump logic remember the movement direction from before this press
     this.pointerId = pointer.id;
     this.center = at;
     this.current = at;

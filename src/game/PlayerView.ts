@@ -1,29 +1,34 @@
 import Phaser from 'phaser';
 import { stepVelocity } from '../core/movement';
-import type { PlayerIntent } from '../core/input/intent';
-import type { CharacterId, Vec2 } from '../core/types';
+import type { Dir8, CharacterId, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { CHARACTER_SPEED } from '../data/characters';
 
 const COLOR: Record<CharacterId, number> = { dragon: 0x2a9d8f, tiger: 0xeeeeee };
+const BLINK_HZ = 15; // GAME_FEEL 2.6
 
-/** Arcade sprite for the player: the body is the 12x10 area at the feet (GAME_FEEL 2.1). */
+/**
+ * The physics body is an invisible rectangle (12x10 at the feet). The visible sprite is a separate
+ * object, so the jump height can lift only the visual while the body keeps colliding on the ground.
+ */
 export class PlayerView {
+  /** Physics host (invisible). */
   readonly sprite: Phaser.GameObjects.Rectangle;
+  private readonly visual: Phaser.GameObjects.Rectangle;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private velocity: Vec2 = { x: 0, y: 0 };
-  private readonly speed: number;
+  readonly speed: number;
 
   constructor(scene: Phaser.Scene, character: CharacterId, at: Vec2) {
     const { spriteWidth: w, spriteHeight: h, bodyWidth, bodyHeight } = BALANCE.player;
     this.speed = CHARACTER_SPEED[character];
     this.shadow = scene.add.ellipse(at.x, at.y, 18, 8, 0x000000, 0.3);
-    this.sprite = scene.add.rectangle(at.x, at.y, w, h, COLOR[character]).setStrokeStyle(1, 0x1a1428);
+    this.visual = scene.add.rectangle(at.x, at.y, w, h, COLOR[character]).setStrokeStyle(1, 0x1a1428);
+    this.sprite = scene.add.rectangle(at.x, at.y, w, h).setVisible(false);
     scene.physics.add.existing(this.sprite);
-    const body = this.body;
-    body.setSize(bodyWidth, bodyHeight);
-    body.setOffset((w - bodyWidth) / 2, h - bodyHeight);
-    this.syncFromBody();
+    this.body.setSize(bodyWidth, bodyHeight);
+    this.body.setOffset((w - bodyWidth) / 2, h - bodyHeight);
+    this.place(at);
   }
 
   get body(): Phaser.Physics.Arcade.Body {
@@ -35,10 +40,26 @@ export class PlayerView {
     return { x: this.body.center.x, y: this.body.center.y };
   }
 
-  update(intent: PlayerIntent, dt: number): void {
+  /** Ground movement: steer toward the wanted direction. */
+  steer(move: Dir8 | null, dt: number): void {
     const p = BALANCE.player;
-    this.velocity = stepVelocity(this.velocity, intent.move, this.speed, p.accelTime, p.decelTime, dt);
+    this.velocity = stepVelocity(this.velocity, move, this.speed, p.accelTime, p.decelTime, dt);
     this.body.setVelocity(this.velocity.x, this.velocity.y);
+  }
+
+  /** Air / fall: the velocity is dictated by the jump state. */
+  setFixedVelocity(v: Vec2): void {
+    this.velocity = { ...v };
+    this.body.setVelocity(v.x, v.y);
+  }
+
+  /** Teleport so the feet are at `at` (respawn). */
+  place(at: Vec2): void {
+    const { spriteHeight: h, bodyHeight } = BALANCE.player;
+    this.sprite.setPosition(at.x, at.y - (h - bodyHeight) / 2);
+    this.body.reset(this.sprite.x, this.sprite.y);
+    this.velocity = { x: 0, y: 0 };
+    this.syncFromBody(0, 0, 1);
   }
 
   /** Stop the player from going lower than `maxFeetY` (bottom edge of the screen). */
@@ -50,8 +71,17 @@ export class PlayerView {
     }
   }
 
-  /** After physics: the sprite follows its body automatically; only the shadow needs placing. */
-  syncFromBody(): void {
-    this.shadow.setPosition(this.body.center.x, this.body.center.y);
+  /**
+   * After physics: put the visuals on the body.
+   * z = jump height, fall = 0..1 progress of the fall animation, invincible = blink while > 0.
+   */
+  syncFromBody(z: number, fall: number, scale: number, invincibleLeft = 0): void {
+    const { x, y } = this.feet;
+    const { spriteHeight: h, bodyHeight } = BALANCE.player;
+    const drop = fall * 24; // sinks while falling (GAME_FEEL 2.5)
+    this.visual.setPosition(x, y - (h - bodyHeight) / 2 - z + drop).setScale(scale);
+    this.shadow.setPosition(x, y).setScale(1 - 0.35 * Math.min(1, z / BALANCE.jump.height)).setAlpha(fall > 0 ? 0 : 1);
+    const blinkOff = invincibleLeft > 0 && Math.floor(invincibleLeft * BLINK_HZ * 2) % 2 === 0;
+    this.visual.setAlpha(blinkOff ? 0.25 : 1);
   }
 }

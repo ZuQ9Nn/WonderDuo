@@ -30,4 +30,6 @@ export type StickView = { active: boolean; center: { x: number; y: number }; kno
 export type GameEvents = {
   'pause-requested': undefined;
   'stick-changed': StickView;
+  'hearts-changed': { half: number; max: number };
+  'player-damaged': { cause: 'fall' };
 };
