@@ -49,7 +49,7 @@ export class BossSystem {
   private blinkTo: Vec2 = { x: 0, y: 0 };
   private marks: Vec2[] = [];
   private thornLeft = 0;
-  private visual: Phaser.GameObjects.Rectangle | null = null;
+  private visual: Phaser.GameObjects.Sprite | null = null;
   private shadow: Phaser.GameObjects.Ellipse | null = null;
   private readonly mark: Phaser.GameObjects.Arc; // leap shadow / blink arrival glow (reused)
   private readonly markViews: Phaser.GameObjects.Arc[] = [];
@@ -87,7 +87,7 @@ export class BossSystem {
     this.dying = false;
     this.hidden = false;
     const d = def.radius * 2;
-    this.visual = this.scene.add.rectangle(this.pos.x, this.pos.y, d, d, def.color).setStrokeStyle(2, 0x1a1428).setDepth(3);
+    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, def.id === 'spider' ? 'boss_spider' : 'boss_witch', 0).setDepth(3).play(`${def.id}-idle`);
     this.shadow = this.scene.add.ellipse(this.pos.x, this.pos.y, d + 6, 8, 0x000000, 0.3).setDepth(1);
     this.bus.emit('boss-intro', { id: def.id });
     this.bus.emit('boss-hp-changed', { hp: def.hp, max: def.hp });
@@ -334,10 +334,12 @@ export class BossSystem {
     if (!def || !this.visual || !this.shadow) return;
     const blinkRed = telegraphing && Math.floor(this.scene.time.now / 1000 * BLINK_HZ * 2) % 2 === 0;
     const glow = this.enrageFlash > 0 && Math.floor(this.scene.time.now / 60) % 2 === 0;
-    const color = this.flash > 0 ? 0xffffff : blinkRed || glow ? 0xff2a2a : def.color;
     const intro = this.state?.phase === 'intro';
     const alpha = this.hidden ? 0 : intro ? 0.6 + 0.4 * Math.sin(this.scene.time.now / 60) ** 2 : 1; // the intro flickers: invulnerable
-    this.visual.setFillStyle(color).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
+    if (this.flash > 0) this.visual.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else if (blinkRed || glow) this.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
+    else this.visual.clearTint();
+    this.visual.setFlipX(this.dir < 0).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
     this.shadow.setPosition(this.pos.x, this.pos.y).setAlpha(this.hidden ? 0 : 1);
   }
 

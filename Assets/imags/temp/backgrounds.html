@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WonderDuo temp art: backgrounds (stage 1, forest)</title>
+<body style="background:#222;margin:0"><div id="preview"></div>
+<script src="pixel-lib.js"></script>
+<script>
+// Stage 1 tiles, 16x16 (ART_BIBLE 3.3: deep green / moss / brown earth; pit = dark blue-green mist). No outlines on tiles.
+// Tile order (the game reads these indices, see src/game/StageView.ts):
+//  0-3 grass, 4-5 tree (wall), 6 ledge (floor above a pit), 7 cliff face 1, 8 cliff face 2, 9 pit far, 10 cliff face 1 (cracked), 11 bridge plank
+const { Pix, defineSheet, showPreview, light, dark, mix } = PixLib;
+let seed = 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+const G = { base: '#3f6b3a', dk: '#38623a', lt: '#4a7a43', blade: '#5a8a4a', flower: '#f2e27a', flower2: '#e88aa8' };
+function grass(variant) {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, G.base);
+  seed = 100 + variant * 31;
+  for (let i = 0; i < 26; i++) p.px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), rnd() < 0.5 ? G.dk : G.lt);
+  for (let i = 0; i < 5; i++) { const x = 1 + Math.floor(rnd() * 13), y = 2 + Math.floor(rnd() * 12); p.px(x, y, G.blade); p.px(x, y - 1, G.blade); }
+  if (variant === 2) { for (const [x, y, c] of [[3, 4, G.flower], [11, 10, G.flower2], [6, 12, G.flower]]) { p.px(x, y, c); p.px(x + 1, y, c); p.px(x, y + 1, '#e8b93c'); } }
+  if (variant === 3) { p.rect(9, 9, 4, 3, '#7b8a7a'); p.rect(9, 9, 3, 1, '#a8b8a8'); p.rect(10, 12, 3, 1, '#4f5f50'); }
+  return p;
+}
+function tree(variant) {
+  const p = grass(0); const c = '#2f5d3a';
+  p.rect(6, 10, 4, 6, '#5a3b22'); p.rect(6, 10, 1, 6, '#7a5232'); p.rect(9, 10, 1, 6, '#3f2a18'); // trunk
+  p.ellipse(8, 6, 8, 6.5, c);
+  p.ellipse(5, 4, 4, 3, '#3f7a47'); p.ellipse(11, 7, 4, 3, '#27502f'); p.ellipse(6, 8, 3, 2, '#27502f');
+  seed = 50 + variant; for (let i = 0; i < 10; i++) p.px(2 + Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 10), rnd() < 0.6 ? '#4f8f52' : '#1f3f2a');
+  if (variant === 1) { p.px(4, 5, '#d8584a'); p.px(10, 3, '#d8584a'); }
+  p.px(3, 2, '#fff1a8'); p.px(4, 2, '#fff1a8'); // a patch of sunlight
+  return p;
+}
+function ledge() {
+  const p = grass(1); p.rect(0, 13, 16, 3, '#4a7a43'); p.rect(0, 14, 16, 2, '#2f5d3a'); p.rect(0, 15, 16, 1, '#1f3d2b');
+  for (const x of [1, 4, 7, 11, 14]) { p.px(x, 14, '#3f6b3a'); p.px(x, 15, '#6b4a2e'); }
+  return p;
+}
+function cliff(n, cracked = false) {
+  const p = new Pix(16, 16); const base = n === 1 ? '#6b4a2e' : '#4d351f';
+  p.rect(0, 0, 16, 16, base);
+  seed = 300 + n * 7 + (cracked ? 1 : 0); for (let i = 0; i < 30; i++) p.px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), rnd() < 0.5 ? dark(base, 0.25) : light(base, 0.15));
+  p.rect(0, 5, 16, 1, dark(base, 0.3)); p.rect(0, 11, 16, 1, dark(base, 0.3)); p.rect(3, 6, 5, 1, light(base, 0.12)); p.rect(9, 12, 6, 1, light(base, 0.12));
+  if (cracked) { p.line(5, 0, 7, 6, dark(base, 0.5)); p.line(7, 6, 6, 10, dark(base, 0.5)); }
+  if (n === 1) { p.rect(0, 0, 16, 2, '#2f5d3a'); for (const x of [2, 6, 9, 13]) p.px(x, 2, '#2f5d3a'); } else { p.rect(0, 0, 16, 16, 'rgba(0,0,0,0.18)'); }
+  return p;
+}
+function pitFar() {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#10222a'); seed = 900;
+  for (let i = 0; i < 14; i++) p.px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), rnd() < 0.5 ? '#16323a' : '#0b171d');
+  p.rect(2, 7, 7, 1, '#1b3b44'); p.rect(8, 12, 6, 1, '#1b3b44'); // drifting mist
+  return p;
+}
+function bridge() {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#8a5a2a');
+  for (let y = 0; y < 16; y += 4) { p.rect(0, y, 16, 3, '#a8743a'); p.rect(0, y + 3, 16, 1, '#4d351f'); p.rect(0, y, 16, 1, '#c8955a'); }
+  p.rect(0, 0, 2, 16, '#5a3b22'); p.rect(14, 0, 2, 16, '#5a3b22');
+  return p;
+}
+defineSheet('tiles_forest', 'backgrounds', [grass(0), grass(1), grass(2), grass(3), tree(0), tree(1), ledge(), cliff(1), cliff(2), pitFar(), cliff(1, true), bridge()], { cols: 6 });
+showPreview(4);
+</script>

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 
 /** Fixed-size object pool: created once, shown/hidden afterwards (no per-frame allocation). */
-export class Pool<T extends Phaser.GameObjects.Shape> {
+export class Pool<T extends Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible> {
   private readonly free: T[] = [];
 
   constructor(size: number, create: () => T) {

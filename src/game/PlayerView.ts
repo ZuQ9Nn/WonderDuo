@@ -3,8 +3,8 @@ import { stepVelocity } from '../core/movement';
 import type { Dir8, CharacterId, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { CHARACTER_SPEED } from '../data/characters';
+import { HERO_DIR_FRAME } from './art';
 
-const COLOR: Record<CharacterId, number> = { dragon: 0x2a9d8f, tiger: 0xeeeeee };
 const AURA: Record<CharacterId, number> = { dragon: 0x4fd8ff, tiger: 0xfff1a8 }; // same colors as the beams
 const BLINK_HZ = 15; // GAME_FEEL 2.6
 
@@ -15,7 +15,9 @@ const BLINK_HZ = 15; // GAME_FEEL 2.6
 export class PlayerView {
   /** Physics host (invisible). */
   readonly sprite: Phaser.GameObjects.Rectangle;
-  private readonly visual: Phaser.GameObjects.Rectangle;
+  private readonly visual: Phaser.GameObjects.Sprite;
+  private look: keyof typeof HERO_DIR_FRAME = 'down';
+  private flip = false;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private velocity: Vec2 = { x: 0, y: 0 };
   private readonly baseSpeed: number;
@@ -23,15 +25,13 @@ export class PlayerView {
   private slowed = false;
   private readonly aura: Phaser.GameObjects.Ellipse;
   private form = { on: false, blink: false };
-  private readonly color: number;
 
   constructor(scene: Phaser.Scene, private readonly character: CharacterId, at: Vec2) {
     const { spriteWidth: w, spriteHeight: h, bodyWidth, bodyHeight } = BALANCE.player;
     this.baseSpeed = CHARACTER_SPEED[character];
-    this.color = COLOR[character];
     this.aura = scene.add.ellipse(at.x, at.y, 34, 40, AURA[character], 0.35).setDepth(3).setVisible(false);
     this.shadow = scene.add.ellipse(at.x, at.y, 18, 8, 0x000000, 0.3).setDepth(1);
-    this.visual = scene.add.rectangle(at.x, at.y, w, h, COLOR[character]).setStrokeStyle(1, 0x1a1428).setDepth(4);
+    this.visual = scene.add.sprite(at.x, at.y, character === 'tiger' ? 'hero_tiger' : 'hero_dragon', 0).setDepth(4);
     this.sprite = scene.add.rectangle(at.x, at.y, w, h).setVisible(false);
     scene.physics.add.existing(this.sprite);
     this.body.setSize(bodyWidth, bodyHeight);
@@ -52,7 +52,6 @@ export class PlayerView {
   setForm(on: boolean, blink: boolean, speedFactor: number): void {
     this.form = { on, blink };
     this.speedFactor = on ? speedFactor : 1;
-    this.visual.setFillStyle(on ? AURA[this.character] : this.color);
     if (!on) this.aura.setVisible(false);
   }
 
@@ -109,6 +108,26 @@ export class PlayerView {
     this.body.y += Math.min(maxY, Math.max(minY, c.y)) - c.y;
   }
 
+  /** Picks the sprite direction from the velocity (down / up / side, side flipped for left) and walks only while moving. */
+  private updateLook(): void {
+    const v = this.body.velocity;
+    const moving = Math.hypot(v.x, v.y) > 12;
+    if (moving) {
+      if (Math.abs(v.y) >= Math.abs(v.x) * 1.2) this.look = v.y > 0 ? 'down' : 'up';
+      else {
+        this.look = 'side';
+        this.flip = v.x < 0;
+      }
+    }
+    const key = `${this.character}-${this.look}`;
+    this.visual.setFlipX(this.look === 'side' && this.flip);
+    if (moving) this.visual.play({ key, frameRate: 8.3 }, true);
+    else {
+      this.visual.stop();
+      this.visual.setFrame(HERO_DIR_FRAME[this.look]);
+    }
+  }
+
   /**
    * After physics: put the visuals on the body.
    * z = jump height, fall = 0..1 progress of the fall animation, invincible = blink while > 0.
@@ -117,6 +136,7 @@ export class PlayerView {
     const { x, y } = this.feet;
     const { spriteHeight: h, bodyHeight } = BALANCE.player;
     const drop = fall * 24; // sinks while falling (GAME_FEEL 2.5)
+    this.updateLook();
     this.visual.setPosition(x, y - (h - bodyHeight) / 2 - z + drop).setScale(scale);
     this.shadow.setPosition(x, y).setScale(1 - 0.35 * Math.min(1, z / BALANCE.jump.height)).setAlpha(fall > 0 ? 0 : 1);
     const blinkOff = invincibleLeft > 0 && Math.floor(invincibleLeft * BLINK_HZ * 2) % 2 === 0;

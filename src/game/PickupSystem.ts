@@ -6,25 +6,28 @@ import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
 export type PickupKind = 'coin' | 'heart' | 'crystal';
-type Pickup = { kind: PickupKind; value: number; pos: Vec2; age: number; view: Phaser.GameObjects.Arc };
+type Pickup = { kind: PickupKind; value: number; pos: Vec2; age: number; view: Phaser.GameObjects.Sprite };
 
 const MAX_PICKUPS = 40;
 const DROP_HOP = 0.35; // s (GAME_FEEL 5)
-const COLOR: Record<PickupKind, number> = { coin: 0xffcc33, heart: 0xff4d4d, crystal: 0xb06cff }; // ART_BIBLE 3.1
+const TEXTURE: Record<PickupKind, string> = { coin: 'coin', heart: 'pickup_heart', crystal: 'crystal' }; // ART_BIBLE 3.1 colours live in the art
 
 export class PickupSystem {
-  private readonly pool: Pool<Phaser.GameObjects.Arc>;
+  private readonly pool: Pool<Phaser.GameObjects.Sprite>;
   private readonly live: Pickup[] = [];
 
   constructor(scene: Phaser.Scene) {
-    this.pool = new Pool(MAX_PICKUPS, () => scene.add.circle(0, 0, 4, 0xffffff).setStrokeStyle(1, 0x1a1428).setDepth(2));
+    this.pool = new Pool(MAX_PICKUPS, () => scene.add.sprite(0, 0, 'coin', 0).setDepth(2));
   }
 
   /** Returns false when the pool is full; the caller then credits the value at once. */
   spawn(kind: PickupKind, at: Vec2, value: number): boolean {
     const view = this.pool.acquire();
     if (!view) return false;
-    view.setFillStyle(COLOR[kind]).setRadius(kind === 'coin' ? 3 + Math.min(3, value / 4) : kind === 'crystal' ? 6 : 5).setAlpha(1);
+    view.setTexture(TEXTURE[kind], 0).setAlpha(1).setScale(kind === 'coin' ? 1 + Math.min(0.5, value / 60) : 1); // a bigger coin for a bigger value
+    if (kind === 'coin') view.play('coin-spin');
+    else if (kind === 'crystal') view.play('crystal-glint');
+    else view.stop();
     this.live.push({ kind, value, pos: { ...at }, age: 0, view });
     return true;
   }

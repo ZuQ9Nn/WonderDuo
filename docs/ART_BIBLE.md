@@ -44,6 +44,7 @@
 | 光線 | 幅 3〜4 px。段階3は幅 8 px | 提案 |
 | 敵の弾 | 6×6〜8×8 の丸 | 提案 |
 
+- **遊ぶ画面は 2 倍に寄せている**(2026-12-04、ユーザーの指示): ゲームのカメラは世界の **180×320** を映す。HUD とモーダルは 360×640 のまま。世界の数値(速さ・当たり判定・射程)は変えていないので、画面の中では動きが 2 倍の速さに見え、見える範囲は縦横とも半分になる。ボスの広場も 180×320(= 画面1枚)。難易度の調整は遊んでから(`render-scale.ts` の `WORLD_ZOOM`)
 - 拡大は、端末の画面に合わせた高解像度のキャンバスで行い、整数倍には限らない(ドットの幅が不揃いにならない `smoothPixelArt` を使う。決定は [tech/R1-scaling.md](tech/R1-scaling.md))
 - 1枚の絵の中で、ピクセルの大きさを混ぜない(拡大した絵と等倍の絵を並べない)
 
@@ -126,10 +127,24 @@
 
 ## 6. 仮画像(ステージ1が完成するまで)
 
-- コードで生成する(ARCHITECTURE 2章)。形は単純でよいが、**2章の大きさ**と**3章の役割の色**は守る
-- 本物の画像と**同じキー・同じ大きさ**にして、後でファイルを置くだけで差し替わるようにする
+- **HTML5 Canvas + JavaScript でピクセル単位に描く**(2026-12-04 から。CLAUDE.md の Assets)。画像生成 AI は使わない。形は単純でよいが、**2章の大きさ**と**3章の役割の色**は守る
+- 描く元のファイルは `Assets/imags/temp/*.html`(`characters` / `backgrounds` / `items` / `ui`)。共通の道具は `pixel-lib.js`(ピクセル打ち・自動の陰影・1 px の輪郭線)
+- `npm run art` で、HTML を開いて PNG に切り出す(`scripts/export-temp-art.mjs`)
+  - `Assets/imags/temp/<分類>/<名前>.png` — 分類は **characters / backgrounds / items / ui**。キャラとアイテムは背景が透明
+  - `public/assets/temp/<名前>.png` と `manifest.json` — ゲームが読み込む。1枚の PNG に同じ大きさのコマを並べる(スプライトシート)
+  - `Assets/imags/temp/*-preview.png` — 確認用の画面写真(拡大・市松模様の上)
+- コマの大きさは `src/game/art.ts` の `SHEET_SIZES` と一致させる。絵を直したら `npm run art` を実行する
+- 本物の画像は、**同じ名前・同じコマの大きさ**で置けば差し替わる
 
----
+| 分類 | 名前 | コマ |
+|---|---|---|
+| characters | `hero_tiger` `hero_dragon` | 24×32。下・上・横の3方向 × 歩き4コマ |
+| characters | `slime` `goblin` `kobold` `bee` | 16×16、2コマ(右向き。左は反転) |
+| characters | `wolf` `spiderling` | 32×20 / 12×12、2コマ |
+| characters | `boss_spider` `boss_witch` | 48×40 / 32×48、2コマ(当たり判定は 18 px 半径のまま。脚や帽子は判定の外) |
+| backgrounds | `tiles_forest` | 16×16、12種(草4・木2・崖の縁・崖の面2種・谷の底・ひび割れ・橋) |
+| items | `coin` `crystal` `pickup_heart` `chests` `beams` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開) |
+| ui | `hud_hearts` `hud_coin` `hud_crystals` `face_tiger` `face_dragon` `shop_icons` `lock` `thumb_forest` | ハート(満・半・空)、顔アイコン 56×56 など |
 
 ## 7. 画像の作り直し(ステージ1の完成後)
 

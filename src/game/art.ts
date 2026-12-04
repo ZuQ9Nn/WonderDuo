@@ -1,0 +1,61 @@
+import Phaser from 'phaser';
+
+// The temporary pixel art (Assets/imags/temp/*.html -> npm run art -> public/assets/temp/*.png).
+// Frame sizes here must match the pages; `tests/art.test.ts`-style checks read manifest.json in the playtest.
+export const SHEET_SIZES = {
+  hero_tiger: { w: 24, h: 32 },
+  hero_dragon: { w: 24, h: 32 },
+  slime: { w: 16, h: 16 },
+  goblin: { w: 16, h: 16 },
+  kobold: { w: 16, h: 16 },
+  bee: { w: 16, h: 16 },
+  wolf: { w: 32, h: 20 },
+  spiderling: { w: 12, h: 12 },
+  boss_spider: { w: 48, h: 40 },
+  boss_witch: { w: 32, h: 48 },
+  tiles_forest: { w: 16, h: 16 },
+  coin: { w: 8, h: 8 },
+  pickup_heart: { w: 12, h: 11 },
+  crystal: { w: 12, h: 12 },
+  chests: { w: 16, h: 16 },
+  beams: { w: 6, h: 12 },
+  bullet: { w: 8, h: 8 },
+  web: { w: 12, h: 12 },
+  hud_hearts: { w: 12, h: 11 },
+  hud_coin: { w: 10, h: 10 },
+  hud_crystals: { w: 12, h: 12 },
+  face_tiger: { w: 56, h: 56 },
+  face_dragon: { w: 56, h: 56 },
+  shop_icons: { w: 32, h: 40 },
+  lock: { w: 24, h: 28 },
+  thumb_forest: { w: 72, h: 56 },
+} as const;
+export type SheetKey = keyof typeof SHEET_SIZES;
+
+/** Tile indices in tiles_forest (same order as Assets/imags/temp/backgrounds.html). */
+export const TILE = { grass: [0, 1, 2, 3], tree: [4, 5], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11 } as const;
+/** Chest frames: closed, open, gold closed, gold open. */
+export const CHEST = { closed: 0, open: 1, goldClosed: 2, goldOpen: 3 } as const;
+export const HERO_DIR_FRAME = { down: 0, up: 4, side: 8 } as const; // first of the 4 walk frames of each direction
+
+export function preloadArt(scene: Phaser.Scene): void {
+  scene.load.setPath('assets/temp/');
+  for (const [key, s] of Object.entries(SHEET_SIZES)) scene.load.spritesheet(key, `${key}.png`, { frameWidth: s.w, frameHeight: s.h });
+  scene.load.setPath('');
+}
+
+/** Global animations (the animation manager is shared by every scene). */
+export function createArtAnims(scene: Phaser.Scene): void {
+  const make = (key: string, tex: SheetKey, start: number, end: number, frameRate: number): void => {
+    scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(tex, { start, end }), frameRate, repeat: -1 });
+  };
+  for (const c of ['tiger', 'dragon'] as const) {
+    const tex = c === 'tiger' ? 'hero_tiger' : 'hero_dragon';
+    for (const [dir, first] of Object.entries(HERO_DIR_FRAME)) make(`${c}-${dir}`, tex, first, first + 3, 8.3); // 0.12 s per frame
+  }
+  for (const id of ['slime', 'goblin', 'kobold', 'bee', 'wolf', 'spiderling'] as const) make(`${id}-move`, id, 0, 1, 6.7); // 0.15 s
+  make('spider-idle', 'boss_spider', 0, 1, 4);
+  make('witch-idle', 'boss_witch', 0, 1, 4);
+  make('coin-spin', 'coin', 0, 3, 10);
+  make('crystal-glint', 'crystal', 0, 1, 3);
+}

@@ -87,7 +87,7 @@ export default [
   { name: 'pulse stops', action: 'expect', expect: { expression: `${hud}.pulse === null && ${hud}.hearts.alpha === 1`, equals: true } },
 
   // --- Boss: BGM switches, warnings, explosions ---
-  { name: 'mid boss', action: 'eval', code: `${g}.health = { ...${g}.health, invincibleLeft: 1e6 }; window.__sfx.length = 0; { const a = ${g}.arenas.find((x) => x.def.kind === 'mid'); ${g}.player.place({ x: a.def.left + 180, y: a.def.top + 585 }); }` },
+  { name: 'mid boss', action: 'eval', code: `${g}.health = { ...${g}.health, invincibleLeft: 1e6 }; window.__sfx.length = 0; { const a = ${g}.arenas.find((x) => x.def.kind === 'mid'); ${g}.player.place({ x: a.def.left + a.def.width / 2, y: a.def.top + a.def.height - 55 }); }` },
   { name: 'boss BGM and intro roar', action: 'waitFor', expression: `${A}.wantedBgm === 'boss' && ${heard('bossIntro')} && game.cache.audio.exists('bgm:boss')`, timeout: 4000, poll: 30 },
   { name: 'the last hit', action: 'waitFor', expression: `${D}.boss.targets.length === 1`, timeout: 8000, poll: 50 },
   { name: 'kill it', action: 'eval', code: `${D}.beams.timer = 1e9; ${D}.boss.state.hp = 5; ${D}.boss.hit(10);` },

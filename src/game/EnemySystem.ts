@@ -18,7 +18,8 @@ export type Enemy = {
   summoned: boolean; // called by a boss: not counted, drops nothing
   flash: number;
   host: Phaser.GameObjects.Rectangle; // invisible physics body
-  visual: Phaser.GameObjects.Rectangle;
+  visual: Phaser.GameObjects.Sprite;
+  facingLeft: boolean;
   shadow: Phaser.GameObjects.Ellipse;
 };
 export type EnemyGroups = { walls: Phaser.Physics.Arcade.StaticGroup; pits: Phaser.Physics.Arcade.StaticGroup };
@@ -80,8 +81,11 @@ export class EnemySystem {
 
       e.flash = Math.max(0, e.flash - dt);
       const blinkRed = out.telegraph && Math.floor(this.scene.time.now / 1000 * TELEGRAPH_HZ * 2) % 2 === 0;
-      const color = e.flash > 0 ? 0xffffff : blinkRed ? 0xff2a2a : e.def.color;
-      e.visual.setFillStyle(color).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(1 + out.squish * 0.3, 1 - out.squish);
+      if (e.flash > 0) e.visual.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      else if (blinkRed) e.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
+      else e.visual.clearTint();
+      if (Math.abs(out.velocity.x) > 4) e.facingLeft = out.velocity.x < 0; // the art looks right
+      e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(1 + out.squish * 0.3, 1 - out.squish);
       e.shadow.setPosition(e.pos.x, e.pos.y);
     }
   }
@@ -122,9 +126,9 @@ export class EnemySystem {
     (def.flying ? this.air : this.ground).add(host);
     const body = host.body as Phaser.Physics.Arcade.Body;
     body.setSize(d, d);
-    const visual = this.scene.add.rectangle(sp.at.x, sp.at.y, d, d, def.color).setStrokeStyle(1, 0x1a1428).setDepth(3);
+    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, def.id, 0).setDepth(3).play(`${def.id}-move`);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
-    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, shadow });
+    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, shadow });
   }
 
   private remove(e: Enemy, index: number, killed = false): void {

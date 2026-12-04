@@ -1,48 +1,49 @@
 import Phaser from 'phaser';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
+import { TILE } from './art';
 
-// Placeholder palette (ART_BIBLE 3.3, stage 1: forest)
-const COLOR = {
-  floorA: 0x3f6b3a,
-  floorB: 0x38623a,
-  wall: 0x1f3d2b,
-  trunk: 0x5a3b22,
-  cliff: 0x6b4a2e,
-  cliffDark: 0x4d351f,
-  pitFar: 0x10222a,
-} as const;
+/** Same cell hash everywhere, so a tile keeps its look when the map is rebuilt (no random flicker between runs). */
+const hash = (col: number, row: number): number => ((col * 73856093) ^ (row * 19349663)) >>> 0;
 
 /**
- * Bakes the whole stage into one texture (docs/tech/R4-R5-pointers-and-cliffs.md):
- * a single image per frame instead of replaying thousands of draw commands.
+ * Bakes the whole stage into one texture (docs/tech/R4-R5-pointers-and-cliffs.md) from the tile art
+ * (Assets/imags/temp/backgrounds.html): a single image per frame instead of thousands of tile objects.
  */
 export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, key = 'stage-bg'): Phaser.GameObjects.Image {
   const t = stage.tileSize;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  const src = scene.textures.get('tiles_forest').getSourceImage() as CanvasImageSource;
+  const cols = 6; // tiles per row in the sheet
+  const canvas = document.createElement('canvas');
+  canvas.width = stage.cols * t;
+  canvas.height = stage.rows * t;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas is not available');
+  ctx.imageSmoothingEnabled = false;
+  const draw = (tile: number, col: number, row: number): void => {
+    ctx.drawImage(src, (tile % cols) * t, Math.floor(tile / cols) * t, t, t, col * t, row * t, t, t);
+  };
 
   for (let row = 0; row < stage.rows; row++) {
     for (let col = 0; col < stage.cols; col++) {
-      const x = col * t;
-      const y = row * t;
       const cell = cellAt(stage, col, row);
+      const h = hash(col, row);
       if (cell === 'pit') {
         // The first two pit rows below a ledge show the cliff face, deeper rows fade into the dark
         const above1 = cellAt(stage, col, row - 1) !== 'pit';
         const above2 = cellAt(stage, col, row - 2) !== 'pit';
-        g.fillStyle(above1 ? COLOR.cliff : above2 ? COLOR.cliffDark : COLOR.pitFar).fillRect(x, y, t, t);
-        if (above1 || above2) g.fillStyle(0x000000, 0.25).fillRect(x + (col % 2) * 8, y + 4, 8, 2);
-      } else {
-        g.fillStyle((col + row) % 2 === 0 ? COLOR.floorA : COLOR.floorB).fillRect(x, y, t, t);
-        if (cell === 'wall') {
-          g.fillStyle(COLOR.wall).fillRect(x, y, t, t);
-          g.fillStyle(COLOR.trunk).fillRect(x + 6, y + 8, 4, 8);
-          g.fillStyle(0x2f5d3a).fillRect(x + 1, y + 1, 14, 9);
-        }
+        draw(above1 ? (h % 5 === 0 ? TILE.cliff1Cracked : TILE.cliff1) : above2 ? TILE.cliff2 : TILE.pitFar, col, row);
+        continue;
       }
+      // Floor under everything; a floor cell right above a pit gets the ledge lip
+      const n = h % 20;
+      const grass = TILE.grass[n < 9 ? 0 : n < 17 ? 1 : n < 19 ? 2 : 3] ?? 0;
+      const sidePit = cell === 'floor' && (cellAt(stage, col - 1, row) === 'pit' || cellAt(stage, col + 1, row) === 'pit'); // a bridge across a pit band
+      draw(sidePit ? TILE.bridge : cellAt(stage, col, row + 1) === 'pit' ? TILE.ledge : grass, col, row);
+      if (cell === 'wall') draw(TILE.tree[h % 2] ?? 4, col, row);
     }
   }
 
-  g.generateTexture(key, stage.cols * t, stage.rows * t);
-  g.destroy();
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  scene.textures.addCanvas(key, canvas);
   return scene.add.image(0, 0, key).setOrigin(0, 0);
 }

@@ -17,20 +17,7 @@ const REFUSAL: Record<ShopRefusal, 'shop_refuse_coins' | 'shop_refuse_maxed' | '
   full: 'shop_refuse_full',
 };
 
-/** Placeholder icons (final art comes with the art pass): a beam, a shield, a heart. */
-function drawIcon(g: Phaser.GameObjects.Graphics, item: ShopItem, x: number, y: number): void {
-  if (item === 'weapon') {
-    g.fillStyle(0x4fd8ff).fillRect(x - 4, y - 8, 8, 28);
-    g.fillTriangle(x, y - 24, x + 10, y - 6, x - 10, y - 6);
-  } else if (item === 'armor') {
-    g.fillStyle(0x8aa4d8).fillRect(x - 16, y - 18, 32, 20);
-    g.fillTriangle(x - 16, y + 2, x + 16, y + 2, x, y + 20);
-    g.fillStyle(0xffcc33).fillRect(x - 2, y - 14, 4, 24);
-  } else {
-    g.fillStyle(0xff4d4d).fillCircle(x - 8, y - 6, 9).fillCircle(x + 8, y - 6, 9);
-    g.fillTriangle(x - 17, y - 2, x + 17, y - 2, x, y + 18);
-  }
-}
+const ICON_FRAME: Record<ShopItem, number> = { weapon: 0, armor: 1, heal: 2 };
 
 /** The goods modal (GDD 5.5). Game is paused underneath; buying goes through the callback the scene gave. */
 export class ShopScene extends Phaser.Scene {
@@ -74,8 +61,7 @@ export class ShopScene extends Phaser.Scene {
       const why = refusal(this.state, item);
       const ok = why === null;
       const card = add(this.add.rectangle(x, -10, 100, 150, ok ? UI.button : UI.buttonDisabled).setStrokeStyle(2, ok ? UI.gold : UI.outline));
-      const icon = add(this.add.graphics());
-      drawIcon(icon, item, x, -52);
+      const icon = add(this.add.image(x, -52, 'shop_icons', ICON_FRAME[item]));
       add(addLabel(this, x, 2, tr(this, LABEL[item]), { color: ok ? '#ffffff' : '#888888' }));
       add(this.add.circle(x - 24, 28, 4, ok ? 0xffcc33 : 0x777777));
       add(addLabel(this, x + 6, 28, String(price(item)), { color: ok ? UI.goldText : '#888888' }));

@@ -14,13 +14,14 @@ import { SceneKey } from '../types/scene-keys';
 export class HudScene extends Phaser.Scene {
   private bus!: TypedEmitter<GameEvents>;
   private initial = { half: 10, max: 10 };
-  private hearts!: Phaser.GameObjects.Graphics;
+  private hearts!: Phaser.GameObjects.Container;
+  private heartImages: Phaser.GameObjects.Image[] = [];
   private coinText!: Phaser.GameObjects.Text;
   private initialCoins = 0;
   private showJumpButton = false;
   private character: CharacterId = 'tiger';
   private gaugeBar!: Phaser.GameObjects.Graphics;
-  private crystalGfx!: Phaser.GameObjects.Graphics;
+  private crystalImages: Phaser.GameObjects.Image[] = [];
   private formBar!: Phaser.GameObjects.Graphics;
   private faceGlow!: Phaser.GameObjects.Arc;
   private glowTween: Phaser.Tweens.Tween | null = null;
@@ -68,11 +69,11 @@ export class HudScene extends Phaser.Scene {
     this.stickBase = this.add.circle(0, 0, BALANCE.stick.maxTilt, 0xffffff, 0.12).setStrokeStyle(2, 0xffffff, 0.35).setVisible(false);
     this.stickKnob = this.add.circle(0, 0, 14, 0xffffff, 0.4).setVisible(false);
 
-    this.hearts = this.add.graphics();
+    this.hearts = this.add.container(0, 0);
     this.drawHearts(this.initial.half, this.initial.max);
 
     // Coin counter: right side of the band, left of the pause button
-    this.add.circle(BASE_WIDTH - 98, 20, 5, 0xffcc33).setStrokeStyle(1, 0x1a1428);
+    this.add.image(BASE_WIDTH - 98, 20, 'hud_coin');
     this.coinText = addLabel(this, BASE_WIDTH - 60, 20, String(this.initialCoins), { align: 'right' }).setOrigin(1, 0.5);
 
     // GAME_FEEL 2.6: the screen edge flashes red for 0.2 s when the player is hurt
@@ -96,6 +97,8 @@ export class HudScene extends Phaser.Scene {
       offCoins();
       offDamaged();
       this.pulse?.stop();
+      this.heartImages = [];
+      this.crystalImages = [];
       offBossIntro();
       offBossHp();
       offBossEnd();
@@ -143,23 +146,24 @@ export class HudScene extends Phaser.Scene {
     }
   }
 
-  /** Hearts in the top-left, one per 2 halves (ART_BIBLE 3.1 red; empty = dark outline). */
+  /** Hearts in the top-left, one per 2 halves: full / half / empty frames of hud_hearts (ART_BIBLE 3.1). */
   private drawHearts(half: number, max: number): void {
     this.setLowPulse(half <= BALANCE.fx.lowHalfHearts);
-    const g = this.hearts.clear();
-    for (let i = 0; i < Math.ceil(max / 2); i++) {
-      const x = 8 + i * 16;
-      const fill = Math.max(0, Math.min(2, half - i * 2)); // 0, 1 (half) or 2 (full)
-      g.fillStyle(0x3a2a3a).fillRect(x, 8, 12, 11);
-      if (fill >= 1) g.fillStyle(0xff4d4d).fillRect(x, 8, fill === 2 ? 12 : 6, 11);
-      g.lineStyle(1, 0x1a1428).strokeRect(x + 0.5, 8.5, 11, 10);
+    const count = Math.ceil(max / 2);
+    while (this.heartImages.length < count) {
+      const img = this.add.image(8 + this.heartImages.length * 16, 8, 'hud_hearts', 0).setOrigin(0);
+      this.hearts.add(img);
+      this.heartImages.push(img);
     }
+    this.heartImages.forEach((img, i) => {
+      const fill = Math.max(0, Math.min(2, half - i * 2)); // 0, 1 (half) or 2 (full)
+      img.setVisible(i < count).setFrame(fill === 2 ? 0 : fill === 1 ? 1 : 2);
+    });
   }
 
   // Special gauge (8, 26) 100x6, crystals from (116, 22), transformation time bar (116, 36) -- DETAILED_DESIGN 14
   private createGauges(): void {
     this.gaugeBar = this.add.graphics();
-    this.crystalGfx = this.add.graphics();
     this.formBar = this.add.graphics();
     this.drawGauge(0, false);
     this.drawCrystals(0);
@@ -173,16 +177,10 @@ export class HudScene extends Phaser.Scene {
     this.setFaceGlow(full);
   }
 
-  /** Beast crystals: three diamonds, purple when held (ART_BIBLE 3.1). */
+  /** Beast crystals: three diamonds, purple when held (ART_BIBLE 3.1), grey when empty. */
   private drawCrystals(count: number): void {
-    const g = this.crystalGfx.clear();
-    for (let i = 0; i < 3; i++) {
-      const cx = 122 + i * 14;
-      const cy = 28;
-      g.fillStyle(i < count ? 0xb06cff : 0x3a2a3a);
-      g.fillTriangle(cx, cy - 6, cx + 5, cy, cx - 5, cy); // diamond = two triangles
-      g.fillTriangle(cx, cy + 6, cx + 5, cy, cx - 5, cy);
-    }
+    while (this.crystalImages.length < 3) this.crystalImages.push(this.add.image(122 + this.crystalImages.length * 14, 28, 'hud_crystals', 1));
+    this.crystalImages.forEach((img, i) => img.setFrame(i < count ? 0 : 1));
   }
 
   /** Time left in the transformed form (20 s = full bar). */
@@ -195,12 +193,8 @@ export class HudScene extends Phaser.Scene {
 
   /** Face icon, bottom right: tap = special move. It glows and pulses (2 Hz) while the gauge is full. */
   private createFaceIcon(): void {
-    const body = this.character === 'dragon' ? 0x2a9d8f : 0xeeeeee;
     this.faceGlow = this.add.circle(FACE_ICON.x, FACE_ICON.y, 33, 0xfff1a8, 0.5).setVisible(false);
-    const face = this.add.circle(FACE_ICON.x, FACE_ICON.y, 28, body).setStrokeStyle(2, 0x1a1428);
-    this.add.circle(FACE_ICON.x - 9, FACE_ICON.y - 3, 3, 0x1a1428);
-    this.add.circle(FACE_ICON.x + 9, FACE_ICON.y - 3, 3, 0x1a1428);
-    this.add.rectangle(FACE_ICON.x, FACE_ICON.y + 10, 12, 3, 0x1a1428);
+    const face = this.add.image(FACE_ICON.x, FACE_ICON.y, this.character === 'dragon' ? 'face_dragon' : 'face_tiger');
     face.setInteractive({ useHandCursor: true });
     face.on('pointerdown', () => this.bus.emit('special-requested', undefined));
   }

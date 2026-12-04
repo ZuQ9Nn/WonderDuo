@@ -31,7 +31,7 @@ import { KeyboardSource } from '../game/input/KeyboardSource';
 import { RightClickSource } from '../game/input/RightClickSource';
 import { setJumpButtonShown } from '../game/input/zones';
 import { PlayerView } from '../game/PlayerView';
-import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
+import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
 import { buildStageView } from '../game/StageView';
 import { addButton } from '../ui/button';
@@ -91,7 +91,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    const camera = setupWorldCamera(this, true);
+    const camera = setupWorldCamera(this, true, WORLD_ZOOM);
     this.stage = parseStage(stage1Map);
     const worldW = this.stage.cols * this.stage.tileSize;
     const worldH = this.stage.rows * this.stage.tileSize;
@@ -110,7 +110,7 @@ export class GameScene extends Phaser.Scene {
       if (kind) spawns.push({ kind, at: m.at, spawned: false });
       if (m.char === 'S') this.shopAt.push(m.at);
       const arena = STAGE1_ARENAS.find((a) => a.marker === m.char);
-      if (arena) this.arenas.push({ def: arenaFromMarker(arena.kind, arena.boss, m.at, this.stage.tileSize, worldW, BASE_WIDTH, BASE_HEIGHT), phase: 'waiting' });
+      if (arena) this.arenas.push({ def: arenaFromMarker(arena.kind, arena.boss, m.at, this.stage.tileSize, worldW, VIEW_W, VIEW_H), phase: 'waiting' });
       const contents: readonly ChestContent[] | undefined = STAGE1_CHESTS[m.char];
       if (contents) {
         const n = (nextChest[m.char] = (nextChest[m.char] ?? -1) + 1); // chests of one letter take the list in map order
@@ -134,17 +134,17 @@ export class GameScene extends Phaser.Scene {
         teleport: (at) => this.player.place(at),
         slowPlayer: (seconds) => (this.slowLeft = Math.max(this.slowLeft, seconds)),
         slowTime: (seconds, scale) => (this.gameTime = slow(this.gameTime, seconds, scale)),
-        shake: (px, seconds) => this.cameras.main.shake(seconds * 1000, px / BASE_WIDTH),
+        shake: (px, seconds) => this.cameras.main.shake(seconds * 1000, px / VIEW_W),
         bossDefeated: (kind) => this.onBossDefeated(kind),
       },
     });
 
-    const shake = (px: number, seconds: number) => this.cameras.main.shake(seconds * 1000, px / BASE_WIDTH);
+    const shake = (px: number, seconds: number) => this.cameras.main.shake(seconds * 1000, px / VIEW_W);
     new Fx(this, this.bus, { freeze: (seconds) => (this.gameTime = freeze(this.gameTime, seconds)), shake });
     new GameAudio(this, this.bus, getAudio(this));
 
     this.camParams = {
-      viewHeight: BASE_HEIGHT,
+      viewHeight: VIEW_H,
       worldHeight: worldH,
       playerScreenRatio: BALANCE.camera.playerScreenRatio,
       followRate: BALANCE.camera.followRate,
@@ -234,7 +234,7 @@ export class GameScene extends Phaser.Scene {
 
     const specialPressed = intent.specialPressed || this.pendingSpecial;
     this.pendingSpecial = false;
-    this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, camTop: this.camState.y, viewHeight: BASE_HEIGHT });
+    this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, camTop: this.camState.y, viewHeight: VIEW_H });
 
     this.updateArenas();
     this.updateShop();
@@ -305,7 +305,8 @@ export class GameScene extends Phaser.Scene {
     ];
     const box = this.add.rectangle(0, 0, 26, 26, 0x2a1f4a, 0.8).setStrokeStyle(1, 0xffcc33).setScrollFactor(0);
     const d = addLabel(this, 0, 0, 'D', { color: '#ffcc33' }).setScrollFactor(0);
-    this.add.container(15, BALANCE.hud.height + 15, [box, d]).setScrollFactor(0).setDepth(1000);
+    // Screen-fixed under the zoomed camera: halve the position and the size
+    this.add.container(15 / WORLD_ZOOM, (BALANCE.hud.height + 15) / WORLD_ZOOM, [box, d]).setScrollFactor(0).setScale(1 / WORLD_ZOOM).setDepth(1000);
     box.setInteractive({ useHandCursor: true });
     box.on('pointerup', () => this.openOverlay(SceneKey.Debug, { actions: actions() } satisfies DebugData));
   }
@@ -401,10 +402,10 @@ export class GameScene extends Phaser.Scene {
     return cellAt(this.stage, col, row) === 'floor';
   }
 
-  /** Camera shows the 360x640 window at (x, y); x follows the player inside the world width. */
+  /** Camera shows the VIEW_W x VIEW_H window at (x, y); x follows the player inside the world width. */
   private placeCamera(camera: Phaser.Cameras.Scene2D.Camera, arena: ArenaDef | null = null): void {
     const worldW = this.stage.cols * this.stage.tileSize;
-    const x = arena ? arena.left : Phaser.Math.Clamp(this.player.feet.x - BASE_WIDTH / 2, 0, Math.max(0, worldW - BASE_WIDTH));
+    const x = arena ? arena.left : Phaser.Math.Clamp(this.player.feet.x - VIEW_W / 2, 0, Math.max(0, worldW - VIEW_W));
     // With origin (0,0) and zoom k, scroll is the top-left of the view in world px
     camera.setScroll(Math.round(x), Math.round(this.camState.y));
   }

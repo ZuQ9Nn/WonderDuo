@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WonderDuo temp art: UI</title>
+<body style="background:#222;margin:0"><div id="preview"></div>
+<script src="pixel-lib.js"></script>
+<script>
+// UI: face icons (the special-move button), shop icons, padlock, stage thumbnail, character-select portraits.
+const { Pix, defineSheet, showPreview, light, dark, OUTLINE } = PixLib;
+
+function face(kind) { // 56x56, the character's face in a round frame
+  const p = new Pix(56, 56);
+  p.ellipse(28, 28, 27, 27, kind === 'tiger' ? '#8f2227' : '#1f6f66'); p.ellipse(28, 28, 24, 24, kind === 'tiger' ? '#c8383c' : '#2a7a9d');
+  const skin = kind === 'tiger' ? '#f4f1ea' : '#2a9d8f';
+  if (kind === 'tiger') { p.tri(11, 20, 15, 4, 25, 14, skin); p.tri(45, 20, 41, 4, 31, 14, skin); p.tri(15, 16, 16, 9, 21, 14, '#e88a8a'); p.tri(41, 16, 40, 9, 35, 14, '#e88a8a'); }
+  else { p.tri(12, 20, 14, 3, 24, 15, '#f3d36b'); p.tri(44, 20, 42, 3, 32, 15, '#f3d36b'); }
+  p.ellipse(28, 31, 19, 17, skin);
+  if (kind === 'tiger') { for (const s of [-1, 1]) { p.rect(28 + s * 15 - 2, 28, 5, 2, '#2a2a35'); p.rect(28 + s * 15 - 2, 33, 5, 2, '#2a2a35'); } p.rect(26, 17, 4, 5, '#2a2a35'); p.rect(24, 15, 2, 3, '#2a2a35'); p.rect(30, 15, 2, 3, '#2a2a35'); }
+  else { p.ellipse(28, 40, 11, 7, '#6fd3c4'); for (let i = 0; i < 4; i++) { p.px(18 + i * 7, 20, '#6fd3c4'); p.px(21 + i * 7, 23, '#6fd3c4'); } }
+  for (const s of [-1, 1]) { p.rect(28 + s * 8 - 3, 29, 6, 5, '#ffffff'); p.rect(28 + s * 8 - 1, 30, 3, 4, OUTLINE); p.px(28 + s * 8, 30, '#ffffff'); }
+  if (kind === 'tiger') { p.rect(26, 38, 4, 3, '#e88a8a'); p.px(24, 42, OUTLINE); p.px(31, 42, OUTLINE); p.rect(25, 43, 6, 1, OUTLINE); } else { p.px(22, 40, OUTLINE); p.px(33, 40, OUTLINE); p.rect(23, 44, 10, 1, OUTLINE); p.px(24, 41, '#fff'); p.px(31, 41, '#fff'); }
+  return p.shade(0.18).outline();
+}
+function iconWeapon() { const p = new Pix(32, 40); p.rect(14, 8, 4, 22, '#4fd8ff'); p.rect(15, 8, 2, 22, '#ffffff'); p.tri(16, 0, 20, 9, 12, 9, '#4fd8ff'); p.rect(8, 30, 16, 3, '#e8b93c'); p.rect(14, 33, 4, 6, '#8a5a2a'); p.px(16, 4, '#ffffff'); return p.shade(0.22).outline(); }
+function iconArmor() { const p = new Pix(32, 40); p.rect(4, 4, 24, 18, '#8aa4d8'); p.tri(4, 21, 28, 21, 16, 38, '#8aa4d8'); p.rect(14, 5, 4, 30, '#ffcc33'); p.rect(6, 12, 20, 4, '#ffcc33'); p.rect(6, 6, 5, 3, '#c9d8f5'); return p.shade(0.22).outline(); }
+function iconHeal() { const p = new Pix(32, 40); p.ellipse(10, 14, 8, 8, '#ff4d4d'); p.ellipse(22, 14, 8, 8, '#ff4d4d'); p.tri(2, 18, 30, 18, 16, 36, '#ff4d4d'); p.rect(8, 8, 4, 3, '#ffffff'); p.rect(7, 11, 2, 2, '#ffb0b0'); return p.shade(0.2).outline(); }
+function lock() { const p = new Pix(24, 28); p.rect(5, 2, 3, 10, '#cfd6e0'); p.rect(16, 2, 3, 10, '#cfd6e0'); p.rect(5, 2, 14, 3, '#cfd6e0'); p.rect(2, 12, 20, 14, '#e8b93c'); p.rect(11, 16, 2, 5, OUTLINE); p.ellipse(12, 17, 2, 2, OUTLINE); return p.shade(0.25).outline(); }
+function thumbForest() { // 72x56 mini forest for the stage select card
+  const p = new Pix(72, 56); p.rect(0, 0, 72, 56, '#3f6b3a'); let s = 5; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 80; i++) p.px(Math.floor(r() * 72), Math.floor(r() * 56), r() < 0.5 ? '#38623a' : '#4a7a43');
+  p.rect(0, 34, 72, 8, '#10222a'); p.rect(0, 30, 72, 4, '#6b4a2e'); p.rect(0, 30, 72, 2, '#2f5d3a'); p.rect(26, 30, 16, 12, '#5a3b22'); // a pit and a bridge
+  for (const [x, y] of [[6, 8], [20, 20], [52, 6], [62, 22], [38, 12], [10, 44], [58, 46]]) { p.rect(x - 1, y + 6, 3, 5, '#5a3b22'); p.ellipse(x, y + 3, 8, 7, '#2f5d3a'); p.ellipse(x - 2, y + 1, 4, 3, '#4f8f52'); }
+  return p.outline();
+}
+const big = (src) => src.scaled(4);
+defineSheet('face_tiger', 'ui', [face('tiger')]);
+defineSheet('face_dragon', 'ui', [face('dragon')]);
+defineSheet('shop_icons', 'ui', [iconWeapon(), iconArmor(), iconHeal()]);
+defineSheet('lock', 'ui', [lock()]);
+defineSheet('thumb_forest', 'ui', [thumbForest()]);
+showPreview(4);
+</script>

@@ -44,7 +44,8 @@ export class CharacterSelectScene extends Phaser.Scene {
     const { color, x } = PORTRAIT[id];
     const y = 320;
     const card = this.add.rectangle(x, y, 156, 320, UI.button).setStrokeStyle(2, UI.gold);
-    this.add.rectangle(x, y - 64, 96, 128, color).setStrokeStyle(2, UI.outline);
+    this.add.rectangle(x, y - 64, 104, 136, color, 0.35).setStrokeStyle(2, UI.outline);
+    this.add.image(x, y - 64, id === 'dragon' ? 'hero_dragon' : 'hero_tiger', 0).setScale(4); // 24x32 art shown at 4x
     addLabel(this, x, y + 32, tr(this, id === 'dragon' ? 'char_dragon' : 'char_tiger'), { color: UI.goldText });
     addLabel(this, x, y + 96, tr(this, id === 'dragon' ? 'char_dragon_desc' : 'char_tiger_desc'));
 

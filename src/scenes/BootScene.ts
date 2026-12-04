@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { allText } from '../data/i18n';
+import { createArtAnims, preloadArt } from '../game/art';
 import { loadFonts } from '../game/fonts';
 import { AudioPlayer } from '../game/AudioPlayer';
 import { loadSave } from '../game/save-store';
@@ -11,7 +12,12 @@ export class BootScene extends Phaser.Scene {
     super(SceneKey.Boot);
   }
 
+  preload(): void {
+    preloadArt(this);
+  }
+
   create(): void {
+    createArtAnims(this);
     const save = loadSave(this.game);
     const audio = new AudioPlayer(this.game);
     audio.apply(save.settings);

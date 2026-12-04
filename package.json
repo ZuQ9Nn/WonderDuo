@@ -9,7 +9,8 @@
     "test": "vitest run",
     "playtest": "node scripts/playtest.mjs",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "art": "node scripts/export-temp-art.mjs"
   },
   "dependencies": {
     "@fontsource/dotgothic16": "5.3.1",

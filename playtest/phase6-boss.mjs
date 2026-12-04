@@ -14,7 +14,7 @@ const clear = `{ const L = ${D}.enemies.list; for (const e of L) { e.host.destro
 
 const enter = (kind) => [
   { name: `${kind}: clear field, no auto fire, god mode`, action: 'eval', code: `${D}.enemies.spawns.forEach((s) => (s.spawned = true)); ${clear} ${D}.beams.timer = 1e9; ${godMode}` },
-  { name: `${kind}: walk into the arena`, action: 'eval', code: `{ const a = ${arena(kind)}.def; ${g}.player.place({ x: a.left + 180, y: a.top + 585 }); }` },
+  { name: `${kind}: walk into the arena`, action: 'eval', code: `{ const a = ${arena(kind)}.def; ${g}.player.place({ x: a.left + a.width / 2, y: a.top + a.height - 55 }); }` },
   { name: `${kind}: the arena closes`, action: 'waitFor', expression: `${arena(kind)}.phase === 'locked' && ${B}.active`, timeout: 3000, poll: 30 },
   { name: `${kind}: invulnerable during the intro`, action: 'expect', expect: { expression: `${B}.targets.length === 0 && ${B}.state.phase === 'intro'`, equals: true } },
   { name: `${kind}: name band is shown`, action: 'waitFor', expression: `${hud}.children.list.some((o) => o.text === '${kind === 'mid' ? '巨大蜘蛛' : '森の魔女'}')`, timeout: 1500, poll: 30 },
@@ -24,7 +24,7 @@ const enter = (kind) => [
   { name: `${kind}: one frame later`, action: 'wait', ms: 200 },
   { name: `${kind}: player is inside the arena`, action: 'expect', expect: { expression: `(() => { const a = ${arena(kind)}.def; const f = ${feet}; return f.x >= a.left && f.y >= a.top && f.x <= a.left + a.width && f.y <= a.top + a.height; })()`, equals: true } },
   { name: `${kind}: intro ends, the boss can be hurt`, action: 'waitFor', expression: `${B}.targets.length === 1`, timeout: 6000, poll: 50 },
-  { name: `${kind}: back to the arena floor`, action: 'eval', code: `{ const a = ${arena(kind)}.def; ${g}.player.place({ x: a.left + 180, y: a.top + 560 }); }` },
+  { name: `${kind}: back to the arena floor`, action: 'eval', code: `{ const a = ${arena(kind)}.def; ${g}.player.place({ x: a.left + a.width / 2, y: a.top + a.height - 80 }); }` },
 ];
 
 const kill = (kind) => [
@@ -82,7 +82,7 @@ export default [
   { name: 'spider: an attack costs a full heart (contact)', action: 'eval', code: `${g}.health = { ...${g}.health, invincibleLeft: 0 }; window.__h = ${g}.health.halfHearts; ${g}.player.place({ x: ${B}.pos.x, y: ${B}.pos.y });` },
   { name: 'spider: hurt for 2 halves', action: 'waitFor', expression: `${g}.health.halfHearts <= window.__h - 2`, timeout: 1500, poll: 20 },
   { name: 'spider: only once while invincible', action: 'expect', expect: { expression: `${g}.health.halfHearts === window.__h - 2`, equals: true } },
-  { name: 'spider: back to god mode and away from the boss', action: 'eval', code: `${godMode} { const a = ${arena('mid')}.def; ${g}.player.place({ x: a.left + 60, y: a.top + 580 }); }` },
+  { name: 'spider: back to god mode and away from the boss', action: 'eval', code: `${godMode} { const a = ${arena('mid')}.def; ${g}.player.place({ x: a.left + 30, y: a.top + a.height - 60 }); }` },
   { name: 'spider: half HP makes it stronger (once)', action: 'eval', code: `${B}.state.hp = ${B}.def.hp / 2 + 2; ${B}.hit(2);` },
   { name: 'spider: enraged', action: 'expect', expect: { expression: `${B}.state.enraged === true && ${B}.state.hp === ${B}.def.hp / 2`, equals: true } },
   { name: 'spider: five threads at a time now', action: 'waitFor', expression: `${B}.threads.length >= 5`, timeout: 12000, poll: 30 },
@@ -92,7 +92,7 @@ export default [
   { name: 'spider: the arena opens after the death sequence', action: 'waitFor', expression: `${arena('mid')}.phase === 'cleared'`, timeout: 8000, poll: 50 },
   { name: 'spider: it dropped a beast crystal', action: 'expect', expect: { expression: `${D}.pickups.live.some((p) => p.kind === 'crystal') || ${D}.gauges.crystals > window.__c`, equals: true } },
   { name: 'spider: minions did not count as kills', action: 'expect', expect: { expression: `${D}.run.kills === window.__k`, equals: true } },
-  { name: 'spider: the player can leave through the top again', action: 'eval', code: `{ const a = ${arena('mid')}.def; ${g}.player.place({ x: a.left + 180, y: a.top - 60 }); }` },
+  { name: 'spider: the player can leave through the top again', action: 'eval', code: `{ const a = ${arena('mid')}.def; ${g}.player.place({ x: a.left + a.width / 2, y: a.top - 60 }); }` },
   { name: 'spider: not held any more', action: 'wait', ms: 400 },
   { name: 'spider: above the old arena', action: 'expect', expect: { expression: `${feet}.y < ${arena('mid')}.def.top`, equals: true } },
   { name: 'spider: the camera follows again', action: 'expect', expect: { expression: `${g}.cameras.main.scrollY < ${arena('mid')}.def.top`, equals: true } },

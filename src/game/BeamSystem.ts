@@ -13,7 +13,7 @@ export type BeamHitHandler = (id: number, damage: number, dir: Vec2, fromWeapon:
 
 type Live = {
   state: BeamState;
-  view: Phaser.GameObjects.Rectangle;
+  view: Phaser.GameObjects.Image;
   damage: number;
   radius: number;
   pierce: boolean;
@@ -21,7 +21,6 @@ type Live = {
   hitIds: Set<number>; // piercing beams hit each enemy once
 };
 
-const COLOR: Record<CharacterId, number> = { dragon: 0x4fd8ff, tiger: 0xfff1a8 }; // ART_BIBLE 3.1
 const MAX_STEP = 6; // px per collision check
 
 function rotate(v: Vec2, angle: number): Vec2 {
@@ -32,7 +31,7 @@ function rotate(v: Vec2, angle: number): Vec2 {
 
 /** Automatic beam fire with weak auto-aim, weapon tiers (1 beam / 3 beams / thick piercing) and extra origins (clones). */
 export class BeamSystem {
-  private readonly pool: Pool<Phaser.GameObjects.Rectangle>;
+  private readonly pool: Pool<Phaser.GameObjects.Image>;
   private readonly live: Live[] = [];
   private timer = 0;
   private readonly baseRadius: number;
@@ -44,8 +43,7 @@ export class BeamSystem {
   ) {
     const b = BALANCE.beam;
     this.baseRadius = b.radius[character];
-    const width = character === 'dragon' ? 5 : 3;
-    this.pool = new Pool(b.maxActive, () => scene.add.rectangle(0, 0, width, 12, COLOR[character]).setDepth(5));
+    this.pool = new Pool(b.maxActive, () => scene.add.image(0, 0, 'beams', character === 'dragon' ? 1 : 0).setDepth(5));
   }
 
   /**
@@ -123,7 +121,7 @@ export class BeamSystem {
     return false;
   }
 
-  private place(view: Phaser.GameObjects.Rectangle, state: BeamState): void {
+  private place(view: Phaser.GameObjects.Image, state: BeamState): void {
     view.setPosition(state.pos.x, state.pos.y - 8).setRotation(Math.atan2(state.dir.y, state.dir.x) + Math.PI / 2);
   }
 

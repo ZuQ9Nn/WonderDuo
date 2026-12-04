@@ -1,0 +1,210 @@
+{
+  "tiles_forest": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 6,
+    "rows": 2,
+    "count": 12
+  },
+  "hero_tiger": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 32,
+    "cols": 4,
+    "rows": 3,
+    "count": 12
+  },
+  "hero_dragon": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 32,
+    "cols": 4,
+    "rows": 3,
+    "count": 12
+  },
+  "slime": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "goblin": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "kobold": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "bee": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "wolf": {
+    "category": "characters",
+    "frameW": 32,
+    "frameH": 20,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "spiderling": {
+    "category": "characters",
+    "frameW": 12,
+    "frameH": 12,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_spider": {
+    "category": "characters",
+    "frameW": 48,
+    "frameH": 40,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_witch": {
+    "category": "characters",
+    "frameW": 32,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "coin": {
+    "category": "items",
+    "frameW": 8,
+    "frameH": 8,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
+  "pickup_heart": {
+    "category": "items",
+    "frameW": 12,
+    "frameH": 11,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "crystal": {
+    "category": "items",
+    "frameW": 12,
+    "frameH": 12,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "chests": {
+    "category": "items",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
+  "beams": {
+    "category": "items",
+    "frameW": 6,
+    "frameH": 12,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "bullet": {
+    "category": "items",
+    "frameW": 8,
+    "frameH": 8,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "web": {
+    "category": "items",
+    "frameW": 12,
+    "frameH": 12,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "hud_hearts": {
+    "category": "ui",
+    "frameW": 12,
+    "frameH": 11,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "hud_coin": {
+    "category": "ui",
+    "frameW": 10,
+    "frameH": 10,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "hud_crystals": {
+    "category": "ui",
+    "frameW": 12,
+    "frameH": 12,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "face_tiger": {
+    "category": "ui",
+    "frameW": 56,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "face_dragon": {
+    "category": "ui",
+    "frameW": 56,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "shop_icons": {
+    "category": "ui",
+    "frameW": 32,
+    "frameH": 40,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "lock": {
+    "category": "ui",
+    "frameW": 24,
+    "frameH": 28,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "thumb_forest": {
+    "category": "ui",
+    "frameW": 72,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  }
+}

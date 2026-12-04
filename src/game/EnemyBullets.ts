@@ -5,14 +5,14 @@ import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
-type Stone = { pos: Vec2; vel: Vec2; age: number; radius: number; damage: number; view: Phaser.GameObjects.Arc };
+type Stone = { pos: Vec2; vel: Vec2; age: number; radius: number; damage: number; view: Phaser.GameObjects.Image };
 export type BulletOptions = { speed?: number; radius?: number; damage?: number; color?: number };
 
 const MAX_AGE = 4; // s
 
 /** Kobold stones. Magenta with a white outline so they read on every background (ART_BIBLE 3.1). */
 export class EnemyBullets {
-  private readonly pool: Pool<Phaser.GameObjects.Arc>;
+  private readonly pool: Pool<Phaser.GameObjects.Image>;
   private readonly live: Stone[] = [];
 
   constructor(
@@ -20,7 +20,7 @@ export class EnemyBullets {
     private readonly stage: ParsedStage,
   ) {
     const k = BALANCE.enemyAi.kobold;
-    this.pool = new Pool(k.maxStones, () => scene.add.circle(0, 0, k.stoneRadius, 0xff3d8b).setStrokeStyle(1, 0xffffff).setDepth(5));
+    this.pool = new Pool(k.maxStones, () => scene.add.image(0, 0, 'bullet').setDepth(5));
   }
 
   /** Kobold stones by default (half a heart); bosses pass their own speed, size, damage (half-hearts) and color. */
@@ -30,7 +30,9 @@ export class EnemyBullets {
     const k = BALANCE.enemyAi.kobold;
     const speed = opts.speed ?? k.stoneSpeed;
     const radius = opts.radius ?? k.stoneRadius;
-    view.setRadius(radius).setFillStyle(opts.color ?? 0xff3d8b);
+    view.setDisplaySize(radius * 2 + 2, radius * 2 + 2);
+    if (opts.color === undefined) view.clearTint();
+    else view.setTint(opts.color); // boss shots keep their own hue (the white rim stays pale)
     this.live.push({ pos: { ...from }, vel: { x: dir.x * speed, y: dir.y * speed }, age: 0, radius, damage: opts.damage ?? 1, view });
   }
 

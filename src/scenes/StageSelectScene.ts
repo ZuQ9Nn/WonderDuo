@@ -43,7 +43,8 @@ export class StageSelectScene extends Phaser.Scene {
   private addRow(stage: StageId, y: number, unlocked: boolean, best: string | undefined): void {
     const x = BASE_WIDTH / 2;
     const bg = this.add.rectangle(x, y, ROW.width, ROW.height, UI.button).setStrokeStyle(2, UI.gold);
-    this.add.rectangle(x - 112, y, 72, 56, THUMB_COLOR[stage]).setStrokeStyle(1, UI.outline);
+    if (stage === 1) this.add.image(x - 112, y, 'thumb_forest');
+    else this.add.rectangle(x - 112, y, 72, 56, THUMB_COLOR[stage]).setStrokeStyle(1, UI.outline);
     addLabel(this, x + 36, y - 20, tr(this, 'stage_label', { n: stage }), { color: UI.goldText });
     addLabel(this, x + 36, y + 4, tr(this, `stage_name_${stage}`));
     if (best) addLabel(this, x + 36, y + 28, tr(this, 'best_rank', { rank: best }), { color: '#aaaaaa' });
@@ -77,9 +78,7 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   private drawLock(x: number, y: number): Phaser.GameObjects.Container {
-    const shackle = this.add.rectangle(0, -10, 14, 14).setStrokeStyle(3, 0xcccccc);
-    const body = this.add.rectangle(0, 2, 24, 18, 0xcccccc);
-    return this.add.container(x, y, [shackle, body]);
+    return this.add.container(x, y, [this.add.image(0, 0, 'lock')]);
   }
 
   private makeSelectable(bg: Phaser.GameObjects.Rectangle, stage: StageId): void {
