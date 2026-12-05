@@ -143,7 +143,7 @@
 | characters | `wolf` `spiderling` | 32×20 / 12×12、2コマ |
 | characters | `boss_spider` `boss_witch` | 48×40 / 32×48、2コマ(当たり判定は 18 px 半径のまま。脚や帽子は判定の外) |
 | backgrounds | `tiles_forest` | 16×16、12種(草4・木2・崖の縁・崖の面2種・谷の底・ひび割れ・橋) |
-| items | `coin` `crystal` `pickup_heart` `chests` `beams` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開) |
+| items | `coin` `crystal` `pickup_heart` `chests` `beams` `crescents` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開)、三日月の波動48×16(虎16/36/36・龍16/36/48) |
 | ui | `hud_hearts` `hud_coin` `hud_crystals` `face_tiger` `face_dragon` `shop_icons` `lock` `thumb_forest` | ハート(満・半・空)、顔アイコン 56×56 など |
 
 ## 7. 画像の作り直し(ステージ1の完成後)

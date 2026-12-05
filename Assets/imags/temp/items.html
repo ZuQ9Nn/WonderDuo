@@ -43,6 +43,17 @@ function beam(kind) { // 6x12 canvas, beam centred; the core is white
   p.rect(x, 0, w, 12, col); p.rect(x + (w > 2 ? 1 : 0), 1, w - (w > 2 ? 2 : 0), 10, '#ffffff'); p.px(x, 0, dark(col, 0.2)); p.px(x + w - 1, 0, dark(col, 0.2));
   return p;
 }
+function crescent(width, kind) { // 48x16 canvas, convex toward the top; the beam travels "up" before the game rotates it
+  const p = new Pix(48, 16); const col = kind === 'dragon' ? '#4fd8ff' : '#fff1a8'; const core = '#ffffff';
+  const half = width / 2, sag = 0.25 * width, thick = 3;
+  for (let x = -half; x <= half; x += 0.5) {
+    const u = x / half, y = 12 - (1 - u * u) * sag * 1.1 + 0; // centre is highest
+    const cx = 24 + x;
+    for (let t = 0; t < thick; t++) p.px(cx, y + t, t === 0 ? core : col);
+    if (Math.abs(u) < 0.9) p.px(cx, y + thick, dark(col, 0.25));
+  }
+  return p;
+}
 function bullet(r) { // enemy stone / magic: magenta with a white core and a white rim so it reads on every background
   const s = r * 2 + 2; const p = new Pix(s, s);
   p.ellipse(s / 2, s / 2, s / 2, s / 2, '#ffffff'); p.ellipse(s / 2, s / 2, s / 2 - 1, s / 2 - 1, '#ff3d8b'); p.ellipse(s / 2, s / 2, s / 4, s / 4, '#ffd0e4');
@@ -70,6 +81,7 @@ defineSheet('pickup_heart', 'items', [heart(12, 11, 'full')]);
 defineSheet('crystal', 'items', [crystal(0), crystal(1)]);
 defineSheet('chests', 'items', [chest(false, false), chest(true, false), chest(false, true), chest(true, true)]);
 defineSheet('beams', 'items', [beam('tiger'), beam('dragon')]);
+defineSheet('crescents', 'items', [crescent(16, 'tiger'), crescent(36, 'tiger'), crescent(36, 'tiger'), crescent(16, 'dragon'), crescent(36, 'dragon'), crescent(48, 'dragon')]);
 defineSheet('bullet', 'items', [bullet(3)]);
 defineSheet('web', 'items', [web()]);
 defineSheet('hud_hearts', 'ui', [heart(12, 11, 'full'), heart(12, 11, 'half'), heart(12, 11, 'empty')]);

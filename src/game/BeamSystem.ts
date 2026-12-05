@@ -3,7 +3,7 @@ import { newBeam, stepBeam, type BeamState } from '../core/beam';
 import { circlesOverlap, pickTarget } from '../core/combat';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
 import type { CharacterId, Vec2 } from '../core/types';
-import { weaponShots, type Shot, type WeaponTier } from '../core/weapon';
+import { crescentCircles, weaponShots, type Shot, type WeaponTier } from '../core/weapon';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
@@ -16,6 +16,7 @@ type Live = {
   view: Phaser.GameObjects.Image;
   damage: number;
   radius: number;
+  crescent: number; // wave width in px, 0 = straight
   pierce: boolean;
   fromWeapon: boolean;
   hitIds: Set<number>; // piercing beams hit each enemy once
@@ -27,6 +28,12 @@ function rotate(v: Vec2, angle: number): Vec2 {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   return { x: v.x * c - v.y * s, y: v.x * s + v.y * c };
+}
+
+/** Frame of the `crescents` sheet: row 0 = tiger, row 1 = dragon; columns = the three widths in BALANCE.weapon. */
+function crescentFrame(character: CharacterId, width: number): number {
+  const col = width >= 48 ? 2 : width >= 30 ? 1 : 0;
+  return (character === 'dragon' ? 3 : 0) + col;
 }
 
 /** Automatic beam fire with weak auto-aim, weapon tiers (1 beam / 3 beams / thick piercing) and extra origins (clones). */
@@ -64,7 +71,7 @@ export class BeamSystem {
     const volley = this.timer <= 0;
     if (volley) {
       this.timer = Math.max(this.timer + b.interval, 0);
-      for (const origin of origins) for (const shot of weaponShots(tier)) this.fireShot(origin, facing, targets, shot, damage);
+      for (const origin of origins) for (const shot of weaponShots(this.character, tier)) this.fireShot(origin, facing, targets, shot, damage);
     }
 
     // Sub-steps keep a slow frame from letting a fast beam jump over a small enemy (480 px/s = 48 px at 10 fps)
@@ -89,16 +96,17 @@ export class BeamSystem {
     const b = BALANCE.beam;
     const dir = rotate(facing, shot.angle);
     const targetId = shot.aim ? pickTarget(origin, dir, targets, b.range, b.aimHalfAngle) : null;
-    this.spawn(origin, dir, targetId, damage, shot.widthScale, shot.pierce, true);
+    this.spawn(origin, dir, targetId, damage, shot.widthScale, shot.pierce, true, shot.crescent);
   }
 
-  private spawn(origin: Vec2, dir: Vec2, targetId: number | null, damage: number, widthScale: number, pierce: boolean, fromWeapon: boolean): void {
+  private spawn(origin: Vec2, dir: Vec2, targetId: number | null, damage: number, widthScale: number, pierce: boolean, fromWeapon: boolean, crescent = 0): void {
     const view = this.pool.acquire();
     if (!view) return;
     const state = newBeam(origin, dir, targetId);
-    view.setScale(widthScale, 1);
+    if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(1);
+    else view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(widthScale, 1);
     this.place(view, state);
-    this.live.push({ state, view, damage, radius: this.baseRadius * widthScale, pierce, fromWeapon, hitIds: new Set() });
+    this.live.push({ state, view, damage, radius: this.baseRadius * widthScale, pierce, fromWeapon, crescent, hitIds: new Set() });
   }
 
   /** Moves one beam; returns true when it is finished (hit, wall or out of range). */
@@ -110,7 +118,9 @@ export class BeamSystem {
       beam.state = state;
       if (expired) return true;
       if (cellAt(this.stage, Math.floor(state.pos.x / t), Math.floor(state.pos.y / t)) === 'wall') return true;
-      const hit = targets.find((e) => !beam.hitIds.has(e.id) && circlesOverlap(state.pos, beam.radius, e.pos, e.radius));
+      const arc = beam.crescent > 0 ? crescentCircles(state.pos, state.dir, beam.crescent) : null;
+      const touches = (e: BeamTarget): boolean => (arc ? arc.some((c) => circlesOverlap(c.pos, c.r, e.pos, e.radius)) : circlesOverlap(state.pos, beam.radius, e.pos, e.radius));
+      const hit = targets.find((e) => !beam.hitIds.has(e.id) && touches(e));
       if (hit) {
         onHit(hit.id, beam.damage, state.dir, beam.fromWeapon);
         if (!beam.pierce) return true;

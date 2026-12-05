@@ -2,21 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { resolveChest } from '../../src/core/chest';
 import { clawOrder, fanAngles, inSector, pickSpecial, rainDelays, ringRadius, tsunamiFrontY } from '../../src/core/special';
 import { freeze, initialTime, stepTime } from '../../src/core/time-scale';
-import { nextTier, weaponDamage, weaponShots } from '../../src/core/weapon';
+import { crescentCircles, nextTier, weaponDamage, weaponShots } from '../../src/core/weapon';
 
 describe('weapon tiers', () => {
-  it('1 beam, 3 beams (+-15deg, only the centre aims), 1 thick piercing beam', () => {
-    expect(weaponShots(1)).toHaveLength(1);
-    const t2 = weaponShots(2);
-    expect(t2.map((s) => Math.round((s.angle * 180) / Math.PI))).toEqual([-15, 0, 15]);
-    expect(t2.filter((s) => s.aim)).toHaveLength(1);
-    expect(weaponShots(3)[0]).toMatchObject({ pierce: true, widthScale: 2 });
+  it('one aimed beam per volley; crescent widths per character; pierce only at tier 3', () => {
+    for (const c of ['dragon', 'tiger'] as const) for (const t of [1, 2, 3] as const) expect(weaponShots(c, t)).toHaveLength(1);
+    expect([1, 2, 3].map((t) => weaponShots('dragon', t as 1 | 2 | 3)[0]?.crescent)).toEqual([16, 36, 48]);
+    expect([1, 2, 3].map((t) => weaponShots('tiger', t as 1 | 2 | 3)[0]?.crescent)).toEqual([0, 16, 36]);
+    expect([1, 2, 3].map((t) => weaponShots('dragon', t as 1 | 2 | 3)[0]?.pierce)).toEqual([false, false, true]);
   });
-  it('damage: female 10/10/14, male x1.3, female transformed x1.5', () => {
-    expect([1, 2, 3].map((t) => weaponDamage('tiger', t as 1 | 2 | 3, false))).toEqual([10, 10, 14]);
-    expect(weaponDamage('dragon', 1, false)).toBeCloseTo(13);
+  it('crescentCircles forms a symmetric arc of the given width', () => {
+    const c = crescentCircles({ x: 0, y: 0 }, { x: 0, y: -1 }, 36);
+    expect(c.length).toBeGreaterThanOrEqual(3);
+    const xs = c.map((k) => k.pos.x);
+    expect(Math.max(...xs)).toBeCloseTo(18);
+    expect(Math.min(...xs)).toBeCloseTo(-18);
+    expect(c[0]?.pos.y).toBeCloseTo(c[c.length - 1]?.pos.y ?? NaN);
+  });
+  it('damage: 10/12/14, male x1.15, female transformed x1.5', () => {
+    expect([1, 2, 3].map((t) => weaponDamage('tiger', t as 1 | 2 | 3, false))).toEqual([10, 12, 14]);
+    expect(weaponDamage('dragon', 1, false)).toBeCloseTo(11.5);
     expect(weaponDamage('tiger', 1, true)).toBeCloseTo(15);
-    expect(weaponDamage('dragon', 1, true)).toBeCloseTo(13); // the male bonus is speed, not damage
+    expect(weaponDamage('dragon', 1, true)).toBeCloseTo(11.5); // the male bonus is speed, not damage
     expect(nextTier(3)).toBe(3);
   });
 });

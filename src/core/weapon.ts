@@ -1,20 +1,36 @@
 import { BALANCE } from '../data/balance';
-import type { CharacterId } from './types';
+import type { CharacterId, Vec2 } from './types';
 
 export type WeaponTier = 1 | 2 | 3;
 
-/** One beam of a volley. `angle` is relative to the facing direction. */
-export type Shot = { angle: number; pierce: boolean; aim: boolean; widthScale: number };
+/** One beam of a volley. `angle` is relative to the facing direction; `crescent` is the wave width in px (0 = a straight beam). */
+export type Shot = { angle: number; pierce: boolean; aim: boolean; widthScale: number; crescent: number };
 
 const W = BALANCE.weapon;
 
-/** Tier 1: one beam. Tier 2: three beams (±15°). Tier 3: one thick piercing beam. Only the centre beam auto-aims. */
-export function weaponShots(tier: WeaponTier): Shot[] {
-  if (tier === 1) return [{ angle: 0, pierce: false, aim: true, widthScale: 1 }];
-  if (tier === 2) {
-    return [-W.sideAngle, 0, W.sideAngle].map((angle) => ({ angle, pierce: false, aim: angle === 0, widthScale: 1 }));
+/**
+ * One aimed beam per volley at every tier. Its shape widens with the tier (crescent width table in BALANCE.weapon);
+ * the female starts with a straight beam and gets the crescent from tier 2. Tier 3 pierces.
+ */
+export function weaponShots(character: CharacterId, tier: WeaponTier): Shot[] {
+  const crescent = W.crescentWidth[character][tier - 1] ?? 0;
+  return [{ angle: 0, pierce: tier >= W.pierceTier, aim: true, widthScale: 1, crescent }];
+}
+
+export type HitCircle = { pos: Vec2; r: number };
+
+/** Circles along a crescent that is convex toward `dir` (unit): its tips trail behind the centre. */
+export function crescentCircles(pos: Vec2, dir: Vec2, width: number): HitCircle[] {
+  const n = Math.max(3, Math.round(width / 6) | 1); // odd, so one circle sits on the centre line
+  const side = { x: -dir.y, y: dir.x };
+  const out: HitCircle[] = [];
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 .. 1 across the width
+    const lateral = (u * width) / 2;
+    const back = W.crescentSag * width * u * u;
+    out.push({ pos: { x: pos.x + side.x * lateral - dir.x * back, y: pos.y + side.y * lateral - dir.y * back }, r: W.crescentRadius });
   }
-  return [{ angle: 0, pierce: true, aim: true, widthScale: W.thickScale }];
+  return out;
 }
 
 /** Damage of one beam: tier table x male factor x transformation bonus (female). */

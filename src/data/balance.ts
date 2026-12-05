@@ -84,10 +84,13 @@ export const BALANCE = {
     pickRadius: 8,
   },
   weapon: {
-    tierDamage: [10, 10, 14], // female; tier 2 = three beams of 10, tier 3 = one thick piercing beam of 14
-    maleFactor: 1.3,
-    sideAngle: (15 * Math.PI) / 180, // tier 2 side beams
-    thickScale: 2, // tier 3 beam width and hit radius
+    tierDamage: [10, 12, 14], // one beam per shot at every tier (female base; male x maleFactor)
+    maleFactor: 1.15, // was 1.3 before the crescent beams (2026-12-05): the male now also gets the wider beam
+    // Crescent ("wave") beam width in px per tier; 0 = the plain straight beam. A grunt is 14-20 px wide, the hero 24.
+    crescentWidth: { dragon: [16, 36, 48], tiger: [0, 16, 36] },
+    crescentRadius: 4, // hit circles along the arc, px
+    crescentSag: 0.25, // how far the tips trail behind the centre, as a fraction of the width
+    pierceTier: 3, // from this tier the beam passes through enemies
     maxTier: 3,
   },
   gauge: {

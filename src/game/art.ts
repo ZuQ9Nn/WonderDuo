@@ -21,6 +21,7 @@ export const SHEET_SIZES = {
   crystal: { w: 12, h: 12 },
   chests: { w: 16, h: 16 },
   beams: { w: 6, h: 12 },
+  crescents: { w: 48, h: 16 },
   bullet: { w: 8, h: 8 },
   web: { w: 12, h: 12 },
   hud_hearts: { w: 12, h: 11 },

@@ -143,6 +143,14 @@
     "rows": 1,
     "count": 2
   },
+  "crescents": {
+    "category": "items",
+    "frameW": 48,
+    "frameH": 16,
+    "cols": 6,
+    "rows": 1,
+    "count": 6
+  },
   "bullet": {
     "category": "items",
     "frameW": 8,
