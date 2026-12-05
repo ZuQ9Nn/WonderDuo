@@ -88,6 +88,8 @@ export const BALANCE = {
     maleFactor: 1.15, // was 1.3 before the crescent beams (2026-12-05): the male now also gets the wider beam
     // Crescent ("wave") beam width in px per tier; 0 = the plain straight beam. A grunt is 14-20 px wide, the hero 24.
     crescentWidth: { dragon: [16, 36, 48], tiger: [0, 16, 36] },
+    // The crescent replaces every Nth volley (0 = never); the other volleys are straight beams. Male: 5th / 3rd / every volley.
+    crescentEvery: { dragon: [5, 3, 1], tiger: [0, 1, 1] },
     crescentRadius: 4, // hit circles along the arc, px
     crescentSag: 0.25, // how far the tips trail behind the centre, as a fraction of the width
     pierceTier: 3, // from this tier the beam passes through enemies

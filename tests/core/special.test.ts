@@ -5,10 +5,14 @@ import { freeze, initialTime, stepTime } from '../../src/core/time-scale';
 import { crescentCircles, nextTier, weaponDamage, weaponShots } from '../../src/core/weapon';
 
 describe('weapon tiers', () => {
-  it('one aimed beam per volley; crescent widths per character; pierce only at tier 3', () => {
-    for (const c of ['dragon', 'tiger'] as const) for (const t of [1, 2, 3] as const) expect(weaponShots(c, t)).toHaveLength(1);
-    expect([1, 2, 3].map((t) => weaponShots('dragon', t as 1 | 2 | 3)[0]?.crescent)).toEqual([16, 36, 48]);
-    expect([1, 2, 3].map((t) => weaponShots('tiger', t as 1 | 2 | 3)[0]?.crescent)).toEqual([0, 16, 36]);
+  it('one aimed beam per volley; the crescent replaces every Nth volley (male 5th/3rd/every, female from tier 2)', () => {
+    const run = (c: 'dragon' | 'tiger', t: 1 | 2 | 3) => Array.from({ length: 6 }, (_, v) => weaponShots(c, t, v)).map((s) => (s.length === 1 && (s[0]?.crescent ?? 0) > 0 ? 'C' : '-')).join('');
+    expect(run('dragon', 1)).toBe('----C-');
+    expect(run('dragon', 2)).toBe('--C--C');
+    expect(run('dragon', 3)).toBe('CCCCCC');
+    expect(run('tiger', 1)).toBe('------');
+    expect(run('tiger', 2)).toBe('CCCCCC');
+    expect(weaponShots('dragon', 3)[0]?.crescent).toBe(48);
     expect([1, 2, 3].map((t) => weaponShots('dragon', t as 1 | 2 | 3)[0]?.pierce)).toEqual([false, false, true]);
   });
   it('crescentCircles forms a symmetric arc of the given width', () => {

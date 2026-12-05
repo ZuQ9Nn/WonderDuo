@@ -9,11 +9,12 @@ export type Shot = { angle: number; pierce: boolean; aim: boolean; widthScale: n
 const W = BALANCE.weapon;
 
 /**
- * One aimed beam per volley at every tier. Its shape widens with the tier (crescent width table in BALANCE.weapon);
+ * One aimed beam per volley at every tier; `volley` counts volleys so the crescent can replace only every Nth one. Its shape widens with the tier (crescent width table in BALANCE.weapon);
  * the female starts with a straight beam and gets the crescent from tier 2. Tier 3 pierces.
  */
-export function weaponShots(character: CharacterId, tier: WeaponTier): Shot[] {
-  const crescent = W.crescentWidth[character][tier - 1] ?? 0;
+export function weaponShots(character: CharacterId, tier: WeaponTier, volley = 0): Shot[] {
+  const every = W.crescentEvery[character][tier - 1] ?? 0;
+  const crescent = every > 0 && volley % every === every - 1 ? (W.crescentWidth[character][tier - 1] ?? 0) : 0;
   return [{ angle: 0, pierce: tier >= W.pierceTier, aim: true, widthScale: 1, crescent }];
 }
 

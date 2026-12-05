@@ -40,6 +40,7 @@ function crescentFrame(character: CharacterId, width: number): number {
 export class BeamSystem {
   private readonly pool: Pool<Phaser.GameObjects.Image>;
   private readonly live: Live[] = [];
+  private volleyCount = 0;
   private timer = 0;
   private readonly baseRadius: number;
 
@@ -71,7 +72,8 @@ export class BeamSystem {
     const volley = this.timer <= 0;
     if (volley) {
       this.timer = Math.max(this.timer + b.interval, 0);
-      for (const origin of origins) for (const shot of weaponShots(this.character, tier)) this.fireShot(origin, facing, targets, shot, damage);
+      for (const origin of origins) for (const shot of weaponShots(this.character, tier, this.volleyCount)) this.fireShot(origin, facing, targets, shot, damage);
+      this.volleyCount++;
     }
 
     // Sub-steps keep a slow frame from letting a fast beam jump over a small enemy (480 px/s = 48 px at 10 fps)
