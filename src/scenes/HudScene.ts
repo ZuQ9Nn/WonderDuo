@@ -87,6 +87,17 @@ export class HudScene extends Phaser.Scene {
     const offBossIntro = this.bus.on('boss-intro', ({ id }) => this.showBossBand(id));
     const offBossHp = this.bus.on('boss-hp-changed', ({ hp, max }) => this.drawBossBar(hp, max));
     const offBossEnd = this.bus.on('boss-ended', () => this.bossBar.clear());
+    // Where the SHOP is when it is off screen: a blinking arrow with a label at the top or bottom edge
+    const marker = this.add.container(BASE_WIDTH / 2, 0).setVisible(false).setDepth(800);
+    const arrow = this.add.image(0, 0, 'hint_arrow');
+    marker.add([arrow, addLabel(this, 0, 22, tr(this, 'shop'), { color: '#ffcc33' })]);
+    const blink = this.tweens.add({ targets: marker, alpha: 0.35, duration: 300, yoyo: true, repeat: -1 });
+    const offShopHint = this.bus.on('shop-hint', ({ dir }) => {
+      marker.setVisible(dir !== null);
+      if (dir === 'up') marker.setY(70);
+      if (dir === 'down') marker.setY(BASE_HEIGHT - 150);
+      arrow.setFlipY(dir === 'up'); // the art points down; flip it to point at the pad above
+    });
     const offStick = this.bus.on('stick-changed', (view) => this.showStick(view));
     const offHearts = this.bus.on('hearts-changed', ({ half, max }) => this.drawHearts(half, max));
     const offGauge = this.bus.on('special-gauge-changed', ({ value, full }) => this.drawGauge(value, full));
@@ -97,6 +108,8 @@ export class HudScene extends Phaser.Scene {
       offCoins();
       offDamaged();
       this.pulse?.stop();
+      blink.stop();
+      offShopHint();
       this.heartImages = [];
       this.crystalImages = [];
       offBossIntro();

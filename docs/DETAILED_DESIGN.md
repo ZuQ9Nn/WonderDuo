@@ -509,3 +509,8 @@ export const TEXT = {
 - 画面の切り替え: 黒へ 0.25秒、明るく 0.25秒(`goTo` / `leaveGame`)。フェード中の2度目のタップは無視する
 - Result: 数値を 0.4秒おきに出し、最後に評価の文字を 1.5倍から 1倍へ
 - 追加したイベント: `beam-fired` `enemy-hit` `enemy-killed` `pickup` `chest-opened` `player-jumped` `player-landed` `player-fell` `boss-enraged` `boss-dying` `boss-explosion`
+
+### 16.3 SHOP の見つけやすさ(2026-12-05)
+- SHOP の足場は床に絵を置く(`shop_pad`)。中ボスを倒してから最初に入るまで、足場の上に黄色い矢印が上下にはねて点滅する。
+- 足場が画面の外にあるとき(上または下)は、HUD の画面の端に「SHOP」の文字つきの矢印が点滅する(イベント `shop-hint`)。足場の方向を向く。
+- 最初に SHOP に入った時点でヒントは終わる。再び入ることはできる(足場から 56 px 離れると再び入れる)。

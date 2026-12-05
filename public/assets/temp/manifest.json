@@ -87,6 +87,22 @@
     "rows": 1,
     "count": 2
   },
+  "shop_pad": {
+    "category": "items",
+    "frameW": 32,
+    "frameH": 32,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "hint_arrow": {
+    "category": "items",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
   "coin": {
     "category": "items",
     "frameW": 8,

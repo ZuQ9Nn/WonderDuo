@@ -14,6 +14,8 @@ export const SHEET_SIZES = {
   boss_spider: { w: 48, h: 40 },
   boss_witch: { w: 32, h: 48 },
   tiles_forest: { w: 16, h: 16 },
+  shop_pad: { w: 32, h: 32 },
+  hint_arrow: { w: 16, h: 16 },
   coin: { w: 8, h: 8 },
   pickup_heart: { w: 12, h: 11 },
   crystal: { w: 12, h: 12 },

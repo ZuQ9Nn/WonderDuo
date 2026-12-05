@@ -48,6 +48,7 @@ export type GameEvents = {
   'boss-intro': { id: 'spider' | 'witch' }; // the name band
   'boss-hp-changed': { hp: number; max: number };
   'boss-ended': undefined;
+  'shop-hint': { dir: 'up' | 'down' | null }; // where the SHOP pad is when it is off screen and not yet visited
   // Feedback events: sounds and effects only listen to these (ARCHITECTURE 6.2)
   'beam-fired': { character: CharacterId };
   'enemy-hit': { boss: boolean };

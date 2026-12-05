@@ -15,7 +15,7 @@ import { applyStageClear } from '../core/save';
 import { cellAt, parseStage, type ParsedStage } from '../core/stage-parser';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { STAGE1_ARENAS, STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
+import { STAGE1_ARENAS, STAGE1_GATE, STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
 import { STAGE1_LEGEND } from '../data/enemies';
 import { Fx } from '../game/Fx';
 import { GameAudio } from '../game/GameAudio';
@@ -31,6 +31,7 @@ import { KeyboardSource } from '../game/input/KeyboardSource';
 import { RightClickSource } from '../game/input/RightClickSource';
 import { setJumpButtonShown } from '../game/input/zones';
 import { PlayerView } from '../game/PlayerView';
+import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
 import { buildStageView } from '../game/StageView';
@@ -63,7 +64,12 @@ export class GameScene extends Phaser.Scene {
   private arenas: { def: ArenaDef; phase: ArenaPhase }[] = [];
   private slowLeft = 0; // spider thread: the player is slowed
   private shopAt: Vec2[] = [];
+  private gate: { zone: Phaser.GameObjects.Zone; trees: Phaser.GameObjects.Image[] } | null = null; // tree gate over the mid-boss arena
+  private walls!: Phaser.Physics.Arcade.StaticGroup;
   private shopArmed = true;
+  private shopVisited = false;
+  private shopHint: 'up' | 'down' | null = null;
+  private shopArrows: Phaser.GameObjects.Image[] = [];
   private finished = false;
 
   constructor() {
@@ -87,6 +93,9 @@ export class GameScene extends Phaser.Scene {
     this.slowLeft = 0;
     this.shopAt = [];
     this.shopArmed = true;
+    this.shopVisited = false;
+    this.shopHint = null;
+    this.shopArrows = [];
     this.finished = false;
   }
 
@@ -101,6 +110,8 @@ export class GameScene extends Phaser.Scene {
 
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
     const groups = this.addCollisions();
+    this.walls = groups.walls;
+    this.buildGate();
 
     const spawns: SpawnPoint[] = [];
     const chestSpawns: ChestSpawn[] = [];
@@ -108,7 +119,7 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.stage.markers) {
       const kind = STAGE1_LEGEND[m.char];
       if (kind) spawns.push({ kind, at: m.at, spawned: false });
-      if (m.char === 'S') this.shopAt.push(m.at);
+      if (m.char === 'S') this.addShopPad(m.at);
       const arena = STAGE1_ARENAS.find((a) => a.marker === m.char);
       if (arena) this.arenas.push({ def: arenaFromMarker(arena.kind, arena.boss, m.at, this.stage.tileSize, worldW, VIEW_W, VIEW_H), phase: 'waiting' });
       const contents: readonly ChestContent[] | undefined = STAGE1_CHESTS[m.char];
@@ -269,19 +280,66 @@ export class GameScene extends Phaser.Scene {
     this.director.startArena(next.def);
   }
 
+  /** Trees across the top of the mid-boss arena (map letter X): solid until that boss is defeated. */
+  private buildGate(): void {
+    const cells = this.stage.markers.filter((m) => m.char === STAGE1_GATE.marker);
+    const first = cells[0];
+    const last = cells[cells.length - 1];
+    if (!first || !last) return;
+    const t = this.stage.tileSize;
+    const zone = this.add.zone((first.at.x + last.at.x) / 2, first.at.y, last.at.x - first.at.x + t, t); // one run on one row
+    this.walls.add(zone);
+    const trees = cells.map((m, i) => this.add.image(m.at.x, m.at.y, 'tiles_forest', TILE.tree[i % 2] ?? 4).setDepth(1));
+    this.gate = { zone, trees };
+  }
+
+  private openGate(): void {
+    if (!this.gate) return;
+    this.walls.remove(this.gate.zone, true, true);
+    this.tweens.add({ targets: this.gate.trees, alpha: 0, duration: 400, onComplete: () => this.gate?.trees.forEach((tr) => tr.destroy()) });
+    this.gate = null;
+  }
+
   private onBossDefeated(kind: ArenaKind): void {
     const arena = this.arenas.find((a) => a.phase === 'locked');
     if (arena) arena.phase = 'cleared'; // the walls open and the camera follows again
+    if (kind === STAGE1_GATE.opensAfter) this.openGate();
     if (kind === 'boss') this.finishStage();
   }
 
   /** The shop is a platform: stepping on it stops the game and opens the goods (GDD 5.5). */
+  /** The SHOP platform: a pad on the floor and a bobbing, blinking arrow above it (shown after the mid boss, until the first visit). */
+  private addShopPad(at: Vec2): void {
+    this.shopAt.push(at);
+    this.add.image(at.x, at.y, 'shop_pad').setDepth(1);
+    const arrow = this.add.image(at.x, at.y - 26, 'hint_arrow').setDepth(6).setVisible(false);
+    this.tweens.add({ targets: arrow, y: arrow.y - 6, duration: 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({ targets: arrow, alpha: 0.35, duration: 250, yoyo: true, repeat: -1 });
+    this.shopArrows.push(arrow);
+  }
+
+  /** The hint is on from the mid boss's defeat until the first visit; off-screen pads also get an arrow at the screen edge (Hud). */
+  private updateShopHint(): void {
+    const on = !this.shopVisited && this.arenas.some((a) => a.def.kind === 'mid' && a.phase === 'cleared');
+    for (const a of this.shopArrows) a.setVisible(on);
+    const top = this.cameras.main.scrollY;
+    const pad = this.shopAt[0];
+    const dir = on && pad ? (pad.y < top ? 'up' : pad.y > top + VIEW_H ? 'down' : null) : null;
+    if (dir !== this.shopHint) {
+      this.shopHint = dir;
+      this.bus.emit('shop-hint', { dir });
+    }
+  }
+
   private updateShop(): void {
+    this.updateShopHint();
     const feet = this.player.feet;
     const near = (at: Vec2, r: number) => Math.hypot(at.x - feet.x, at.y - feet.y) <= r;
     if (this.shopAt.some((at) => near(at, 14))) {
       if (!this.shopArmed || this.lockedArena()) return;
       this.shopArmed = false;
+      this.shopVisited = true;
+      this.updateShopHint(); // the Game pauses under the shop, so end the hint now
       this.openShop();
     } else if (!this.shopAt.some((at) => near(at, BALANCE.shop.rearm))) this.shopArmed = true;
   }

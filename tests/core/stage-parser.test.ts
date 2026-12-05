@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellAt, parseStage } from '../../src/core/stage-parser';
 import { STAGE1_LEGEND } from '../../src/data/enemies';
-import { stage1Map } from '../../src/data/stages/stage1';
+import { STAGE1_GATE, stage1Map } from '../../src/data/stages/stage1';
 
 describe('parseStage', () => {
   it('reads cells, start, markers and merges wall runs', () => {
@@ -34,7 +34,13 @@ describe('parseStage', () => {
   it('accepts the real stage 1 map', () => {
     const s = parseStage(stage1Map);
     expect(s.cols).toBe(30);
-    expect(s.markers.map((m) => m.char).filter((c) => c === c.toUpperCase()).sort()).toEqual(['B', 'C', 'C', 'M', 'S', 'W']);
+    const upper = s.markers.map((m) => m.char).filter((c) => c === c.toUpperCase());
+    expect(upper.filter((c) => c !== STAGE1_GATE.marker).sort()).toEqual(['B', 'C', 'C', 'M', 'S', 'W']);
+    // The tree gate is one unbroken run on a single row (the scene builds one wall from it)
+    const gate = s.markers.filter((m) => m.char === STAGE1_GATE.marker);
+    expect(gate.length).toBeGreaterThan(0);
+    expect(new Set(gate.map((m) => m.tile.y)).size).toBe(1);
+    expect(gate[gate.length - 1]!.tile.x - gate[0]!.tile.x + 1).toBe(gate.length);
     // Every lowercase marker is an enemy letter known to the legend
     const enemyLetters = s.markers.map((m) => m.char).filter((c) => c !== c.toUpperCase());
     expect(enemyLetters.length).toBeGreaterThan(12);

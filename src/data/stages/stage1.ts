@@ -2,6 +2,7 @@
 // with two pit bands (one with a bridge, one jump-only).
 // Legend: . floor  # wall  T tree (wall)  ~ pit  P start  M mid-boss arena  S shop  B boss arena
 //         W weapon chest  C chest. Top row = far end of the stage.
+// X = a gate of trees across the top of the mid-boss arena: it blocks the way until the mid boss is defeated.
 // Enemy letters (phase 4): s slime, g goblin, k kobold, b bee, w wolf (see STAGE1_LEGEND in data/enemies.ts).
 import type { ChestContent } from '../../core/chest';
 
@@ -14,6 +15,9 @@ export const STAGE1_ARENAS = [
   { marker: 'M', kind: 'mid', boss: 'spider' },
   { marker: 'B', kind: 'boss', boss: 'witch' },
 ] as const;
+
+// The tree gate: cells marked `marker` are solid trees until the boss of `opensAfter` falls.
+export const STAGE1_GATE = { marker: 'X', opensAfter: 'mid' } as const;
 
 export const stage1Map: readonly string[] = [
   '##############################',
@@ -99,7 +103,7 @@ export const stage1Map: readonly string[] = [
   '#...................g.g......#',
   '#............................#',
   '#...........s.....s..........#',
-  '##############################',
+  '#XXXXXXXXXXXXXXXXXXXXXXXXXXXX#',
   '#............................#',
   '#............................#',
   '#............................#',

@@ -51,6 +51,20 @@ function bullet(r) { // enemy stone / magic: magenta with a white core and a whi
 function web() { const p = new Pix(12, 12); p.ellipse(6, 6, 5.5, 5.5, '#e8e8f0'); p.ellipse(6, 6, 3.5, 3.5, '#9aa0b0'); p.line(0, 6, 11, 6, '#ffffff'); p.line(6, 0, 6, 11, '#ffffff'); p.line(1, 1, 10, 10, '#ffffff'); p.line(10, 1, 1, 10, '#ffffff'); return p.outline(); }
 function hudCoin() { const p = new Pix(10, 10); p.ellipse(5, 5, 4.5, 4.5, GOLD); p.rect(4, 2, 2, 6, light(GOLD, 0.4)); return p.shade(0.3).outline(); }
 
+function shopPad() { // 32x32: a round stone platform with a gold coin-bag sign (the SHOP)
+  const p = new Pix(32, 32);
+  p.ellipse(16, 17, 15, 12, '#8a8f9a'); p.ellipse(16, 15, 14, 11, '#b8bec8'); p.ellipse(16, 15, 11, 8, '#e8b93c'); p.ellipse(16, 15, 9, 6, '#ffe08a');
+  p.ellipse(16, 17, 5, 4.5, '#8a5a2a'); p.rect(14, 11, 4, 3, '#8a5a2a'); p.rect(13, 10, 6, 1, '#ffcc33'); // the bag
+  p.rect(15, 15, 2, 4, '#ffcc33'); p.px(15, 14, '#ffcc33');
+  return p.shade(0.2).outline();
+}
+function arrow() { // 16x16, points down; a blinking marker above things worth finding
+  const p = new Pix(16, 16);
+  p.rect(5, 0, 6, 8, '#ffcc33'); p.tri(0, 7, 16, 7, 8, 16, '#ffcc33'); p.rect(6, 1, 2, 6, '#fff1a8'); p.px(3, 8, '#fff1a8'); p.px(4, 9, '#fff1a8');
+  return p.shade(0.2).outline();
+}
+defineSheet('shop_pad', 'items', [shopPad()]);
+defineSheet('hint_arrow', 'items', [arrow()]);
 defineSheet('coin', 'items', [0, 1, 2, 3].map(coin));
 defineSheet('pickup_heart', 'items', [heart(12, 11, 'full')]);
 defineSheet('crystal', 'items', [crystal(0), crystal(1)]);
