@@ -36,6 +36,7 @@ import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
 import { buildStageView } from '../game/StageView';
+import { ParallaxView } from '../game/ParallaxView';
 import { addButton } from '../ui/button';
 import type { DebugData, GameData, HudData, ResultData, ShopData } from '../types/scene-data';
 import { addLabel } from '../ui/text';
@@ -65,6 +66,7 @@ export class GameScene extends Phaser.Scene {
   private pendingSlash: PullAim | null = null;
   private pull!: PullSource;
   private aimView!: AimView;
+  private parallax!: ParallaxView;
   private slowAim = false; // settings: slow motion while pulling (R8)
   private arenas: { def: ArenaDef; phase: ArenaPhase }[] = [];
   private slowLeft = 0; // spider thread: the player is slowed
@@ -111,6 +113,7 @@ export class GameScene extends Phaser.Scene {
     const worldW = this.stage.cols * this.stage.tileSize;
     const worldH = this.stage.rows * this.stage.tileSize;
 
+    this.parallax = new ParallaxView(this); // the land far below, seen through the pits (R9)
     buildStageView(this, this.stage);
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
@@ -169,6 +172,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.camState = initialCamera(this.player.feet.y, this.camParams);
     this.placeCamera(camera);
+    this.parallax.update(camera.scrollX, camera.scrollY, 0);
 
     this.keyboard = new KeyboardSource(this);
     this.stick = new DragStickSource(
@@ -282,6 +286,7 @@ export class GameScene extends Phaser.Scene {
       this.player.clampFeetY(playerMaxY(this.camState, this.camParams, 8));
     }
     this.placeCamera(this.cameras.main, arena);
+    this.parallax.update(this.cameras.main.scrollX, this.cameras.main.scrollY, dt);
 
     const fall = this.jump.mode === 'fall' ? this.jump.t / BALANCE.jump.fallTime : 0;
     this.player.syncFromBody(this.jump.z, fall, 1 - 0.7 * fall, this.health.invincibleLeft);

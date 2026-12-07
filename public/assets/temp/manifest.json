@@ -4,8 +4,24 @@
     "frameW": 16,
     "frameH": 16,
     "cols": 6,
-    "rows": 2,
-    "count": 12
+    "rows": 3,
+    "count": 13
+  },
+  "far_forest": {
+    "category": "backgrounds",
+    "frameW": 128,
+    "frameH": 128,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "clouds": {
+    "category": "backgrounds",
+    "frameW": 128,
+    "frameH": 192,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
   },
   "hero_tiger": {
     "category": "characters",

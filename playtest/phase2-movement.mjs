@@ -36,7 +36,8 @@ export default [
   { name: 'cliffs', action: 'screenshot' },
 
   // Walls: walk left into the border wall (x = 16) and stay out of it
-  { name: 'move away from the pits', action: 'eval', code: `${scene}.player.place({ x: 242, y: 2040 })` },
+  // (the road runs along cliffs, so the border wall is only reachable in the arenas)
+  { name: 'move into the mid-boss arena', action: 'eval', code: `${scene}.arenas.forEach((a) => (a.phase = 'cleared')); ${scene}.player.place({ x: 242, y: 1528 })` },
   { name: 'settle', action: 'wait', ms: 300 },
   { name: 'hold Left', action: 'eval', code: `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', key: 'ArrowLeft', keyCode: 37, which: 37, bubbles: true }))` },
   { name: 'walk left into the wall', action: 'waitFor', expression: `${scene}.player.body.x < 40`, timeout: 8000, poll: 20 },

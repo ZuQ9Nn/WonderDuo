@@ -14,6 +14,8 @@ export const SHEET_SIZES = {
   boss_spider: { w: 48, h: 40 },
   boss_witch: { w: 32, h: 48 },
   tiles_forest: { w: 16, h: 16 },
+  far_forest: { w: 128, h: 128 }, // parallax: the land far below (R9)
+  clouds: { w: 128, h: 192 }, // parallax: clouds between the ledges and the land
   shop_pad: { w: 32, h: 32 },
   hint_arrow: { w: 16, h: 16 },
   coin: { w: 8, h: 8 },
@@ -36,7 +38,7 @@ export const SHEET_SIZES = {
 export type SheetKey = keyof typeof SHEET_SIZES;
 
 /** Tile indices in tiles_forest (same order as Assets/imags/temp/backgrounds.html). */
-export const TILE = { grass: [0, 1, 2, 3], tree: [4, 5], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11 } as const;
+export const TILE = { grass: [0, 1, 2, 3], tree: [4, 5], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11, cliffBottom: 12 } as const;
 /** Chest frames: closed, open, gold closed, gold open. */
 export const CHEST = { closed: 0, open: 1, goldClosed: 2, goldOpen: 3 } as const;
 export const HERO_DIR_FRAME = { down: 0, up: 4, side: 8 } as const; // first of the 4 walk frames of each direction

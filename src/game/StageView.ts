@@ -5,6 +5,16 @@ import { TILE } from './art';
 /** Same cell hash everywhere, so a tile keeps its look when the map is rebuilt (no random flicker between runs). */
 const hash = (col: number, row: number): number => ((col * 73856093) ^ (row * 19349663)) >>> 0;
 
+const BRIDGE_MAX = 4; // a floor strip this narrow, with void on both sides, is drawn as a bridge
+
+function isBridge(stage: ParsedStage, col: number, row: number): boolean {
+  let left = col;
+  let right = col;
+  while (right - left < BRIDGE_MAX && cellAt(stage, left - 1, row) === 'floor') left--;
+  while (right - left < BRIDGE_MAX && cellAt(stage, right + 1, row) === 'floor') right++;
+  return right - left < BRIDGE_MAX && cellAt(stage, left - 1, row) === 'pit' && cellAt(stage, right + 1, row) === 'pit';
+}
+
 /**
  * Bakes the whole stage into one texture (docs/tech/R4-R5-pointers-and-cliffs.md) from the tile art
  * (Assets/imags/temp/backgrounds.html): a single image per frame instead of thousands of tile objects.
@@ -23,27 +33,43 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, key = 's
     ctx.drawImage(src, (tile % cols) * t, Math.floor(tile / cols) * t, t, t, col * t, row * t, t, t);
   };
 
+  /** Jagged 3-5 px rock edge growing from x toward `step` (+1 right, -1 left). */
+  const rim = (x: number, y: number, step: 1 | -1, h: number): void => {
+    for (let dy = 0; dy < t; dy++) {
+      const w = 3 + (((h >>> dy % 24) + dy) % 3 === 0 ? 2 : 0);
+      for (let dx = 0; dx < w; dx++) {
+        ctx.fillStyle = dx === w - 1 ? '#2a1c10' : dx === 0 ? '#6b4a2e' : '#4d351f';
+        ctx.fillRect(x + dx * step, y + dy, 1, 1);
+      }
+    }
+  };
+
   for (let row = 0; row < stage.rows; row++) {
     for (let col = 0; col < stage.cols; col++) {
       const cell = cellAt(stage, col, row);
       const h = hash(col, row);
       if (cell === 'pit') {
-        // The first two pit rows below a ledge show the cliff face, deeper rows fade into the dark
+        // The first two pit rows below a ledge show the cliff face; deeper rows stay transparent: the parallax
+        // layers (ParallaxView) show the land far below through them (docs/tech/R9-parallax.md)
         const above1 = cellAt(stage, col, row - 1) !== 'pit';
         const above2 = cellAt(stage, col, row - 2) !== 'pit';
-        draw(above1 ? (h % 5 === 0 ? TILE.cliff1Cracked : TILE.cliff1) : above2 ? TILE.cliff2 : TILE.pitFar, col, row);
+        const voidBelow = cellAt(stage, col, row + 1) === 'pit';
+        if (above1) draw(h % 5 === 0 ? TILE.cliff1Cracked : TILE.cliff1, col, row);
+        else if (above2) draw(voidBelow ? TILE.cliffBottom : TILE.cliff2, col, row);
+        // The side of a ledge: a thin rocky rim along ground that borders the void left or right
+        if (cellAt(stage, col - 1, row) !== 'pit') rim(col * t, row * t, 1, h);
+        if (cellAt(stage, col + 1, row) !== 'pit') rim((col + 1) * t - 1, row * t, -1, h);
         continue;
       }
       // Floor under everything; a floor cell right above a pit gets the ledge lip
       const n = h % 20;
       const grass = TILE.grass[n < 9 ? 0 : n < 17 ? 1 : n < 19 ? 2 : 3] ?? 0;
-      const sidePit = cell === 'floor' && (cellAt(stage, col - 1, row) === 'pit' || cellAt(stage, col + 1, row) === 'pit'); // a bridge across a pit band
-      draw(sidePit ? TILE.bridge : cellAt(stage, col, row + 1) === 'pit' ? TILE.ledge : grass, col, row);
+      draw(cell === 'floor' && isBridge(stage, col, row) ? TILE.bridge : cellAt(stage, col, row + 1) === 'pit' ? TILE.ledge : grass, col, row);
       if (cell === 'wall') draw(TILE.tree[h % 2] ?? 4, col, row);
     }
   }
 
   if (scene.textures.exists(key)) scene.textures.remove(key);
   scene.textures.addCanvas(key, canvas);
-  return scene.add.image(0, 0, key).setOrigin(0, 0);
+  return scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(-10); // above the parallax layers
 }

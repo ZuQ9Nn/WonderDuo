@@ -31,6 +31,13 @@ export const BALANCE = {
     respawnInvincible: 1.5, // s
     assistMax: 1.3, // a jump stretches up to this factor to clear a pit
   },
+  // Depth under the ledges (docs/tech/R9-parallax.md): how fast each layer follows the camera (1 = with the ground)
+  parallax: {
+    far: 0.35, // the land far below
+    clouds: 0.6, // clouds between the ledges and the land
+    cloudDrift: 4, // px/s sideways (wind)
+    cloudAlpha: 0.85,
+  },
   // Pull-and-release slash (docs/tech/R8-pull-slash.md). Screen px (360x640).
   pull: {
     startRadius: 40, // a press this close to the player's centre starts a pull (not the stick)
