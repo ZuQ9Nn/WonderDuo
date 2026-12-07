@@ -112,11 +112,11 @@ src/
 │   ├── stage-parser.ts     文字のマップ → マス目・敵・宝箱・中ボス位置
 │   ├── camera-limit.ts     下へ戻れる範囲
 │   ├── time-scale.ts       ヒットストップ・スロー・停止の重なりの計算
-│   ├── input/              フリック判定・スティックの計算・PlayerIntent
+│   ├── input/              ひっぱり・ダブルタップの判定・スティックの計算・PlayerIntent
 │   ├── audio/              波形の合成・効果音の式・BGM のシーケンス
 │   └── save.ts             保存データの検証と移行
 ├── game/                   Phaser との橋渡し(描画・入力・物理)
-│   ├── input/              キーボード・ドラッグ・タッチ・スワイプ → PlayerIntent
+│   ├── input/              キーボード・ドラッグ・タッチ・ひっぱり → PlayerIntent
 │   ├── PlayerView.ts       Arcade のスプライト + 影 + ジャンプの見た目
 │   ├── EnemyView.ts
 │   ├── ProjectilePool.ts   光線と敵の弾(使い回す)
@@ -207,14 +207,14 @@ View の更新               … 位置・向き・ジャンプの高さ・点�
 ```
 KeyboardSource ┐
 DragStickSource ┤   (PC の左ドラッグ・スマホの左下スティック。同じ計算を使う)
-SwipeSource    ┼─▶ 合成 ─▶ PlayerIntent
-FlickSource    ┤   (PC のマウスの上フリック)
+PullSource     ┼─▶ 合成 ─▶ PlayerIntent   (キャラからのひっぱり = 斬撃)
+DoubleTapSource┤   (ジャンプ)
 IconTapSource  ┘   (顔アイコン)
 ```
 
 - どの入力も `PlayerIntent` に変える。Game は入力の種類を知らない(参考: wild-adventure)
-- **フリック判定**と**スティックの計算**は `core/input/` の純粋な関数にし、テストする
-- 指2本を同時に使う(スティック + スワイプ)。`activePointers` を3にする
+- **ひっぱり判定**と**スティックの計算**は `core/input/` の純粋な関数にし、テストする
+- 指2本を同時に使う(スティック + ひっぱり・ダブルタップ)。`activePointers` を3にする
 - スマホで指を離したら、その指が動かしていた入力だけを止める(wild-adventure では、指を離すと全部の入力が止まってしまった)
 
 ---
@@ -227,6 +227,8 @@ CLAUDE.md の規則どおり、自信が無い部分は調べてから、`docs/t
 |---|---|---|
 | R1 | 高解像度のスマホで 360×640 をきれいに拡大する方法 → **済み**: [tech/R1-scaling.md](tech/R1-scaling.md) | 段階0 |
 | R2 | フリック・スワイプの判定の実装例と、しきい値の決め方 | 段階3(済み。[tech/R2-flick-detection.md](tech/R2-flick-detection.md)) |
+| R7 | 敵がいるときだけ撃つ光線 / スワイプの斬撃 / フリックジャンプの廃止 | 済み([tech/R7-swipe-slash.md](tech/R7-swipe-slash.md))。斬撃は R8 で置き換え |
+| R8 | ひっぱりアクションの斬撃・溜め中スローの設定 | 済み([tech/R8-pull-slash.md](tech/R8-pull-slash.md)) |
 | R3 | 生成した `AudioBuffer` を Phaser 4 のサウンドに登録する方法と、スマホで音を鳴らせるようにする操作(最初のタップ) | 段階7(済: [tech/R3-audio.md](tech/R3-audio.md)) |
 | R4 | Phaser 4 での複数の指の扱い → **済み**: [tech/R4-R5-pointers-and-cliffs.md](tech/R4-R5-pointers-and-cliffs.md) | 段階2 |
 | R5 | 崖の見た目 → **済み**: Tilemap は使わず、起動時に1枚のテクスチャへ描く([同メモ](tech/R4-R5-pointers-and-cliffs.md)) | 段階2 |

@@ -17,7 +17,7 @@ const hearts = `${scene}.health.halfHearts`;
 export default [
   { name: 'start Game (tiger)', action: 'eval', code: `
     for (const s of game.scene.getScenes(false)) game.scene.stop(s.scene.key);
-    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja', jumpControl: 'flick' } });
+    game.registry.set('save', { version: 1, unlockedStage: 1, bestRank: {}, settings: { bgm: true, sfx: true, lang: 'ja', jumpControl: 'doubletap' } });
     game.scene.start('Game', { stage: 1, character: 'tiger' });` },
   { name: 'Game up', action: 'waitFor', expression: `!!${scene}.player`, timeout: 5000 },
   // No enemies: this scenario is about jumping and falling only
@@ -51,18 +51,43 @@ export default [
   { name: 'HUD hearts redrawn without error', action: 'expect', expect: { expression: `game.scene.isActive('Hud')`, equals: true } },
   { name: 'hearts', action: 'screenshot' },
 
-  // --- Mouse flick (fast, up) jumps ---
-  placeAt(100, 872+1184),
-  { name: 'settle 2', action: 'wait', ms: 1700 },
-  { name: 'press', action: 'eval', code: mouse('mousedown', 180, 560) },
-  { name: 'm1', action: 'wait', ms: 15 },
-  { name: 'move 1', action: 'eval', code: mouse('mousemove', 180, 500) },
-  { name: 'm2', action: 'wait', ms: 15 },
-  { name: 'move 2', action: 'eval', code: mouse('mousemove', 180, 440) },
-  { name: 'm3', action: 'wait', ms: 15 },
-  { name: 'release', action: 'eval', code: mouse('mouseup', 180, 440) },
-  { name: 'flick jumped', action: 'waitFor', expression: `${scene}.jump.mode === 'air'`, timeout: 1000, poll: 20 },
-  { name: 'wait landing', action: 'wait', ms: 800 },
+  // --- Pull-and-release slash (docs/tech/R8-pull-slash.md): press on the player, pull down, release = a crescent upward ---
+  placeAt(100, 1100+1184),
+  { name: 'settle 2', action: 'wait', ms: 600 },
+  { name: 'where the player is on screen', action: 'eval', code: `const c = ${scene}.playerCentre(); const cam = ${scene}.cameras.main; window.__pa = { x: (c.x - cam.scrollX) * 2, y: (c.y - cam.scrollY) * 2 }; window.__y0 = ${feet}.y;` },
+  { name: 'short pull: press', action: 'eval', code: mouse('mousedown', '(window.__pa.x)', '(window.__pa.y)') },
+  { name: 'short pull: move 10 px', action: 'eval', code: mouse('mousemove', '(window.__pa.x)', '(window.__pa.y + 10)') },
+  { name: 'short pull: release', action: 'eval', code: mouse('mouseup', '(window.__pa.x)', '(window.__pa.y + 10)') },
+  { name: 'a short pull is cancelled', action: 'expect', expect: { expression: `${scene}.director.slash.stock`, equals: 1 } },
+  { name: 'pull: press on the player', action: 'eval', code: mouse('mousedown', '(window.__pa.x)', '(window.__pa.y)') },
+  { name: 'pull: move down', action: 'eval', code: mouse('mousemove', '(window.__pa.x)', '(window.__pa.y + 90)') },
+  { name: 'pulling', action: 'wait', ms: 200 },
+  { name: 'the press on the player did not start the stick', action: 'expect', expect: { expression: `${scene}.stick.intent().move === null`, equals: true } },
+  { name: 'slow aim off: time runs normally while pulling', action: 'expect', expect: { expression: `${scene}.gameTime.slowLeft`, equals: 0 } },
+  { name: 'a press on the player never jumps (a tap then a pull)', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+  { name: 'aim at level 3', action: 'expect', expect: { expression: `${scene}.pull.aim?.level`, equals: 3 } },
+  { name: 'pull', action: 'screenshot' },
+  { name: 'pull: release', action: 'eval', code: mouse('mouseup', '(window.__pa.x)', '(window.__pa.y + 90)') },
+  { name: 'the pull slashed (stock spent)', action: 'waitFor', expression: `${scene}.director.slash.stock === 0`, timeout: 1000, poll: 20 },
+  { name: 'a crescent flies upward', action: 'expect', expect: { expression: `${scene}.director.beams.live.some((b) => b.crescent > 0 && b.state.dir.y < -0.9)`, equals: true } },
+  { name: 'level 3 = x1.5 of the tier width', action: 'expect', expect: { expression: `${scene}.director.beams.live.find((b) => b.crescent > 0)?.crescent`, equals: 24 } },
+  { name: 'the pull did not jump', action: 'expect', expect: { expression: `${scene}.jump.mode`, equals: 'ground' } },
+  { name: 'no enemies: no automatic beams', action: 'waitFor', expression: `${scene}.director.beams.activeCount === 0`, timeout: 1500 },
+  // With the slow-aim setting on, game time runs at x0.5 while pulling
+  { name: 'slow aim on', action: 'eval', code: `${scene}.slowAim = true; ${scene}.director.slash = { stock: 1, charge: 0 }` },
+  { name: 'slow pull: press', action: 'eval', code: mouse('mousedown', '(window.__pa.x)', '(window.__pa.y)') },
+  { name: 'slow pull: move', action: 'eval', code: mouse('mousemove', '(window.__pa.x)', '(window.__pa.y + 30)') },
+  { name: 'slow motion while pulling', action: 'waitFor', expression: `${scene}.gameTime.slowLeft > 0 && ${scene}.gameTime.slowScale === 0.5`, timeout: 1000, poll: 20 },
+  { name: 'slow pull: release', action: 'eval', code: mouse('mouseup', '(window.__pa.x)', '(window.__pa.y + 30)') },
+  { name: 'normal speed after release', action: 'waitFor', expression: `${scene}.gameTime.slowLeft === 0`, timeout: 1000, poll: 20 },
+  { name: 'slow aim off again', action: 'eval', code: `${scene}.slowAim = false` },
+  { name: 'beams gone', action: 'waitFor', expression: `${scene}.director.beams.activeCount === 0`, timeout: 1500 },
+  // A fast flick away from the player is just movement now
+  { name: 'flick: press', action: 'eval', code: mouse('mousedown', 180, 600) },
+  { name: 'flick: move', action: 'eval', code: mouse('mousemove', 180, 540) },
+  { name: 'flick: release', action: 'eval', code: mouse('mouseup', 180, 540) },
+  { name: 'wait flick', action: 'wait', ms: 100 },
+  { name: 'no slash and no jump from a flick off the player', action: 'expect', expect: { expression: `${scene}.director.beams.activeCount === 0 && ${scene}.jump.mode === 'ground'`, equals: true } },
 
   // --- Slow upward drag does not jump (start far from the pit so walking cannot fall) ---
   placeAt(100, 1100+1184),

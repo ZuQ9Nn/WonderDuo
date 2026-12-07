@@ -25,15 +25,18 @@ export default [
   { name: 'settings-en', action: 'screenshot' },
   { name: 'switch back to ja', action: 'click', ...at(250, 316) },
   { name: 'language saved as ja', action: 'waitFor', expression: savedField('.settings?.lang') + ` === 'ja'`, timeout: 3000 },
-  // Jump control switch (double tap <-> flick) persists
+  // Jump control switch (double tap <-> button) persists; the flick jump was dropped (docs/tech/R7)
   { name: 'switch jump control', action: 'click', ...at(250, 372) },
-  { name: 'jump control saved as flick', action: 'waitFor', expression: savedField('.settings?.jumpControl') + ` === 'flick'`, timeout: 3000 },
-  { name: 'switch jump control again', action: 'click', ...at(250, 372) },
   { name: 'jump control saved as button', action: 'waitFor', expression: savedField('.settings?.jumpControl') + ` === 'button'`, timeout: 3000 },
   { name: 'switch jump control back to the start', action: 'click', ...at(250, 372) },
   { name: 'jump control saved as doubletap', action: 'waitFor', expression: savedField('.settings?.jumpControl') + ` === 'doubletap'`, timeout: 3000 },
+  // Slow motion while pulling (R8) is a setting, off by default
+  { name: 'switch slow aim on', action: 'click', ...at(250, 428) },
+  { name: 'slow aim saved as on', action: 'waitFor', expression: savedField('.settings?.slowAim') + ` === true`, timeout: 3000 },
+  { name: 'switch slow aim off', action: 'click', ...at(250, 428) },
+  { name: 'slow aim saved as off', action: 'waitFor', expression: savedField('.settings?.slowAim') + ` === false`, timeout: 3000 },
   { name: 'settings', action: 'screenshot' },
-  { name: 'close settings', action: 'click', ...at(180, 448) },
+  { name: 'close settings', action: 'click', ...at(180, 492) },
   { name: 'Title resumed', action: 'waitFor', expression: `${active('Title')} && !game.scene.isActive('Settings')`, timeout: 3000 },
 
   // F1, F3, F4

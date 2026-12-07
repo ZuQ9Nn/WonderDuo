@@ -121,7 +121,7 @@ export default [
   { name: 'back to human form for the next part', action: 'eval', code: `${D}.gauges = { ...${D}.gauges, transformLeft: 0.01 }; ${clear}` },
   { name: 'human', action: 'waitFor', expression: `!${D}.transformed`, timeout: 1500, poll: 30 },
 
-  // --- Chests: touch to open, a crystal always, weapon chest = +1 tier = three beams per volley ---
+  // --- Chests: touch to open, a crystal always, weapon chest = +1 tier = one more slash stock ---
   { name: 'chest list', action: 'expect', expect: { expression: `${D}.chests.total`, equals: 3 } },
   { name: 'walk onto the weapon chest', action: 'eval', code: `const c = ${D}.chests.chests.find((x) => x.content === 'weapon'); ${g}.player.place({ x: c.at.x, y: c.at.y + 40 }); window.__chest = c;` },
   { name: 'settle on the chest', action: 'wait', ms: 400 },
@@ -129,8 +129,7 @@ export default [
   { name: 'chest opened', action: 'waitFor', expression: `window.__chest.opened === true`, timeout: 1000, poll: 30 },
   { name: 'weapon is tier 2', action: 'expect', expect: { expression: `${D}.tier`, equals: 2 } },
   { name: 'the chest gave a crystal (picked up on the spot)', action: 'expect', expect: { expression: `${D}.gauges.crystals`, equals: 1 } },
-  { name: 'beams on: a volley is 3 beams', action: 'eval', code: `${D}.beams.timer = 0` },
-  { name: 'three beams in the air', action: 'waitFor', expression: `${D}.beams.activeCount >= 3`, timeout: 1000, poll: 20 },
+  { name: 'tier 2 holds two slashes (docs/tech/R7)', action: 'waitFor', expression: `${D}.slash.stock === 2`, timeout: 2500, poll: 30 },
   { name: 'chest', action: 'screenshot' },
   { name: 'a coin chest pays 30 at once', action: 'eval', code: `const c = ${D}.chests.chests.find((x) => x.content === 'coin30'); ${g}.player.place({ x: c.at.x, y: c.at.y + 40 }); window.__coinChest = c;` },
   { name: 'settle 2', action: 'wait', ms: 300 },

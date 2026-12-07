@@ -6,12 +6,13 @@ import { addSpecial, initialGauges, isEndingSoon, isSpecialReady, isTransformed,
 import { dirToVector } from '../core/movement';
 import { pickSpecial, specialInvincible } from '../core/special';
 import type { CharacterId, Dir8, Vec2 } from '../core/types';
-import { weaponDamage, type WeaponTier } from '../core/weapon';
+import { fullStock, maxStock, slashWidth, tickStock, useStock, type SlashStock } from '../core/slash';
+import { pierces, weaponDamage, type WeaponTier } from '../core/weapon';
 import type { ParsedStage } from '../core/stage-parser';
 import { BALANCE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import type { ArenaDef, ArenaKind } from '../core/arena';
-import { BeamSystem } from './BeamSystem';
+import { BeamSystem, type BeamTarget } from './BeamSystem';
 import { BOSS_TARGET_ID, BossSystem } from './BossSystem';
 import { ChestSystem, type ChestSpawn } from './ChestSystem';
 import { EnemyBullets } from './EnemyBullets';
@@ -39,8 +40,11 @@ export type DirectorInput = {
   facing: Vec2;
   move: Dir8 | null;
   specialPressed: boolean;
+  slash: { dir: Vec2; level: number } | null; // a released pull (or the J key) this frame, level 1..3 (R8)
   camTop: number;
+  camLeft: number;
   viewHeight: number;
+  viewWidth: number;
 };
 
 export type DirectorConfig = {
@@ -72,6 +76,8 @@ export class CombatDirector {
   private arenaKind: ArenaKind = 'mid';
   gauges: Gauges = initialGauges();
   tier: WeaponTier = 1;
+  slash: SlashStock = fullStock(1);
+  private shownStock = '';
   readonly run: RunCounters;
   private readonly player: PlayerView;
   private readonly character: CharacterId;
@@ -175,7 +181,12 @@ export class CombatDirector {
 
     const origins = [feet, ...this.specials.clonePositions(feet)];
     const dmg = weaponDamage(this.character, this.tier, this.transformed);
-    const volley = this.beams.update(dt, origins, input.facing, [...this.enemies.targets, ...this.boss.targets], this.tier, dmg, (id, amount, dir, fromWeapon) => {
+    const targets = [...this.enemies.targets, ...this.boss.targets];
+    this.updateSlash(dt, input.slash, origins, targets, dmg);
+    // Case A (docs/tech/R7): the beam only fires while an enemy is on screen
+    const onScreen = (p: Vec2) => p.x >= input.camLeft && p.x <= input.camLeft + input.viewWidth && p.y >= input.camTop && p.y <= input.camTop + input.viewHeight;
+    const armed = targets.some((t) => onScreen(t.pos));
+    const volley = this.beams.update(dt, origins, input.facing, targets, this.tier, dmg, armed, (id, amount, dir, fromWeapon) => {
       if (fromWeapon) this.addGauge(BALANCE.gauge.perBeamHit);
       this.damageEnemy(id, amount, dir, BALANCE.enemy.knockback, fromWeapon);
     });
@@ -183,6 +194,26 @@ export class CombatDirector {
 
     this.pickups.update(dt, feet, this.hooks.canHeal(), (kind, value, pos) => this.onPick(kind, value, pos));
     this.chests.update(feet, (content, at) => this.onChest(content, at));
+  }
+
+  // --- the crescent slash ---
+
+  private updateSlash(dt: number, pull: DirectorInput['slash'], origins: readonly Vec2[], targets: readonly BeamTarget[], beamDamage: number): void {
+    this.slash = tickStock(this.slash, dt, this.character, this.tier);
+    const spent = pull ? useStock(this.slash) : null;
+    if (pull && spent) {
+      this.slash = spent;
+      // The pull level scales the weapon tier's slash, at most x1.5 (R8)
+      const power = BALANCE.pull.power[pull.level - 1] ?? 1;
+      this.beams.fireSlash(origins, pull.dir, targets, beamDamage * BALANCE.slash.damageFactor * power, pierces(this.tier), slashWidth(this.character, this.tier), power);
+      this.bus.emit('beam-fired', { character: this.character });
+    }
+    const max = maxStock(this.tier);
+    const key = `${this.slash.stock}/${max}`;
+    if (key !== this.shownStock) {
+      this.shownStock = key;
+      this.bus.emit('slash-stock-changed', { stock: this.slash.stock, max });
+    }
   }
 
   // --- special gauge, moves ---

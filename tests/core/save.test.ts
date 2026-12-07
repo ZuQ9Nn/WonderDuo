@@ -19,14 +19,16 @@ describe('parseSave', () => {
     const save = parseSave(raw, 'ja');
     expect(save.unlockedStage).toBe(1);
     expect(save.bestRank).toEqual({ 1: 'S' });
-    expect(save.settings).toEqual({ bgm: false, sfx: true, lang: 'en', jumpControl: 'doubletap' });
+    expect(save.settings).toEqual({ bgm: false, sfx: true, lang: 'en', jumpControl: 'doubletap', slowAim: false });
   });
 
   it('keeps a valid jump control and ignores an invalid one', () => {
     const make = (jumpControl: unknown) => JSON.stringify({ version: 1, settings: { jumpControl } });
-    expect(parseSave(make('flick'), 'ja').settings.jumpControl).toBe('flick');
+    expect(parseSave(make('flick'), 'ja').settings.jumpControl).toBe('doubletap'); // the flick jump was dropped
     expect(parseSave(make('button'), 'ja').settings.jumpControl).toBe('button');
     expect(parseSave(make('swipe'), 'ja').settings.jumpControl).toBe('doubletap');
+    expect(parseSave(JSON.stringify({ version: 1, settings: { slowAim: true } }), 'ja').settings.slowAim).toBe(true);
+    expect(parseSave(JSON.stringify({ version: 1, settings: { slowAim: 'yes' } }), 'ja').settings.slowAim).toBe(false);
   });
 
   it('round-trips a saved value', () => {

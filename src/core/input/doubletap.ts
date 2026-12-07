@@ -1,4 +1,4 @@
-import type { TouchPoint } from './flick';
+export type TouchPoint = { x: number; y: number; t: number }; // screen px, ms
 
 export type DoubleTapParams = { maxTapTime: number; maxTapMove: number; window: number; maxDistance: number }; // s, px, s, px
 

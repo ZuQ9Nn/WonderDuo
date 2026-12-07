@@ -31,11 +31,13 @@ export const BALANCE = {
     respawnInvincible: 1.5, // s
     assistMax: 1.3, // a jump stretches up to this factor to clear a pit
   },
-  flick: {
-    maxDuration: 0.2, // s
-    minUp: 30, // px (screen space)
-    minSpeed: 0.5, // px/ms
-    // |dx| <= dy means within 45 degrees of straight up
+  // Pull-and-release slash (docs/tech/R8-pull-slash.md). Screen px (360x640).
+  pull: {
+    startRadius: 40, // a press this close to the player's centre starts a pull (not the stick)
+    levels: [16, 48, 80], // pull length where levels 1 / 2 / 3 start; shorter than 16 = cancelled
+    power: [1, 1.25, 1.5], // x the weapon tier's slash width and damage, per level
+    keyLevelTime: [0.3, 0.6], // s the J key is held for levels 2 / 3
+    slowScale: 0.5, // game time while pulling, when settings.slowAim is on
   },
   doubleTap: {
     maxTapTime: 0.25, // s: a press shorter than this counts as a tap
@@ -84,16 +86,19 @@ export const BALANCE = {
     pickRadius: 8,
   },
   weapon: {
-    tierDamage: [10, 12, 14], // one beam per shot at every tier (female base; male x maleFactor)
-    maleFactor: 1.15, // was 1.3 before the crescent beams (2026-12-05): the male now also gets the wider beam
-    // Crescent ("wave") beam width in px per tier; 0 = the plain straight beam. A grunt is 14-20 px wide, the hero 24.
-    crescentWidth: { dragon: [16, 36, 48], tiger: [0, 16, 36] },
-    // The crescent replaces every Nth volley (0 = never); the other volleys are straight beams. Male: 5th / 3rd / every volley.
-    crescentEvery: { dragon: [5, 3, 1], tiger: [0, 1, 1] },
-    crescentRadius: 4, // hit circles along the arc, px
-    crescentSag: 0.25, // how far the tips trail behind the centre, as a fraction of the width
-    pierceTier: 3, // from this tier the beam passes through enemies
+    tierDamage: [10, 12, 14], // one straight beam per shot at every tier (female base; male x maleFactor)
+    maleFactor: 1.15,
+    pierceTier: 3, // from this tier beams and slashes pass through enemies
     maxTier: 3,
+  },
+  // The crescent "slash": pull from the player and release (docs/tech/R8-pull-slash.md). Per tier 1..3.
+  slash: {
+    width: { dragon: [16, 36, 48], tiger: [16, 16, 36] }, // px; a grunt is 14-20 px wide, the hero 24
+    maxStock: [1, 2, 3],
+    recharge: { dragon: [3, 2, 1.2], tiger: [2, 1.4, 0.9] }, // s per stock: the male hits wider, the female more often
+    damageFactor: 2, // x one beam's damage
+    hitRadius: 4, // hit circles along the arc, px
+    sag: 0.25, // how far the tips trail behind the centre, as a fraction of the width
   },
   gauge: {
     specialMax: 100,

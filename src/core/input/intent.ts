@@ -5,9 +5,10 @@ export type PlayerIntent = {
   move: Dir8 | null;
   jumpPressed: boolean; // true only on the frame it was triggered (phase 3)
   specialPressed: boolean; // (phase 5)
+  slashLevel: number; // the J key was released this frame: pull level 1..3 by how long it was held (0 = none). R8
 };
 
-export const NO_INTENT: PlayerIntent = { move: null, jumpPressed: false, specialPressed: false };
+export const NO_INTENT: PlayerIntent = { move: null, jumpPressed: false, specialPressed: false, slashLevel: 0 };
 
 export type Keys = { up: boolean; down: boolean; left: boolean; right: boolean };
 
@@ -26,5 +27,6 @@ export function mergeIntents(sources: readonly PlayerIntent[]): PlayerIntent {
     move: sources.map((s) => s.move).find((m) => m !== null) ?? null,
     jumpPressed: sources.some((s) => s.jumpPressed),
     specialPressed: sources.some((s) => s.specialPressed),
+    slashLevel: Math.max(...sources.map((s) => s.slashLevel), 0),
   };
 }

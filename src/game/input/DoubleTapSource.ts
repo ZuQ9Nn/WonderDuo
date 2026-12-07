@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
-import { isSecondTap, isTap } from '../../core/input/doubletap';
-import type { TouchPoint } from '../../core/input/flick';
+import { isSecondTap, isTap, type TouchPoint } from '../../core/input/doubletap';
 import { BALANCE } from '../../data/balance';
 import { BASE_WIDTH, RENDER_SCALE } from '../render-scale';
-import { inReservedZone, isPrimary } from './zones';
+import { inPullZone, inReservedZone, isPrimary } from './zones';
 
 /**
  * Jump by a double tap (touch, right half) or double click (mouse, anywhere). The jump fires on the second press,
- * so it feels immediate. The alternative is FlickSource; the setting picks one.
+ * so it feels immediate. The other jump setting is the HUD JUMP button; pulling from the player is the slash (PullSource).
  */
 export class DoubleTapSource {
   private readonly tracks = new Map<number, TouchPoint[]>();
@@ -39,6 +38,7 @@ export class DoubleTapSource {
     const p = this.point(pointer);
     if (p.y < BALANCE.hud.height) return;
     if (inReservedZone(p)) return; // face icon / jump button
+    if (inPullZone(p, BALANCE.pull.startRadius)) return; // the player belongs to the pull (R8): a tap then a pull must not jump
     if (pointer.wasTouch && p.x < BASE_WIDTH / 2) return; // left half = stick
     if (isSecondTap(this.lastRelease, p, BALANCE.doubleTap)) {
       this.lastRelease = null; // a third tap starts a new pair

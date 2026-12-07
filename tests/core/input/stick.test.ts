@@ -35,6 +35,6 @@ describe('keysToDir / mergeIntents', () => {
   });
   it('takes the first direction and ORs the buttons', () => {
     const merged = mergeIntents([NO_INTENT, { ...NO_INTENT, move: 3 }, { ...NO_INTENT, move: 5, jumpPressed: true }]);
-    expect(merged).toEqual({ move: 3, jumpPressed: true, specialPressed: false });
+    expect(merged).toEqual({ move: 3, jumpPressed: true, specialPressed: false, slashLevel: 0 });
   });
 });

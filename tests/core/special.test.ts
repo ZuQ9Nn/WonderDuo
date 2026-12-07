@@ -2,18 +2,42 @@ import { describe, expect, it } from 'vitest';
 import { resolveChest } from '../../src/core/chest';
 import { clawOrder, fanAngles, inSector, pickSpecial, rainDelays, ringRadius, tsunamiFrontY } from '../../src/core/special';
 import { freeze, initialTime, stepTime } from '../../src/core/time-scale';
-import { crescentCircles, nextTier, weaponDamage, weaponShots } from '../../src/core/weapon';
+import { crescentCircles, fullStock, maxStock, slashWidth, tickStock, useStock } from '../../src/core/slash';
+import { nextTier, pierces, weaponDamage } from '../../src/core/weapon';
 
 describe('weapon tiers', () => {
-  it('one aimed beam per volley; the crescent replaces every Nth volley (male 5th/3rd/every, female from tier 2)', () => {
-    const run = (c: 'dragon' | 'tiger', t: 1 | 2 | 3) => Array.from({ length: 6 }, (_, v) => weaponShots(c, t, v)).map((s) => (s.length === 1 && (s[0]?.crescent ?? 0) > 0 ? 'C' : '-')).join('');
-    expect(run('dragon', 1)).toBe('----C-');
-    expect(run('dragon', 2)).toBe('--C--C');
-    expect(run('dragon', 3)).toBe('CCCCCC');
-    expect(run('tiger', 1)).toBe('------');
-    expect(run('tiger', 2)).toBe('CCCCCC');
-    expect(weaponShots('dragon', 3)[0]?.crescent).toBe(48);
-    expect([1, 2, 3].map((t) => weaponShots('dragon', t as 1 | 2 | 3)[0]?.pierce)).toEqual([false, false, true]);
+  it('beams and slashes pierce only at tier 3', () => {
+    expect([1, 2, 3].map((t) => pierces(t as 1 | 2 | 3))).toEqual([false, false, true]);
+  });
+  it('damage: 10/12/14, male x1.15, female transformed x1.5', () => {
+    expect([1, 2, 3].map((t) => weaponDamage('tiger', t as 1 | 2 | 3, false))).toEqual([10, 12, 14]);
+    expect(weaponDamage('dragon', 1, false)).toBeCloseTo(11.5);
+    expect(weaponDamage('tiger', 1, true)).toBeCloseTo(15);
+    expect(weaponDamage('dragon', 1, true)).toBeCloseTo(11.5); // the male bonus is speed, not damage
+    expect(nextTier(3)).toBe(3);
+  });
+});
+
+describe('slash stock (docs/tech/R7)', () => {
+  it('starts full, spends one per slash and is empty-safe', () => {
+    const s = fullStock(2);
+    expect(s.stock).toBe(2);
+    const one = useStock(s);
+    expect(one?.stock).toBe(1);
+    expect(useStock({ stock: 0, charge: 0 })).toBeNull();
+  });
+  it('refills one stock per recharge time up to the tier maximum', () => {
+    // dragon tier 1: 3 s per stock, max 1
+    expect(tickStock({ stock: 0, charge: 0 }, 2.9, 'dragon', 1).stock).toBe(0);
+    expect(tickStock({ stock: 0, charge: 2.9 }, 0.2, 'dragon', 1)).toEqual({ stock: 1, charge: 0 });
+    // tiger tier 3: 0.9 s per stock, max 3; one long step fills several but never past the max
+    expect(tickStock({ stock: 0, charge: 0 }, 2, 'tiger', 3).stock).toBe(2);
+    expect(tickStock({ stock: 0, charge: 0 }, 10, 'tiger', 3)).toEqual({ stock: 3, charge: 0 });
+    expect(maxStock(1)).toBe(1);
+  });
+  it('widths: male 16/36/48, female 16/16/36', () => {
+    expect([1, 2, 3].map((t) => slashWidth('dragon', t as 1 | 2 | 3))).toEqual([16, 36, 48]);
+    expect([1, 2, 3].map((t) => slashWidth('tiger', t as 1 | 2 | 3))).toEqual([16, 16, 36]);
   });
   it('crescentCircles forms a symmetric arc of the given width', () => {
     const c = crescentCircles({ x: 0, y: 0 }, { x: 0, y: -1 }, 36);
@@ -22,13 +46,6 @@ describe('weapon tiers', () => {
     expect(Math.max(...xs)).toBeCloseTo(18);
     expect(Math.min(...xs)).toBeCloseTo(-18);
     expect(c[0]?.pos.y).toBeCloseTo(c[c.length - 1]?.pos.y ?? NaN);
-  });
-  it('damage: 10/12/14, male x1.15, female transformed x1.5', () => {
-    expect([1, 2, 3].map((t) => weaponDamage('tiger', t as 1 | 2 | 3, false))).toEqual([10, 12, 14]);
-    expect(weaponDamage('dragon', 1, false)).toBeCloseTo(11.5);
-    expect(weaponDamage('tiger', 1, true)).toBeCloseTo(15);
-    expect(weaponDamage('dragon', 1, true)).toBeCloseTo(11.5); // the male bonus is speed, not damage
-    expect(nextTier(3)).toBe(3);
   });
 });
 

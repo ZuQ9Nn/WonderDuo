@@ -40,7 +40,7 @@ export default [
   { name: 'settle 4', action: 'wait', ms: 400 },
   { name: 'switch sound effects on', action: 'click', ...at(250, 260) },
   { name: 'SFX on is saved', action: 'waitFor', expression: `${saved}.sfx === true`, timeout: 3000 },
-  { name: 'close settings', action: 'click', ...at(180, 448) },
+  { name: 'close settings', action: 'click', ...at(180, 492) },
   { name: 'Title resumed', action: 'waitFor', expression: `!game.scene.isActive('Settings')`, timeout: 3000 },
 
   // --- Fade between scenes, BGM per scene ---

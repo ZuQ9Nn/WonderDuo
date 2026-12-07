@@ -26,10 +26,11 @@ import type { SpawnPoint } from '../game/EnemySystem';
 import { tr } from '../game/i18n';
 import { DragStickSource } from '../game/input/DragStickSource';
 import { DoubleTapSource } from '../game/input/DoubleTapSource';
-import { FlickSource } from '../game/input/FlickSource';
+import { PullSource, type PullAim } from '../game/input/PullSource';
+import { AimView } from '../game/AimView';
 import { KeyboardSource } from '../game/input/KeyboardSource';
 import { RightClickSource } from '../game/input/RightClickSource';
-import { setJumpButtonShown } from '../game/input/zones';
+import { setJumpButtonShown, setPullAnchor } from '../game/input/zones';
 import { PlayerView } from '../game/PlayerView';
 import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
@@ -61,6 +62,10 @@ export class GameScene extends Phaser.Scene {
   private gameTime: TimeState = initialTime(); // game time stops during the transformation scene
   private physicsFrozen = false;
   private pendingSpecial = false;
+  private pendingSlash: PullAim | null = null;
+  private pull!: PullSource;
+  private aimView!: AimView;
+  private slowAim = false; // settings: slow motion while pulling (R8)
   private arenas: { def: ArenaDef; phase: ArenaPhase }[] = [];
   private slowLeft = 0; // spider thread: the player is slowed
   private shopAt: Vec2[] = [];
@@ -89,6 +94,7 @@ export class GameScene extends Phaser.Scene {
     this.gameTime = initialTime();
     this.physicsFrozen = false;
     this.pendingSpecial = false;
+    this.pendingSlash = null;
     this.arenas = [];
     this.slowLeft = 0;
     this.shopAt = [];
@@ -175,8 +181,17 @@ export class GameScene extends Phaser.Scene {
     new RightClickSource(this, () => (this.pendingJump = { fromMouse: false })); // mouse right button: live stick direction
     const control = getSave(this).settings.jumpControl;
     setJumpButtonShown(control === 'button');
-    if (control === 'flick') new FlickSource(this, requestJump);
-    else if (control === 'doubletap') new DoubleTapSource(this, requestJump);
+    // The crescent slash: pull from the player and release (docs/tech/R8-pull-slash.md)
+    this.pull = new PullSource(this, (aim) => (this.pendingSlash = aim));
+    this.aimView = new AimView(this, this.session.character);
+    this.slowAim = getSave(this).settings.slowAim;
+    setPullAnchor(() => {
+      const c = this.playerCentre();
+      const cam = this.cameras.main;
+      return { x: (c.x - cam.scrollX) * WORLD_ZOOM, y: (c.y - cam.scrollY) * WORLD_ZOOM };
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => setPullAnchor(() => null));
+    if (control === 'doubletap') new DoubleTapSource(this, requestJump);
     // 'button': the HUD's JUMP button emits 'jump-requested'; the right mouse button and Space always work
 
     if (import.meta.env.DEV) this.createDebugButton();
@@ -201,6 +216,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     const real = Math.min(delta / 1000, 0.1); // a long frame (tab switch) must not teleport the player
+    if (this.slowAim && this.pull.aim) this.gameTime = slow(this.gameTime, 0.05, BALANCE.pull.slowScale); // renewed each frame while pulling
     const t = stepTime(this.gameTime, real);
     this.gameTime = t.state;
     this.setPhysicsFrozen(t.frozen);
@@ -245,7 +261,11 @@ export class GameScene extends Phaser.Scene {
 
     const specialPressed = intent.specialPressed || this.pendingSpecial;
     this.pendingSpecial = false;
-    this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, camTop: this.camState.y, viewHeight: VIEW_H });
+    const slash = this.pendingSlash ?? (intent.slashLevel > 0 ? { dir: this.facing, level: intent.slashLevel } : null);
+    this.pendingSlash = null;
+    const camLeft = this.cameras.main.scrollX;
+    this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, slash, camTop: this.camState.y, camLeft, viewHeight: VIEW_H, viewWidth: VIEW_W });
+    this.aimView.draw(this.playerCentre(), this.pull.aim, this.director.slash.stock > 0);
 
     this.updateArenas();
     this.updateShop();
@@ -265,6 +285,12 @@ export class GameScene extends Phaser.Scene {
 
     const fall = this.jump.mode === 'fall' ? this.jump.t / BALANCE.jump.fallTime : 0;
     this.player.syncFromBody(this.jump.z, fall, 1 - 0.7 * fall, this.health.invincibleLeft);
+  }
+
+  /** The middle of the player's sprite in world px (the feet are at the bottom). */
+  private playerCentre(): Vec2 {
+    const f = this.player.feet;
+    return { x: f.x, y: f.y - 14 };
   }
 
   private lockedArena(): ArenaDef | null {

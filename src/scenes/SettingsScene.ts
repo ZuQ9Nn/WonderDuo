@@ -9,7 +9,7 @@ import { addModal } from '../ui/modal';
 import { addLabel } from '../ui/text';
 import { SceneKey } from '../types/scene-keys';
 
-const JUMP_LABEL = { doubletap: 'jump_doubletap', flick: 'jump_flick', button: 'jump_option_button' } as const satisfies Record<JumpControl, string>;
+const JUMP_LABEL = { doubletap: 'jump_doubletap', button: 'jump_option_button' } as const satisfies Record<JumpControl, string>;
 
 function nextJumpControl(current: JumpControl): JumpControl {
   return JUMP_CONTROLS[(JUMP_CONTROLS.indexOf(current) + 1) % JUMP_CONTROLS.length] ?? 'doubletap';
@@ -22,12 +22,12 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     setupWorldCamera(this);
-    const panel = addModal(this, 300, 440);
+    const panel = addModal(this, 300, 496);
     const { settings } = getSave(this);
     const onOff = (value: boolean) => tr(this, value ? 'on' : 'off');
 
     panel.add([
-      addLabel(this, 0, -180, tr(this, 'settings'), { size: 'heading' }),
+      addLabel(this, 0, -196, tr(this, 'settings'), { size: 'heading' }),
       addLabel(this, -80, -116, tr(this, 'bgm')),
       addButton(this, 70, -116, onOff(settings.bgm), () => this.applySettings({ bgm: !settings.bgm }), { width: 130 }),
       addLabel(this, -80, -60, tr(this, 'sfx')),
@@ -36,8 +36,10 @@ export class SettingsScene extends Phaser.Scene {
       addButton(this, 70, -4, tr(this, 'lang_name'), () => this.changeLanguage(), { width: 130 }),
       addLabel(this, -80, 52, tr(this, 'jump_control')),
       addButton(this, 70, 52, tr(this, JUMP_LABEL[settings.jumpControl]), () => this.applySettings({ jumpControl: nextJumpControl(settings.jumpControl) }), { width: 130 }),
-      addButton(this, 0, 128, tr(this, 'close'), () => this.close(), { width: 160 }),
-      addLabel(this, 0, 190, tr(this, 'credits_font'), { color: '#888888' }),
+      addLabel(this, -80, 108, tr(this, 'slow_aim')),
+      addButton(this, 70, 108, onOff(settings.slowAim), () => this.applySettings({ slowAim: !settings.slowAim }), { width: 130 }),
+      addButton(this, 0, 172, tr(this, 'close'), () => this.close(), { width: 160 }),
+      addLabel(this, 0, 222, tr(this, 'credits_font'), { color: '#888888' }),
     ]);
   }
 

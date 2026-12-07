@@ -3,7 +3,8 @@ import { newBeam, stepBeam, type BeamState } from '../core/beam';
 import { circlesOverlap, pickTarget } from '../core/combat';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
 import type { CharacterId, Vec2 } from '../core/types';
-import { crescentCircles, weaponShots, type Shot, type WeaponTier } from '../core/weapon';
+import { crescentCircles } from '../core/slash';
+import { pierces, type WeaponTier } from '../core/weapon';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
@@ -24,23 +25,19 @@ type Live = {
 
 const MAX_STEP = 6; // px per collision check
 
-function rotate(v: Vec2, angle: number): Vec2 {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c };
-}
-
-/** Frame of the `crescents` sheet: row 0 = tiger, row 1 = dragon; columns = the three widths in BALANCE.weapon. */
+/** Frame of the `crescents` sheet: row 0 = tiger, row 1 = dragon; columns = widths 16 / 36 / 48 (BALANCE.slash). */
 function crescentFrame(character: CharacterId, width: number): number {
   const col = width >= 48 ? 2 : width >= 30 ? 1 : 0;
   return (character === 'dragon' ? 3 : 0) + col;
 }
 
-/** Automatic beam fire with weak auto-aim, weapon tiers (1 beam / 3 beams / thick piercing) and extra origins (clones). */
+/**
+ * Automatic beam fire with weak auto-aim while an enemy is on screen, plus the swiped crescent slash
+ * (docs/tech/R7-swipe-slash.md). Extra origins (clones) fire on the same tick.
+ */
 export class BeamSystem {
   private readonly pool: Pool<Phaser.GameObjects.Image>;
   private readonly live: Live[] = [];
-  private volleyCount = 0;
   private timer = 0;
   private readonly baseRadius: number;
 
@@ -56,7 +53,8 @@ export class BeamSystem {
 
   /**
    * `origins` = the player's feet plus any clones; every origin fires on the same tick.
-   * `damage` is the per-beam damage already including tier and form bonuses. Returns true when a volley was fired.
+   * `damage` is the per-beam damage already including tier and form bonuses. `armed`: an enemy is on screen;
+   * without one nothing is fired. Returns true when a volley was fired.
    */
   update(
     dt: number,
@@ -65,16 +63,14 @@ export class BeamSystem {
     targets: readonly BeamTarget[],
     tier: WeaponTier,
     damage: number,
+    armed: boolean,
     onHit: BeamHitHandler,
   ): boolean {
     const b = BALANCE.beam;
     this.timer -= dt;
-    const volley = this.timer <= 0;
-    if (volley) {
-      this.timer = Math.max(this.timer + b.interval, 0);
-      for (const origin of origins) for (const shot of weaponShots(this.character, tier, this.volleyCount)) this.fireShot(origin, facing, targets, shot, damage);
-      this.volleyCount++;
-    }
+    const volley = armed && this.timer <= 0;
+    if (volley) for (const origin of origins) this.fireAimed(origin, facing, targets, damage, pierces(tier), 0);
+    this.timer = volley ? Math.max(this.timer + b.interval, 0) : Math.max(this.timer, 0); // the first beam leaves at once when an enemy shows up
 
     // Sub-steps keep a slow frame from letting a fast beam jump over a small enemy (480 px/s = 48 px at 10 fps)
     const steps = Math.max(1, Math.ceil((b.speed * dt) / MAX_STEP));
@@ -91,24 +87,28 @@ export class BeamSystem {
 
   /** A straight, non-aiming beam for a special move (the sword fan). */
   fireSpecial(origin: Vec2, dir: Vec2, damage: number): void {
-    this.spawn(origin, dir, null, damage, 1, false, false);
+    this.spawn(origin, dir, null, damage, false, false);
   }
 
-  private fireShot(origin: Vec2, facing: Vec2, targets: readonly BeamTarget[], shot: Shot, damage: number): void {
+  /** The crescent slash toward `dir` (the swipe), with the same weak aim as the beam. */
+  /** `width` = the tier's crescent width; `scale` = the pull power (x1..x1.5), applied to the art and the hit arc. */
+  fireSlash(origins: readonly Vec2[], dir: Vec2, targets: readonly BeamTarget[], damage: number, pierce: boolean, width: number, scale: number): void {
+    for (const origin of origins) this.fireAimed(origin, dir, targets, damage, pierce, width, scale);
+  }
+
+  private fireAimed(origin: Vec2, dir: Vec2, targets: readonly BeamTarget[], damage: number, pierce: boolean, crescent: number, scale = 1): void {
     const b = BALANCE.beam;
-    const dir = rotate(facing, shot.angle);
-    const targetId = shot.aim ? pickTarget(origin, dir, targets, b.range, b.aimHalfAngle) : null;
-    this.spawn(origin, dir, targetId, damage, shot.widthScale, shot.pierce, true, shot.crescent);
+    this.spawn(origin, dir, pickTarget(origin, dir, targets, b.range, b.aimHalfAngle), damage, pierce, true, crescent, scale);
   }
 
-  private spawn(origin: Vec2, dir: Vec2, targetId: number | null, damage: number, widthScale: number, pierce: boolean, fromWeapon: boolean, crescent = 0): void {
+  private spawn(origin: Vec2, dir: Vec2, targetId: number | null, damage: number, pierce: boolean, fromWeapon: boolean, crescent = 0, scale = 1): void {
     const view = this.pool.acquire();
     if (!view) return;
     const state = newBeam(origin, dir, targetId);
-    if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(1);
-    else view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(widthScale, 1);
+    if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(scale);
+    else view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(1);
     this.place(view, state);
-    this.live.push({ state, view, damage, radius: this.baseRadius * widthScale, pierce, fromWeapon, crescent, hitIds: new Set() });
+    this.live.push({ state, view, damage, radius: this.baseRadius, pierce, fromWeapon, crescent: crescent * scale, hitIds: new Set() });
   }
 
   /** Moves one beam; returns true when it is finished (hit, wall or out of range). */

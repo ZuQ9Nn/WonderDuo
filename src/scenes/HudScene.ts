@@ -23,6 +23,7 @@ export class HudScene extends Phaser.Scene {
   private gaugeBar!: Phaser.GameObjects.Graphics;
   private crystalImages: Phaser.GameObjects.Image[] = [];
   private formBar!: Phaser.GameObjects.Graphics;
+  private slashPips!: Phaser.GameObjects.Graphics;
   private faceGlow!: Phaser.GameObjects.Arc;
   private glowTween: Phaser.Tweens.Tween | null = null;
   jumpButton?: Phaser.GameObjects.Arc; // only in 'button' jump mode
@@ -65,6 +66,8 @@ export class HudScene extends Phaser.Scene {
 
     this.createFaceIcon(); // before the gauges: drawing the gauge toggles the icon's glow
     this.createGauges();
+    this.slashPips = this.add.graphics();
+    this.drawSlashPips(1, 1); // every run starts at tier 1 with a full stock
 
     this.stickBase = this.add.circle(0, 0, BALANCE.stick.maxTilt, 0xffffff, 0.12).setStrokeStyle(2, 0xffffff, 0.35).setVisible(false);
     this.stickKnob = this.add.circle(0, 0, 14, 0xffffff, 0.4).setVisible(false);
@@ -104,8 +107,10 @@ export class HudScene extends Phaser.Scene {
     const offCrystals = this.bus.on('crystals-changed', ({ count }) => this.drawCrystals(count));
     const offForm = this.bus.on('transform-changed', ({ left }) => this.drawFormBar(left));
     const offCoins = this.bus.on('coins-changed', ({ total }) => this.setCoins(total));
+    const offSlash = this.bus.on('slash-stock-changed', ({ stock, max }) => this.drawSlashPips(stock, max));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offCoins();
+      offSlash();
       offDamaged();
       this.pulse?.stop();
       blink.stop();
@@ -194,6 +199,17 @@ export class HudScene extends Phaser.Scene {
   private drawCrystals(count: number): void {
     while (this.crystalImages.length < 3) this.crystalImages.push(this.add.image(122 + this.crystalImages.length * 14, 28, 'hud_crystals', 1));
     this.crystalImages.forEach((img, i) => img.setFrame(i < count ? 0 : 1));
+  }
+
+  /** Slash stock (docs/tech/R7): a column of dots left of the face icon, filled = ready. */
+  private drawSlashPips(stock: number, max: number): void {
+    const g = this.slashPips.clear();
+    const color = this.character === 'dragon' ? 0x4fd8ff : 0xfff1a8;
+    for (let i = 0; i < max; i++) {
+      const y = FACE_ICON.y + 20 - i * 14;
+      g.fillStyle(i < stock ? color : 0x3a2a3a, i < stock ? 1 : 0.7).fillCircle(FACE_ICON.x - 46, y, 5);
+      g.lineStyle(1, 0x1a1428).strokeCircle(FACE_ICON.x - 46, y, 5);
+    }
   }
 
   /** Time left in the transformed form (20 s = full bar). */

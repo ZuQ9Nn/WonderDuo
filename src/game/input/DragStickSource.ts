@@ -5,7 +5,7 @@ import { clampTilt, stickDirection } from '../../core/input/stick';
 import type { Vec2 } from '../../core/types';
 import { BALANCE } from '../../data/balance';
 import { BASE_WIDTH, RENDER_SCALE } from '../render-scale';
-import { inReservedZone, isPrimary } from './zones';
+import { inPullZone, inReservedZone, isPrimary } from './zones';
 
 /**
  * Virtual stick: touch on the left half, or the mouse anywhere. The press position is the stick center.
@@ -49,6 +49,7 @@ export class DragStickSource {
     if (at.y < BALANCE.hud.height) return; // HUD band
     if (pointer.wasTouch && at.x >= BASE_WIDTH / 2) return; // right half is for jumping
     if (inReservedZone(at)) return; // face icon / jump button
+    if (inPullZone(at, BALANCE.pull.startRadius)) return; // the player: a pull, not the stick (R8)
     this.onPress(); // lets the jump logic remember the movement direction from before this press
     this.pointerId = pointer.id;
     this.center = at;
