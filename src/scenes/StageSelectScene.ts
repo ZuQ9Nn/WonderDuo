@@ -28,7 +28,7 @@ export class StageSelectScene extends Phaser.Scene {
 
   create(): void {
     setupWorldCamera(this, true);
-    getAudio(this).playBgm('select');
+    getAudio(this).playBgm('stageSelect');
     addLabel(this, BASE_WIDTH / 2, 48, tr(this, 'stage_select'), { size: 'heading' });
 
     const save = getSave(this);

@@ -47,7 +47,7 @@ export default [
   { name: 'tap title: it fades out first', action: 'click', ...at(180, 300) },
   { name: 'fading', action: 'expect', expect: { expression: `game.scene.getScene('Title').cameras.main.fadeEffect.isRunning`, equals: true } },
   { name: 'stage select', action: 'waitFor', expression: `game.scene.isActive('StageSelect')`, timeout: 3000 },
-  { name: 'select BGM', action: 'expect', expect: { expression: `${A}.wantedBgm`, equals: 'select' } },
+  { name: 'select BGM', action: 'expect', expect: { expression: `${A}.wantedBgm`, equals: 'stageSelect' } },
 
   // --- In the game ---
   { name: 'start Game (tiger)', action: 'eval', code: `

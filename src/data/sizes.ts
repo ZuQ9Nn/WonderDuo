@@ -1,0 +1,21 @@
+import type { CharacterId } from '../core/types';
+import type { BossId } from './bosses';
+import type { EnemyId } from './enemies';
+
+// Size of every character, 1 = the size of the art. How to change: docs/SIZE_GUIDE.md.
+// Enemies and bosses: the picture AND the hit circle grow. Heroes: the picture only.
+export const SIZE: Record<CharacterId | EnemyId | BossId, number> = {
+  // heroes
+  tiger: 1,
+  dragon: 1,
+  // enemies
+  slime: 1.5,
+  goblin: 1.5,
+  kobold: 1.5,
+  bee: 1.5,
+  spiderling: 1.5,
+  wolf: 1,
+  // bosses
+  spider: 1,
+  witch: 1,
+};

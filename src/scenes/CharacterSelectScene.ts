@@ -29,7 +29,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
   create(): void {
     setupWorldCamera(this, true);
-    getAudio(this).playBgm('select');
+    getAudio(this).playBgm('characterSelect');
     addLabel(this, BASE_WIDTH / 2, 48, tr(this, 'character_select'), { size: 'heading' });
     addLabel(this, BASE_WIDTH / 2, 96, `${tr(this, 'stage_label', { n: this.stage })} ${tr(this, `stage_name_${this.stage}`)}`, {
       color: UI.goldText,

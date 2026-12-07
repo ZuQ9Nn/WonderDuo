@@ -1,3 +1,5 @@
+import { SIZE } from './sizes';
+
 // Stage 1 mid-boss and boss (GDD 7.2-7.4, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
 export type BossId = 'spider' | 'witch';
 export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call';
@@ -27,7 +29,7 @@ export const BOSSES: Record<BossId, BossDef> = {
   spider: {
     id: 'spider',
     hp: 450,
-    radius: 18,
+    radius: 18 * SIZE.spider,
     speed: 35,
     idle: 1.0,
     color: 0x5a2a6a,
@@ -43,7 +45,7 @@ export const BOSSES: Record<BossId, BossDef> = {
   witch: {
     id: 'witch',
     hp: 750,
-    radius: 12,
+    radius: 12 * SIZE.witch,
     speed: 0,
     idle: 0.9,
     color: 0x7a3aa8,

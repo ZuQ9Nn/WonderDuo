@@ -7,6 +7,7 @@ import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { BOSS_COUNTS, BOSSES, type BossAttackId, type BossDef } from '../data/bosses';
 import type { EnemyId } from '../data/enemies';
+import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
 
@@ -87,7 +88,7 @@ export class BossSystem {
     this.dying = false;
     this.hidden = false;
     const d = def.radius * 2;
-    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, def.id === 'spider' ? 'boss_spider' : 'boss_witch', 0).setDepth(3).play(`${def.id}-idle`);
+    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, def.id === 'spider' ? 'boss_spider' : 'boss_witch', 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-idle`);
     this.shadow = this.scene.add.ellipse(this.pos.x, this.pos.y, d + 6, 8, 0x000000, 0.3).setDepth(1);
     this.bus.emit('boss-intro', { id: def.id });
     this.bus.emit('boss-hp-changed', { hp: def.hp, max: def.hp });

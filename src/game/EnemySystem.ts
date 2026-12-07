@@ -5,6 +5,7 @@ import { shouldDespawn, shouldSpawn } from '../core/spawn';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { ENEMIES, type EnemyDef, type EnemyId } from '../data/enemies';
+import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
 
@@ -85,7 +86,7 @@ export class EnemySystem {
       else if (blinkRed) e.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
       else e.visual.clearTint();
       if (Math.abs(out.velocity.x) > 4) e.facingLeft = out.velocity.x < 0; // the art looks right
-      e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(1 + out.squish * 0.3, 1 - out.squish);
+      e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
     }
   }
@@ -126,7 +127,7 @@ export class EnemySystem {
     (def.flying ? this.air : this.ground).add(host);
     const body = host.body as Phaser.Physics.Arcade.Body;
     body.setSize(d, d);
-    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, def.id, 0).setDepth(3).play(`${def.id}-move`);
+    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, def.id, 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-move`);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
     this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, shadow });
   }
@@ -140,6 +141,6 @@ export class EnemySystem {
       return;
     }
     // Death: swell and fade (GAME_FEEL 4.1; debris comes in stage 7)
-    this.scene.tweens.add({ targets: e.visual, scale: 1.6, alpha: 0, duration: DEATH_TIME, onComplete: () => e.visual.destroy() });
+    this.scene.tweens.add({ targets: e.visual, scale: SIZE[e.def.id] * 1.6, alpha: 0, duration: DEATH_TIME, onComplete: () => e.visual.destroy() });
   }
 }

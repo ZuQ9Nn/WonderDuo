@@ -22,7 +22,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     setupWorldCamera(this, !this.openSettingsOnStart); // a paused scene would freeze half-way through the fade-in
-    getAudio(this).playBgm('title');
+    if (!this.openSettingsOnStart) getAudio(this).playBgm('title'); // reopening Settings keeps its own music
 
     addLabel(this, BASE_WIDTH / 2, 220, 'WonderDuo', { size: 'heading' });
     const tap = addLabel(this, BASE_WIDTH / 2, 400, tr(this, 'title_tap'), { color: UI.goldText });

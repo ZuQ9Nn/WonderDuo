@@ -22,6 +22,7 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     setupWorldCamera(this);
+    getAudio(this).playBgm('settings');
     const panel = addModal(this, 300, 496);
     const { settings } = getSave(this);
     const onOff = (value: boolean) => tr(this, value ? 'on' : 'off');
@@ -59,6 +60,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private close(): void {
+    getAudio(this).playBgm('title');
     this.scene.resume(SceneKey.Title);
     this.scene.stop();
   }

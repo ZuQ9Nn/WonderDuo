@@ -1,0 +1,37 @@
+{
+  "bgm": {
+    "title": "",
+    "stageSelect": "",
+    "characterSelect": "",
+    "settings": "",
+    "stage1": "",
+    "boss": "",
+    "result": ""
+  },
+  "sfx": {
+    "click": "",
+    "buy": "",
+    "beamDragon": "",
+    "beamTiger": "",
+    "hit": "",
+    "kill": "",
+    "hurt": "",
+    "jump": "",
+    "land": "",
+    "fall": "",
+    "coin": "",
+    "crystal": "",
+    "heart": "",
+    "chest": "",
+    "gaugeFull": "",
+    "special": "",
+    "superSpecial": "",
+    "transform": "",
+    "bossIntro": "",
+    "bossEnrage": "",
+    "explosion": "",
+    "heartbeat": "",
+    "clear": "",
+    "gameOver": ""
+  }
+}

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { parseAudioMap, MUSIC_SLOTS, type AudioMap, type MusicSlot } from '../core/audio/audio-map';
 import { renderBgmSteps, type BgmId, type Stereo } from '../core/audio/bgm';
 import { SFX_IDS, renderSfx, type SfxId } from '../core/audio/sfx';
 import { SAMPLE_RATE } from '../core/audio/synth';
@@ -14,29 +15,65 @@ const DEFAULT_GAP = 0.02;
 
 const sfxKey = (id: SfxId) => `sfx:${id}`;
 const bgmKey = (id: BgmId) => `bgm:${id}`;
+const fileKey = (file: string) => `file:${file}`; // by file name: slots sharing a file keep playing across screens
+
+/** Generated track used while a slot has no file. null: the screen has no music of its own. */
+const GENERATED: Record<MusicSlot, BgmId | null> = {
+  title: 'title', stageSelect: 'select', characterSelect: 'select', settings: null, stage1: 'stage1', boss: 'boss', result: 'result',
+};
+
+type Track = { key: string; volume: number; generated: BgmId | null };
+
+/** Queues the files named in public/audio/audio.json. A missing or broken file keeps the generated sound. */
+export function preloadAudioFiles(scene: Phaser.Scene, done: (map: AudioMap) => void): void {
+  scene.load.once('filecomplete-text-audio-map', (_key: string, _type: string, text: string) => {
+    const { map, errors } = parseAudioMap(text); // loaded as text: a typo in the JSON must not stop the boot
+    for (const error of errors) console.warn(`audio.json: ${error}`);
+    for (const { file } of [...Object.values(map.bgm), ...Object.values(map.sfx)]) {
+      scene.load.audio(fileKey(file), `audio/${file.split('/').map(encodeURIComponent).join('/')}`);
+    }
+    done(map);
+  });
+  scene.load.text('audio-map', 'audio/audio.json');
+}
 
 /**
- * Plays the generated sounds (docs/tech/R3-audio.md). Buffers go into Phaser's audio cache, so the normal sound manager
+ * Plays the generated sounds (docs/tech/R3-audio.md) or the files that replace them (docs/AUDIO.md). Both live in Phaser's
+ * audio cache, so the normal sound manager
  * does the playing and the autoplay unlock. Without Web Audio everything is a quiet no-op.
  */
 export class AudioPlayer {
   private readonly context: BaseAudioContext | null;
   private settings: Pick<Settings, 'bgm' | 'sfx'> = { bgm: true, sfx: true };
-  private wanted: BgmId | null = null;
-  private current: { id: BgmId; sound: Phaser.Sound.BaseSound } | null = null;
+  private wanted: MusicSlot | null = null;
+  private current: { slot: MusicSlot; key: string; sound: Phaser.Sound.BaseSound } | null = null;
   private readonly lastPlayed = new Map<SfxId, number>();
-  private readonly builtBgm = new Set<BgmId>();
   private queue: BgmId[] = [];
   private job: { id: BgmId; it: Generator<void, Stereo, void> } | null = null;
 
-  constructor(private readonly game: Phaser.Game) {
+  constructor(
+    private readonly game: Phaser.Game,
+    private readonly map: AudioMap = { bgm: {}, sfx: {} },
+  ) {
     const manager = game.sound;
     this.context = manager instanceof Phaser.Sound.WebAudioSoundManager ? manager.context : null;
     if (!this.context) return;
-    for (const id of SFX_IDS) this.addBuffer(sfxKey(id), renderSfx(id)); // small: all at boot
+    for (const id of SFX_IDS) if (!this.sfxFile(id)) this.addBuffer(sfxKey(id), renderSfx(id)); // small: all at boot
     // Music is rendered in the background, a slice per timer tick, so frames keep flowing on phones
-    this.queue = ['title', 'select', 'stage1', 'boss', 'result'];
+    this.queue = [...new Set(MUSIC_SLOTS.flatMap((slot) => this.track(slot)?.generated ?? []))];
     this.pump();
+  }
+
+  private sfxFile(id: SfxId): { key: string; volume: number | undefined } | null {
+    const entry = this.map.sfx[id];
+    return entry && this.game.cache.audio.exists(fileKey(entry.file)) ? { key: fileKey(entry.file), volume: entry.volume } : null;
+  }
+
+  private track(slot: MusicSlot): Track | null {
+    const entry = this.map.bgm[slot];
+    if (entry && this.game.cache.audio.exists(fileKey(entry.file))) return { key: fileKey(entry.file), volume: entry.volume ?? BGM_VOLUME, generated: null };
+    const generated = GENERATED[slot];
+    return generated ? { key: bgmKey(generated), volume: BGM_VOLUME, generated } : null;
   }
 
   private addBuffer(key: string, data: Float32Array | Stereo): void {
@@ -57,7 +94,7 @@ export class AudioPlayer {
   private pump(): void {
     if (this.job || this.queue.length === 0) return;
     const id = this.queue.shift() as BgmId;
-    if (this.builtBgm.has(id)) return this.pump();
+    if (this.game.cache.audio.exists(bgmKey(id))) return this.pump();
     this.job = { id, it: renderBgmSteps(id) };
     this.step();
   }
@@ -70,9 +107,8 @@ export class AudioPlayer {
       const r = job.it.next();
       if (r.done) {
         this.addBuffer(bgmKey(job.id), r.value);
-        this.builtBgm.add(job.id);
         this.job = null;
-        if (this.wanted === job.id) this.playBgm(job.id); // it was waiting for this
+        if (this.wanted && this.track(this.wanted)?.generated === job.id) this.playBgm(this.wanted); // it was waiting for this
         this.pump();
         return;
       }
@@ -92,19 +128,29 @@ export class AudioPlayer {
     if (now - (this.lastPlayed.get(id) ?? -1) < (MIN_GAP[id] ?? DEFAULT_GAP)) return;
     this.lastPlayed.set(id, now);
     const spread = DETUNE[id] ?? 0;
-    this.game.sound.play(sfxKey(id), { volume: VOLUME[id] ?? 0.6, detune: spread ? (Math.random() * 2 - 1) * spread : 0 });
+    const file = this.sfxFile(id);
+    this.game.sound.play(file?.key ?? sfxKey(id), { volume: file?.volume ?? VOLUME[id] ?? 0.6, detune: spread ? (Math.random() * 2 - 1) * spread : 0 });
   }
 
   /** Starts a looping track (no restart when it is already playing). Remembered while BGM is off. */
-  playBgm(id: BgmId): void {
-    this.wanted = id;
+  playBgm(slot: MusicSlot): void {
+    const track = this.track(slot);
+    if (!track) return; // a screen without its own music: the current one goes on
+    this.wanted = slot;
     if (!this.context || !this.settings.bgm) return;
-    if (this.current?.id === id) return;
+    if (this.current?.key === track.key) {
+      this.current.slot = slot;
+      (this.current.sound as Phaser.Sound.WebAudioSound).setVolume(track.volume); // context exists: Web Audio
+      return;
+    }
     this.stopCurrent();
-    if (!this.builtBgm.has(id)) return this.prioritize(id); // starts by itself when rendered
-    const sound = this.game.sound.add(bgmKey(id), { loop: true, volume: BGM_VOLUME });
+    if (!this.game.cache.audio.exists(track.key)) {
+      if (track.generated) this.prioritize(track.generated); // starts by itself when rendered
+      return;
+    }
+    const sound = this.game.sound.add(track.key, { loop: true, volume: track.volume });
     sound.play();
-    this.current = { id, sound };
+    this.current = { slot, key: track.key, sound };
   }
 
   stopBgm(): void {
@@ -113,12 +159,12 @@ export class AudioPlayer {
   }
 
   /** The track that should be playing (even while BGM is switched off). Used by tests. */
-  get wantedBgm(): BgmId | null {
+  get wantedBgm(): MusicSlot | null {
     return this.wanted;
   }
 
-  get startedBgm(): BgmId | null {
-    return this.current?.id ?? null; // started (the browser may still hold it until the first tap)
+  get startedBgm(): MusicSlot | null {
+    return this.current?.slot ?? null; // started (the browser may still hold it until the first tap)
   }
 
   private stopCurrent(): void {
