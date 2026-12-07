@@ -14,6 +14,7 @@ export type AiOutput = {
   guard: Vec2 | null; // the orc's shield: unit direction it covers, null = lowered / no shield
   warn: Area | null; // ground that is about to be struck
   slam: Area | null; // struck this frame
+  intangible: boolean; // cannot be hit and does not hurt (a faded ghost, a zombie still lying)
 };
 export type Area = { at: Vec2; radius: number };
 
@@ -25,9 +26,11 @@ export function initialAi(kind: EnemyId, seed: number): AiState {
   const offset = (seed * 0.37) % 1;
   const base: AiState = { phase: 'move', t: 0, dir: ZERO, clock: offset * 6, seed };
   if (kind === 'slime' || kind === 'redSlime' || kind === 'miniSlime') return { ...base, phase: 'wait', t: offset * A.slime.wait };
-  if (kind === 'kobold' || kind === 'archer') return { ...base, t: offset * A[kind].moveTime };
+  if (kind === 'kobold' || kind === 'archer' || kind === 'pumpkin') return { ...base, t: offset * A[kind].moveTime };
   if (kind === 'wolf' || kind === 'blackWolf') return { ...base, phase: 'stalk' };
-  if (kind === 'orc') return { ...base, phase: 'guard', t: offset };
+  if (kind === 'orc' || kind === 'armor') return { ...base, phase: 'guard', t: offset };
+  if (kind === 'risen') return { ...base, phase: 'down' };
+  if (kind === 'ghost') return { ...base, phase: 'shown', t: offset };
   return base;
 }
 
@@ -40,7 +43,7 @@ function scale(v: Vec2, k: number): Vec2 {
 }
 
 function out(partial: Partial<AiOutput>): AiOutput {
-  return { velocity: ZERO, telegraph: false, squish: 0, fire: null, guard: null, warn: null, slam: null, ...partial };
+  return { velocity: ZERO, telegraph: false, squish: 0, fire: null, guard: null, warn: null, slam: null, intangible: false, ...partial };
 }
 
 /** Turns the unit vector `from` toward `to` by at most `max` radians. */
@@ -82,10 +85,29 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
 
     case 'goblin':
     case 'skeleton':
+    case 'zombie':
     case 'spiderling': // small and quick: plain chase
       return { state: s, out: out({ velocity: scale(toward(self, target), speed) }) };
 
+    case 'risen':
+      if (s.phase === 'down') {
+        if (s.t < A.risen.down) return { state: s, out: out({ intangible: true, squish: 0.6 }) };
+        s.phase = 'move';
+      }
+      return { state: s, out: out({ velocity: scale(toward(self, target), speed) }) };
+
+    case 'ghost': {
+      const p = A.ghost;
+      if (s.t >= (s.phase === 'shown' ? p.shown : p.hidden)) {
+        s.phase = s.phase === 'shown' ? 'hidden' : 'shown';
+        s.t = 0;
+      }
+      const hidden = s.phase === 'hidden';
+      return { state: s, out: out({ velocity: scale(toward(self, target), speed * (hidden ? p.hiddenSpeedFactor : 1)), intangible: hidden }) };
+    }
+
     case 'kobold':
+    case 'pumpkin':
     case 'archer': {
       const p = A[kind];
       if (s.phase === 'move' && s.t >= p.moveTime) {
@@ -105,14 +127,16 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
       return { state: s, out: out({}) };
     }
 
-    case 'bee': {
-      const p = A.bee;
+    case 'bee':
+    case 'bat': {
+      const p = A[kind];
       const dir = toward(self, target);
       const sway = Math.sin(s.clock * p.swayHz + s.seed) * p.swaySpeed;
       return { state: s, out: out({ velocity: { x: dir.x * speed - dir.y * sway, y: dir.y * speed + dir.x * sway } }) };
     }
 
-    case 'orc': {
+    case 'orc':
+    case 'armor': {
       const p = A.orc;
       const want = toward(self, target);
       if (s.phase === 'open') {

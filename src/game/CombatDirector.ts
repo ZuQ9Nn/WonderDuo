@@ -289,6 +289,7 @@ export class CombatDirector {
     this.bus.emit('enemy-killed', { pos: dead.pos });
     const split = dead.def.split; // the red slime breaks into two small ones (not counted, no drops)
     if (split) for (const side of [-8, 8]) this.enemies.summon(split, { x: dead.pos.x + side, y: dead.pos.y });
+    if (dead.def.revive) this.enemies.summon(dead.def.revive, dead.pos); // the zombie gets up again
     if (dead.summoned) return; // a boss's minions do not count and drop nothing
     this.run.kills++;
     if (byBeam) this.addGauge(BALANCE.gauge.perKill);

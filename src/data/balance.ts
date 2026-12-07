@@ -32,6 +32,7 @@ export const BALANCE = {
     assistMax: 1.3, // a jump stretches up to this factor to clear a pit
   },
   crumble: { delay: 0.6, gone: 3 }, // s: stepped on -> falls away -> comes back (stage 2)
+  spikes: { down: 1.6, warn: 0.6, up: 0.8, damage: 1 }, // s of each phase (stage 3)
   // Depth under the ledges (docs/tech/R9-parallax.md): how fast each layer follows the camera (1 = with the ground)
   parallax: {
     far: 0.35, // the land far below
@@ -87,6 +88,11 @@ export const BALANCE = {
     flank: 70, // px to the side of the player the black wolf runs for
     orc: { guardTime: 2.2, openTime: 1.2, turnRate: (90 * Math.PI) / 180, blockCos: 0.5 }, // blocks beams within +-60 degrees
     ogre: { range: 40, windup: 1, recover: 1.2, reach: 24, radius: 28 },
+    risen: { down: 1.5 }, // s a zombie lies before it gets up
+    bat: { swayHz: 7, swaySpeed: 70 },
+    ghost: { shown: 2.4, hidden: 1.4, hiddenSpeedFactor: 1.4 },
+    pumpkin: { moveTime: 2.8, windup: 0.6, keepMin: 90, keepMax: 140 },
+    spreadStep: 0.35, // rad between the shots of a spread
   },
   pickup: {
     coinLife: 8, // s
@@ -157,6 +163,10 @@ export const BALANCE = {
     thread: { speed: 140, range: 140, radius: 5, slowTime: 2, webLife: 5, webRadius: 10 },
     leap: { landRadius: 18, flightFraction: 0.35 },
     thorn: { radius: 12, activeTime: 0.3 },
+    head: { time: 0.9, range: 150, radius: 7 }, // the knight's head: s each way, px
+    fanStep: 0.24, // rad between the bullets of a fan
+    scatter: { bats: 8, spread: 70, spin: 3.5, batRadius: 6, reformGlow: 0.9 }, // the count as bats
+    dive: { aim: 0.65, dash: 0.45, radius: 20, damage: 3 }, // the giant bat's slam: s, px, half hearts
   },
   fx: {
     hurt: { hitStop: 0.05, shakePx: 3, shakeTime: 0.25, edgeFlash: 0.2 }, // GAME_FEEL 2.6

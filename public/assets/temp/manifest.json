@@ -39,6 +39,22 @@
     "rows": 1,
     "count": 1
   },
+  "tiles_town": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 6,
+    "rows": 3,
+    "count": 16
+  },
+  "far_town": {
+    "category": "backgrounds",
+    "frameW": 128,
+    "frameH": 128,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
   "hero_tiger": {
     "category": "characters",
     "frameW": 24,
@@ -178,6 +194,78 @@
   "boss_king": {
     "category": "characters",
     "frameW": 40,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_countBat": {
+    "category": "characters",
+    "frameW": 64,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "zombie": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "bat": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "ghost": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "armor": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "pumpkin": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_knight": {
+    "category": "characters",
+    "frameW": 48,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "knight_head": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "boss_count": {
+    "category": "characters",
+    "frameW": 32,
     "frameH": 48,
     "cols": 2,
     "rows": 1,
@@ -328,6 +416,14 @@
     "count": 1
   },
   "thumb_ruins": {
+    "category": "ui",
+    "frameW": 72,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "thumb_town": {
     "category": "ui",
     "frameW": 72,
     "frameH": 56,

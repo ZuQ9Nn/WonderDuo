@@ -35,7 +35,7 @@ describe.each(Object.entries(STAGES))('stage %s layout', (_id, def) => {
         if (!solid(at(c + dc * n, r + dr * n))) queue.push([c + dc * n, r + dr * n]);
       }
     }
-    const unreached = map.flatMap((row, r) => [...row].flatMap((ch, c) => ('#.T~=X'.includes(ch) || seen.has(`${c},${r}`) ? [] : [`${ch}@${c},${r}`])));
+    const unreached = map.flatMap((row, r) => [...row].flatMap((ch, c) => ('#.T~=^X'.includes(ch) || seen.has(`${c},${r}`) ? [] : [`${ch}@${c},${r}`])));
     expect(unreached).toEqual([]);
   });
 });

@@ -3,9 +3,10 @@ import type { ArenaKind } from '../../core/arena';
 import type { ChestContent } from '../../core/chest';
 import type { StageId } from '../../core/types';
 import type { BossId } from '../bosses';
-import { STAGE1_LEGEND, STAGE2_LEGEND, type EnemyId } from '../enemies';
+import { STAGE1_LEGEND, STAGE2_LEGEND, STAGE3_LEGEND, type EnemyId } from '../enemies';
 import { STAGE1_ARENAS, STAGE1_CHESTS, STAGE1_GATE, stage1Map } from './stage1';
 import { stage2Map } from './stage2';
+import { stage3Map } from './stage3';
 
 /** Everything that differs between stages (docs/tech/R10-stage2.md). A stage without an entry cannot be played yet. */
 export type StageDef = {
@@ -16,6 +17,7 @@ export type StageDef = {
   chests: Record<string, readonly ChestContent[]>;
   tiles: string; // texture: same tile order for every stage (src/game/art.ts TILE)
   far: string; // texture of the land far below
+  thumb: string; // stage select picture
   rim: readonly [lit: string, body: string, edge: string]; // the rocky side of a ledge
   music: MusicSlot;
 };
@@ -23,12 +25,18 @@ export type StageDef = {
 export const STAGES: Partial<Record<StageId, StageDef>> = {
   1: {
     map: stage1Map, legend: STAGE1_LEGEND, arenas: STAGE1_ARENAS, gate: STAGE1_GATE, chests: STAGE1_CHESTS,
-    tiles: 'tiles_forest', far: 'far_forest', rim: ['#6b4a2e', '#4d351f', '#2a1c10'], music: 'stage1',
+    tiles: 'tiles_forest', far: 'far_forest', thumb: 'thumb_forest', rim: ['#6b4a2e', '#4d351f', '#2a1c10'], music: 'stage1',
   },
   2: {
     map: stage2Map, legend: STAGE2_LEGEND,
     arenas: [{ marker: 'M', kind: 'mid', boss: 'golem' }, { marker: 'B', kind: 'boss', boss: 'king' }],
     gate: STAGE1_GATE, chests: STAGE1_CHESTS, // same chest letters and contents
-    tiles: 'tiles_ruins', far: 'far_ruins', rim: ['#8a8070', '#625a4e', '#332e28'], music: 'stage2',
+    tiles: 'tiles_ruins', far: 'far_ruins', thumb: 'thumb_ruins', rim: ['#8a8070', '#625a4e', '#332e28'], music: 'stage2',
+  },
+  3: {
+    map: stage3Map, legend: STAGE3_LEGEND,
+    arenas: [{ marker: 'M', kind: 'mid', boss: 'knight' }, { marker: 'B', kind: 'boss', boss: 'count' }],
+    gate: STAGE1_GATE, chests: STAGE1_CHESTS,
+    tiles: 'tiles_town', far: 'far_town', thumb: 'thumb_town', rim: ['#7a7488', '#524e64', '#26222f'], music: 'stage3',
   },
 };

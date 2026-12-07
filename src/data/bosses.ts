@@ -1,15 +1,17 @@
 import type { EnemyId } from './enemies';
 import { SIZE } from './sizes';
 
-// Mid-bosses and bosses of stages 1 and 2 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
-export type BossId = 'spider' | 'witch' | 'golem' | 'king';
-export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call' | 'charge';
+// Mid-bosses and bosses of stages 1 to 3 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
+export type BossId = 'spider' | 'witch' | 'golem' | 'king' | 'knight' | 'count';
+export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call' | 'charge' | 'throw' | 'fan' | 'scatter' | 'dive';
 
 export type AttackDef = {
   windup: number; // telegraph (GAME_FEEL: boss >= 0.6 s, except where GDD gives a longer or shorter one)
   recover: number; // stiffness after the attack: the chance to hit back
   repeats: number; // how many times the effect fires (ring waves, aimed shots)
   gap: number; // s between repeats
+  hold?: number; // s the attack itself lasts (the count flying as bats)
+  next?: BossAttackId; // follows right after the recover, without going back to idle
 };
 
 export type BossDef = {
@@ -28,6 +30,7 @@ export type BossDef = {
   ringBullets?: readonly [number, number]; // [normal, enraged]
   zones?: readonly [number, number]; // floor marks of 'thorns' [normal, enraged]
   zoneColor?: number; // what comes out of the marks
+  fanBullets?: readonly [number, number];
 };
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -104,6 +107,43 @@ export const BOSSES: Record<BossId, BossDef> = {
     ringBullets: [14, 18],
     zones: [5, 7],
     zoneColor: 0xfff1a8,
+  },
+  // Stage 3 mid-boss: charges like the golem, and throws its head (it flies out and comes back)
+  knight: {
+    id: 'knight',
+    hp: 700,
+    radius: 15 * SIZE.knight,
+    speed: 35,
+    idle: 0.9,
+    color: 0x5a6a8a,
+    sequence: ['charge', 'throw', 'throw', 'charge'],
+    enragedSequence: ['charge', 'throw', 'charge', 'throw'],
+    attacks: {
+      charge: { windup: 1.1, recover: 1.6, repeats: 1, gap: 0 },
+      throw: { windup: 0.8, recover: 1.8, repeats: 1, gap: 0 }, // open while the head is away
+    },
+    enragedAttacks: { charge: { windup: 0.9 }, throw: { repeats: 2, gap: 0.5 } },
+  },
+  // Stage 3 boss: blinks, calls bats, fires fans, and now and then scatters into bats (nothing can hurt it then)
+  count: {
+    id: 'count',
+    hp: 1200,
+    radius: 12 * SIZE.count,
+    speed: 0,
+    idle: 0.9,
+    color: 0x8a1f3a,
+    sequence: ['blink', 'fan', 'brood', 'blink', 'fan', 'scatter'],
+    enragedSequence: ['blink', 'fan', 'scatter', 'brood', 'blink', 'fan', 'scatter'],
+    attacks: {
+      blink: { windup: 0.9, recover: 0.8, repeats: 1, gap: 0 },
+      fan: { windup: 0.7, recover: 1.0, repeats: 2, gap: 0.5 },
+      brood: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
+      scatter: { windup: 1.2, recover: 0, repeats: 1, gap: 0, hold: 3.2, next: 'dive' },
+      dive: { windup: 0.8, recover: 1.2, repeats: 3, gap: 1.35, hold: 4.05 }, // the giant bat: three body slams, then the count again
+    },
+    enragedAttacks: { blink: { windup: 0.6 }, fan: { repeats: 3 } },
+    minion: { kind: 'bat', count: 3 },
+    fanBullets: [5, 7],
   },
 };
 

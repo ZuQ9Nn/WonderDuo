@@ -190,5 +190,74 @@ function farRuins() {
   return p;
 }
 defineSheet('far_ruins', 'backgrounds', [farRuins()]);
+
+// --- Stage 3 tiles (ruined medieval town at night): same order as tiles_forest, plus 13-15 = floor spears ---
+function cobble(variant) {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#3c3a4c');
+  seed = 3100 + variant * 31;
+  for (let y = 0; y < 16; y += 4) for (let x = ((y / 4) % 2) * -2; x < 16; x += 5) { const c = rnd() < 0.5 ? '#5a566a' : '#524e62'; p.rect(Math.max(0, x), y, 4, 3, c); p.rect(Math.max(0, x), y, 3, 1, light(c, 0.1)); }
+  if (variant === 2) for (const [x, y] of [[3, 12], [4, 13], [11, 3], [12, 3]]) p.px(x, y, '#4f6a47');
+  if (variant === 3) { p.rect(9, 9, 4, 3, '#7a6a58'); p.rect(9, 12, 4, 1, '#26222f'); }
+  return p;
+}
+function townWall(variant) {
+  const p = cobble(0);
+  if (variant === 0) { // a house front: timber frame, a lit window
+    p.rect(0, 1, 16, 14, '#8a7a68'); p.rect(0, 1, 16, 2, '#3a2418'); p.rect(0, 13, 16, 2, '#3a2418'); p.rect(0, 1, 2, 14, '#3a2418'); p.rect(14, 1, 2, 14, '#3a2418'); p.line(2, 3, 13, 12, '#3a2418');
+    p.rect(8, 4, 5, 5, '#1a1428'); p.rect(9, 5, 3, 3, '#ffb24a');
+  } else { // a torch on a post
+    p.rect(7, 5, 2, 10, '#26222f'); p.rect(5, 14, 6, 2, '#26222f'); p.rect(5, 5, 6, 2, '#524e64');
+    p.ellipse(8, 3, 3, 3, '#ff8a2a'); p.ellipse(8, 3.5, 1.6, 2, '#ffe14d'); p.px(8, 0, '#ff8a2a');
+  }
+  return p;
+}
+function townLedge() { const p = cobble(1); p.rect(0, 13, 16, 3, '#7a7488'); p.rect(0, 15, 16, 1, '#26222f'); for (const x of [3, 8, 13]) p.rect(x, 13, 1, 3, '#3c3a4c'); return p; }
+function townCliff(n, cracked = false) {
+  const p = new Pix(16, 16); const base = n === 1 ? '#524e64' : '#3a374a';
+  p.rect(0, 0, 16, 16, base);
+  for (let y = 0; y < 16; y += 4) { p.rect(0, y, 16, 1, dark(base, 0.35)); for (let x = ((y / 4) % 2 ? 2 : 6); x < 16; x += 8) p.rect(x, y, 1, 4, dark(base, 0.3)); }
+  if (cracked) { p.line(4, 0, 7, 7, dark(base, 0.5)); p.line(7, 7, 6, 12, dark(base, 0.5)); }
+  if (n === 1) p.rect(0, 0, 16, 2, '#7a7488');
+  return p;
+}
+function townBottom() {
+  const p = townCliff(2), img = p.data(), d = img.data;
+  seed = 5555; let edge = 11;
+  for (let x = 0; x < 16; x++) { edge = Math.max(9, Math.min(13, edge + (rnd() < 0.5 ? -1 : 1))); for (let y = edge; y < 16; y++) d[(y * 16 + x) * 4 + 3] = 0; }
+  p.ctx.putImageData(img, 0, 0);
+  return p;
+}
+function townBridge() { const p = bridge(); p.rect(0, 0, 16, 16, 'rgba(30,20,60,0.35)'); return p; }
+// Floor spears: 0 = holes only, 1 = tips showing (warning, tinted red), 2 = up
+function spears(stage) {
+  const p = cobble(0);
+  p.rect(1, 1, 14, 14, '#2c2a38'); p.rect(1, 1, 14, 1, '#7a7488');
+  if (stage === 1) p.rect(1, 1, 14, 14, 'rgba(255,42,42,0.35)');
+  for (const [x, y] of [[4, 5], [11, 5], [4, 12], [11, 12]]) {
+    p.rect(x - 1, y - 1, 3, 2, '#12101c');
+    if (stage === 1) { p.px(x, y - 2, '#e8ecf4'); p.px(x, y - 1, '#9aa4b8'); }
+    if (stage === 2) { p.rect(x - 1, y - 2, 3, 2, '#5a6478'); p.rect(x, y - 4, 1, 4, '#c8d0e0'); p.px(x, y - 5, '#ffffff'); }
+  }
+  return p;
+}
+defineSheet('tiles_town', 'backgrounds', [cobble(0), cobble(1), cobble(2), cobble(3), townWall(0), townWall(1), townLedge(), townCliff(1), townCliff(2), pitFar(), townCliff(1, true), townBridge(), townBottom(), spears(0), spears(1), spears(2)], { cols: 6 });
+
+// The town far below at night: roofs with lit windows, dark streets, a canal.
+function farTown() {
+  const W = 128, H = 128, p = wrapPix(W, H);
+  const haze = (c) => mix(c, '#2a1c48', 0.45);
+  p.rect(0, 0, W, H, haze('#26222f'));
+  seed = 6161;
+  for (let x = 0; x < W; x++) { const y = 66 + Math.sin((x / W) * Math.PI * 4) * 4; for (let k = 0; k < 7; k++) p.wpx(x, y + k, haze(k === 0 || k === 6 ? '#524e64' : '#1c3a60')); } // canal
+  const box = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p.wpx(x + i, y + j, c); };
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H), w = 9 + Math.floor(rnd() * 7), h = 8 + Math.floor(rnd() * 6), roof = rnd() < 0.5 ? '#6a3a48' : '#3a4668';
+    box(x + 2, y + 2, w, h, haze('#12101c')); box(x, y, w, h, haze(roof)); box(x, y + Math.floor(h / 2), w, 1, haze(light(roof, 0.25))); box(x, y, w, 1, haze(light(roof, 0.12)));
+    if (rnd() < 0.55) box(x + 2 + Math.floor(rnd() * (w - 4)), y + h - 3, 2, 2, '#e8a040'); // a lit window stays bright
+  }
+  for (let i = 0; i < 10; i++) p.wpx(rnd() * W, rnd() * H, '#ff8a2a'); // street torches
+  return p;
+}
+defineSheet('far_town', 'backgrounds', [farTown()]);
 showPreview(4);
 </script>

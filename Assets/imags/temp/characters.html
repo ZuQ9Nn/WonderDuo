@@ -239,5 +239,84 @@ for (const [name, fn] of Object.entries({ redSlime, archer, blackWolf, orc, ogre
 defineSheet('boss_golem', 'characters', [golem(0), golem(1)]);
 defineSheet('boss_king', 'characters', [king(0), king(1)]);
 
+// ---------- stage 3 ----------
+function zombie(f) {
+  const p = new Pix(16, 16); const sk = '#7aa07a', cl = '#4a4a6a';
+  p.rect(5, 9, 6, 5, cl); p.rect(5, 13, 2, 2 - (f ? 1 : 0), cl); p.rect(9, 13, 2, 2 - (f ? 0 : 1), cl);
+  p.rect(10, 9 + f, 5, 2, sk); p.rect(10, 11 - f, 4, 2, sk); // arms stretched forward
+  p.ellipse(8, 5.5, 4, 4, sk); p.rect(5, 2, 4, 2, '#3a3a2a'); p.px(10, 5, '#ffe14d'); p.rect(7, 5, 2, 2, OUTLINE); p.rect(8, 8, 3, 1, '#3a1a2a'); p.px(6, 11, '#8a2a2a');
+  return p.shade().outline();
+}
+function bat(f) {
+  const p = new Pix(16, 16); const b = '#6a3a8a', w = '#4a2a68';
+  if (f === 0) { p.tri(6, 8, 0, 3, 2, 10, w); p.tri(10, 8, 16, 3, 14, 10, w); } else { p.tri(6, 8, 0, 13, 3, 6, w); p.tri(10, 8, 16, 13, 13, 6, w); }
+  p.ellipse(8, 9, 3, 3.5, b); p.tri(5, 3, 7, 7, 4, 7, b); p.tri(11, 3, 9, 7, 12, 7, b);
+  p.px(7, 8, '#ff3a3a'); p.px(9, 8, '#ff3a3a'); p.px(7, 11, '#ffffff'); p.px(9, 11, '#ffffff');
+  return p.shade().outline();
+}
+function ghost(f) {
+  const p = new Pix(16, 16); const g = '#d8f0ff';
+  p.ellipse(8, 6, 5.5, 5, g); p.rect(3, 6, 11, 6, g);
+  for (let i = 0; i < 4; i++) p.tri(3 + i * 3, 12, 6 + i * 3, 12, 4 + i * 3 + (f ? 1 : 0), 15, g);
+  p.rect(5, 5, 2, 3, '#2a2a55'); p.rect(10, 5, 2, 3, '#2a2a55'); p.ellipse(8, 10, 2, 1.5, '#2a2a55');
+  return p.shade().outline();
+}
+function armor(f) {
+  const p = new Pix(16, 16); const m = '#9aa4b8', d = '#5a6478';
+  p.rect(4, 8, 8, 6, m); p.rect(4, 11, 8, 1, d); p.rect(4, 13, 3, 3 - (f ? 1 : 0), d); p.rect(9, 13, 3, 3 - (f ? 0 : 1), d);
+  p.rect(1, 8, 3, 5, m); p.rect(12, 8, 3, 5, m);
+  p.rect(5, 2, 6, 6, m); p.rect(5, 2, 6, 1, '#c8d0e0'); p.rect(6, 5, 4, 1, OUTLINE); p.px(7, 5, '#6ff0ff'); p.px(9, 5, '#6ff0ff'); p.rect(7, 0, 2, 2, '#8a2a3a'); // empty visor + plume
+  return p.shade().outline();
+}
+function pumpkin(f) {
+  const p = new Pix(16, 16); const o = '#ff8a2a';
+  p.tri(8, 8, 3, 15, 13, 15, '#2d1a45'); p.rect(4, 14, 9, 2, '#4a2a6a');
+  p.ellipse(8, 6, 5, 4.5, o); p.rect(7, 0, 2, 2, '#4f7a47'); p.rect(8, 2, 1, 8, '#d8681a');
+  p.tri(5, 4, 7, 6, 4, 6, '#fff1a8'); p.tri(11, 4, 9, 6, 12, 6, '#fff1a8'); p.rect(5, 8, 6, 1, '#fff1a8'); p.px(6, 9, '#fff1a8'); p.px(9, 9, '#fff1a8');
+  p.ellipse(13, f ? 10 : 11, 2, 2, '#ffd23a'); p.px(13, f ? 8 : 9, '#ff6a2a'); // fire in its hand
+  return p.shade().outline();
+}
+function knight(f) {
+  const p = new Pix(48, 48); const m = '#5a6a8a', d = '#3a4660', o = f ? 1 : 0;
+  p.rect(14, 36, 8, 10, d); p.rect(26, 36, 8, 10, d);
+  p.tri(24, 16, 6 - o, 44, 42 + o, 44, '#6a1f2a'); // cloak
+  p.rect(13, 17, 22, 20, m); p.rect(13, 27, 22, 2, d); p.rect(22, 17, 4, 20, '#8a9ab8');
+  p.rect(6, 17, 8, 8, '#8a9ab8'); p.rect(34, 17, 8, 8, '#8a9ab8'); p.rect(7, 25, 6, 10, m); p.rect(35, 25, 6, 10, m);
+  p.rect(18, 12, 12, 5, d); p.ellipse(24, 12, 5, 2.5, '#6ff0ff'); p.ellipse(24, 8 - o, 3, 3.5, '#38c8e8'); // ghost fire where the head was
+  p.rect(41, 6, 3, 30, '#c8d0e0'); p.rect(38, 34, 9, 2, '#e8b93c'); p.rect(41, 36, 3, 5, '#7a5232'); // sword
+  return p.shade().outline();
+}
+function knightHead(f) {
+  const p = new Pix(16, 16); const m = '#8a9ab8';
+  p.ellipse(8, 8, 6.5, 6.5, m); p.rect(3, 8, 11, 2, OUTLINE); p.px(6, 8, '#6ff0ff'); p.px(10, 8, '#6ff0ff'); p.rect(7, 1, 2, 5, '#8a2a3a'); p.rect(4, 12, 9, 1, '#5a6a8a');
+  return p.shade().outline();
+}
+function count(f) {
+  const p = new Pix(32, 48); const cape = '#2a1224', lining = '#8a1f3a', skin = '#e8e0ea', s = f ? 1 : 0;
+  p.tri(16, 14, 2 - s, 46, 30 + s, 46, cape); p.tri(16, 20, 8, 45, 24, 45, lining); p.tri(4, 12, 10, 24, 12, 16, cape); p.tri(28, 12, 22, 24, 20, 16, cape); // high collar
+  p.rect(13, 24, 6, 14, '#1a1428'); p.rect(15, 25, 2, 6, '#ffffff'); p.px(16, 26, '#ff3a3a');
+  p.ellipse(16, 15, 6, 6.5, skin); p.ellipse(16, 10, 6, 3, '#1a1428'); p.tri(16, 14, 13, 9, 19, 9, '#1a1428'); // widow's peak
+  p.rect(13, 14, 2, 2, '#ff3a3a'); p.rect(18, 14, 2, 2, '#ff3a3a'); p.rect(14, 18, 5, 1, '#5a1a2a'); p.px(14, 19, '#ffffff'); p.px(18, 19, '#ffffff'); // fangs
+  p.rect(5 - s, 30, 4, 3, skin); p.rect(23 + s, 30, 4, 3, skin);
+  return p.shade().outline();
+}
+function countBat(f) { // the count as one giant bat: wings up / down
+  const p = new Pix(64, 48); const body = '#2a1224', wing = '#8a1f3a', bone = '#4a1830';
+  const tip = f ? 38 : 4, mid = f ? 40 : 14;
+  for (const [s, x] of [[-1, 24], [1, 40]]) {
+    p.tri(x, 20, x + s * 23, tip, x + s * 14, mid + 12, wing); p.tri(x, 20, x + s * 14, mid + 12, x, 34, wing);
+    p.line(x, 20, x + s * 23, tip, bone); p.line(x, 22, x + s * 14, mid + 12, bone);
+  }
+  p.ellipse(32, 27, 9, 11, body); p.ellipse(32, 17, 8, 7, body); p.tri(24, 4, 30, 14, 23, 16, body); p.tri(40, 4, 34, 14, 41, 16, body);
+  p.rect(27, 15, 3, 3, '#ff3a3a'); p.rect(35, 15, 3, 3, '#ff3a3a'); p.rect(28, 21, 9, 3, '#5a1a2a'); p.rect(29, 21, 1, 3, '#ffffff'); p.rect(35, 21, 1, 3, '#ffffff');
+  p.rect(28, 37, 2, 4, bone); p.rect(34, 37, 2, 4, bone);
+  return p.shade().outline();
+}
+defineSheet('boss_countBat', 'characters', [countBat(0), countBat(1)]);
+for (const [name, fn] of Object.entries({ zombie, bat, ghost, armor, pumpkin })) defineSheet(name, 'characters', [fn(0), fn(1)]);
+defineSheet('boss_knight', 'characters', [knight(0), knight(1)]);
+defineSheet('knight_head', 'characters', [knightHead(0)]);
+defineSheet('boss_count', 'characters', [count(0), count(1)]);
+
 showPreview(4);
 </script>

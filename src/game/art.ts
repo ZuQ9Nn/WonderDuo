@@ -24,6 +24,18 @@ export const SHEET_SIZES = {
   tiles_ruins: { w: 16, h: 16 },
   far_ruins: { w: 128, h: 128 },
   thumb_ruins: { w: 72, h: 56 },
+  zombie: { w: 16, h: 16 },
+  bat: { w: 16, h: 16 },
+  ghost: { w: 16, h: 16 },
+  armor: { w: 16, h: 16 },
+  pumpkin: { w: 16, h: 16 },
+  boss_knight: { w: 48, h: 48 },
+  knight_head: { w: 16, h: 16 },
+  boss_count: { w: 32, h: 48 },
+  boss_countBat: { w: 64, h: 48 },
+  tiles_town: { w: 16, h: 16 },
+  far_town: { w: 128, h: 128 },
+  thumb_town: { w: 72, h: 56 },
   tiles_forest: { w: 16, h: 16 },
   far_forest: { w: 128, h: 128 }, // parallax: the land far below (R9)
   clouds: { w: 128, h: 192 }, // parallax: clouds between the ledges and the land
@@ -49,7 +61,7 @@ export const SHEET_SIZES = {
 export type SheetKey = keyof typeof SHEET_SIZES;
 
 /** Tile indices in tiles_forest (same order as Assets/imags/temp/backgrounds.html). */
-export const TILE = { grass: [0, 1, 2, 3], tree: [4, 5], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11, cliffBottom: 12, crumble: 13 } as const; // crumble: only in stages that use '='
+export const TILE = { grass: [0, 1, 2, 3], tree: [4, 5], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11, cliffBottom: 12, crumble: 13, spikes: [13, 14, 15] } as const; // 13+: the stage's own gimmick ('=' crumbling floor, '^' spears)
 /** Chest frames: closed, open, gold closed, gold open. */
 export const CHEST = { closed: 0, open: 1, goldClosed: 2, goldOpen: 3 } as const;
 export const HERO_DIR_FRAME = { down: 0, up: 4, side: 8 } as const; // first of the 4 walk frames of each direction
@@ -69,11 +81,14 @@ export function createArtAnims(scene: Phaser.Scene): void {
     const tex = c === 'tiger' ? 'hero_tiger' : 'hero_dragon';
     for (const [dir, first] of Object.entries(HERO_DIR_FRAME)) make(`${c}-${dir}`, tex, first, first + 3, 8.3); // 0.12 s per frame
   }
-  for (const id of ['slime', 'goblin', 'kobold', 'bee', 'wolf', 'spiderling', 'redSlime', 'archer', 'blackWolf', 'orc', 'ogre', 'skeleton'] as const) make(`${id}-move`, id, 0, 1, 6.7); // 0.15 s
+  for (const id of ['slime', 'goblin', 'kobold', 'bee', 'wolf', 'spiderling', 'redSlime', 'archer', 'blackWolf', 'orc', 'ogre', 'skeleton', 'zombie', 'bat', 'ghost', 'armor', 'pumpkin'] as const) make(`${id}-move`, id, 0, 1, 6.7); // 0.15 s
   make('spider-idle', 'boss_spider', 0, 1, 4);
   make('witch-idle', 'boss_witch', 0, 1, 4);
   make('golem-idle', 'boss_golem', 0, 1, 3);
   make('king-idle', 'boss_king', 0, 1, 4);
+  make('knight-idle', 'boss_knight', 0, 1, 3);
+  make('count-idle', 'boss_count', 0, 1, 4);
+  make('countBat-idle', 'boss_countBat', 0, 1, 8);
   make('coin-spin', 'coin', 0, 3, 10);
   make('crystal-glint', 'crystal', 0, 1, 3);
 }

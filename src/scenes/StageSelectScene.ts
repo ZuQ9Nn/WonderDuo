@@ -44,7 +44,7 @@ export class StageSelectScene extends Phaser.Scene {
   private addRow(stage: StageId, y: number, unlocked: boolean, best: string | undefined): void {
     const x = BASE_WIDTH / 2;
     const bg = this.add.rectangle(x, y, ROW.width, ROW.height, UI.button).setStrokeStyle(2, UI.gold);
-    const thumb = stage === 1 ? 'thumb_forest' : stage === 2 ? 'thumb_ruins' : null;
+    const thumb = STAGES[stage]?.thumb;
     if (thumb) this.add.image(x - 112, y, thumb);
     else this.add.rectangle(x - 112, y, 72, 56, THUMB_COLOR[stage]).setStrokeStyle(1, UI.outline);
     addLabel(this, x + 36, y - 20, tr(this, 'stage_label', { n: stage }), { color: UI.goldText });

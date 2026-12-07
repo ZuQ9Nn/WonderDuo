@@ -1,9 +1,10 @@
 import { SIZE } from './sizes';
 
-// Grunts of stages 1 and 2 (GAME_FEEL 4.2). HP is in damage points: female tier-1 beam = 10 per hit.
+// Grunts of stages 1 to 3 (GAME_FEEL 4.2). HP is in damage points: female tier-1 beam = 10 per hit.
 export type EnemyId =
   | 'slime' | 'goblin' | 'kobold' | 'bee' | 'wolf' | 'spiderling' // stage 1
-  | 'redSlime' | 'miniSlime' | 'archer' | 'blackWolf' | 'orc' | 'ogre' | 'skeleton'; // stage 2 (docs/tech/R10-stage2.md)
+  | 'redSlime' | 'miniSlime' | 'archer' | 'blackWolf' | 'orc' | 'ogre' | 'skeleton' // stage 2 (docs/tech/R10-stage2.md)
+  | 'zombie' | 'risen' | 'bat' | 'ghost' | 'armor' | 'pumpkin'; // stage 3 (R11-stage3.md)
 
 export type EnemyDef = {
   id: EnemyId;
@@ -15,8 +16,9 @@ export type EnemyDef = {
   radius: number; // hit circle, px (grows with SIZE)
   color: number;
   sheet?: string; // art, when it is not the id
-  shot?: { speed: number; radius: number }; // bullets other than the kobold's stone
+  shot?: { speed: number; radius: number; spread?: number }; // bullets other than the kobold's stone
   split?: EnemyId; // dies into two of these
+  revive?: EnemyId; // gets up again as this, once
 };
 
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
@@ -34,8 +36,16 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   orc: { id: 'orc', hp: 52, speed: 40, contactDamage: 1, coin: 18, flying: false, radius: 8 * SIZE.orc, color: 0x5a8a5a },
   ogre: { id: 'ogre', hp: 80, speed: 35, contactDamage: 1, coin: 30, flying: false, radius: 10 * SIZE.ogre, color: 0xb0503a },
   skeleton: { id: 'skeleton', hp: 14, speed: 60, contactDamage: 1, coin: 0, flying: false, radius: 7 * SIZE.skeleton, color: 0xe8e2d4 },
+  // Stage 3: a little above stage 2
+  zombie: { id: 'zombie', hp: 36, speed: 38, contactDamage: 1, coin: 12, flying: false, radius: 8 * SIZE.zombie, color: 0x7aa07a, revive: 'risen' },
+  risen: { id: 'risen', hp: 18, speed: 55, contactDamage: 1, coin: 0, flying: false, radius: 8 * SIZE.risen, color: 0x7aa07a, sheet: 'zombie' },
+  bat: { id: 'bat', hp: 14, speed: 100, contactDamage: 1, coin: 8, flying: true, radius: 6 * SIZE.bat, color: 0x6a3a8a },
+  ghost: { id: 'ghost', hp: 32, speed: 50, contactDamage: 1, coin: 14, flying: true, radius: 7 * SIZE.ghost, color: 0xd8f0ff },
+  armor: { id: 'armor', hp: 60, speed: 42, contactDamage: 1, coin: 18, flying: false, radius: 8 * SIZE.armor, color: 0x9aa4b8 },
+  pumpkin: { id: 'pumpkin', hp: 32, speed: 50, contactDamage: 1, coin: 16, flying: false, radius: 8 * SIZE.pumpkin, color: 0xff8a2a, shot: { speed: 95, radius: 3.5, spread: 3 } },
 };
 
 // Marker letters used in stage maps (DETAILED_DESIGN 7.1)
 export const STAGE1_LEGEND: Record<string, EnemyId> = { s: 'slime', g: 'goblin', k: 'kobold', b: 'bee', w: 'wolf' };
 export const STAGE2_LEGEND: Record<string, EnemyId> = { r: 'redSlime', a: 'archer', v: 'blackWolf', o: 'orc', G: 'ogre' };
+export const STAGE3_LEGEND: Record<string, EnemyId> = { z: 'zombie', t: 'bat', h: 'ghost', m: 'armor', p: 'pumpkin' };

@@ -22,6 +22,7 @@ export type Enemy = {
   visual: Phaser.GameObjects.Sprite;
   facingLeft: boolean;
   guard: Vec2 | null; // the orc's shield direction while it is up
+  intangible: boolean; // faded ghost / zombie still lying
   shadow: Phaser.GameObjects.Ellipse;
 };
 export type EnemyGroups = { walls: Phaser.Physics.Arcade.StaticGroup; pits: Phaser.Physics.Arcade.StaticGroup };
@@ -53,7 +54,7 @@ export class EnemySystem {
   }
 
   get targets(): BeamTarget[] {
-    return this.list.map((e) => ({ id: e.id, pos: e.pos, radius: e.def.radius }));
+    return this.list.filter((e) => !e.intangible).map((e) => ({ id: e.id, pos: e.pos, radius: e.def.radius }));
   }
 
   /** `onContact(def)` fires every frame an enemy overlaps the player; the scene decides about invincibility. */
@@ -76,13 +77,15 @@ export class EnemySystem {
         this.remove(e, i);
         continue;
       }
-      const contact = circlesOverlap(e.pos, e.def.radius, player, BALANCE.enemy.playerRadius);
+      const contact = !e.intangible && circlesOverlap(e.pos, e.def.radius, player, BALANCE.enemy.playerRadius);
       if (contact) onContact(e.def, e.pos);
 
       const { state, out } = stepAi(e.def.id, e.ai, { self: e.pos, target: player, dt, contact });
       e.ai = state;
       body.setVelocity(out.velocity.x, out.velocity.y);
-      if (out.fire) this.bullets.fire(e.pos, out.fire, e.def.shot);
+      e.intangible = out.intangible;
+      e.visual.setAlpha(out.intangible ? 0.35 : 1);
+      if (out.fire) this.fire(e, out.fire);
       e.guard = out.guard;
       if (out.guard) {
         const a = Math.atan2(out.guard.y, out.guard.x);
@@ -106,6 +109,15 @@ export class EnemySystem {
       if (Math.abs(out.velocity.x) > 4) e.facingLeft = out.velocity.x < 0; // the art looks right
       e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
+    }
+  }
+
+  /** One shot, or a fan of `spread` shots around the aim. */
+  private fire(e: Enemy, aim: Vec2): void {
+    const n = e.def.shot?.spread ?? 1;
+    for (let k = 0; k < n; k++) {
+      const a = Math.atan2(aim.y, aim.x) + (k - (n - 1) / 2) * BALANCE.enemyAi.spreadStep;
+      this.bullets.fire(e.pos, { x: Math.cos(a), y: Math.sin(a) }, e.def.shot);
     }
   }
 
@@ -154,7 +166,7 @@ export class EnemySystem {
     const sheet = def.sheet ?? def.id;
     const visual = this.scene.add.sprite(sp.at.x, sp.at.y, sheet, 0).setDepth(3).setScale(SIZE[def.id]).play(`${sheet}-move`);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
-    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, guard: null, shadow });
+    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, guard: null, intangible: def.id === 'risen', shadow });
   }
 
   private remove(e: Enemy, index: number, killed = false): void {

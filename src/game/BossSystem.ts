@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { circlesOverlap, normalize } from '../core/combat';
-import { initialBoss, hitBoss, stepBoss, type BossAction, type BossState } from '../core/boss';
+import { attackDef, initialBoss, hitBoss, stepBoss, type BossAction, type BossState } from '../core/boss';
 import type { ArenaDef } from '../core/arena';
 import type { GameEvents, TypedEmitter } from '../core/events';
 import type { Vec2 } from '../core/types';
@@ -29,6 +29,7 @@ export type BossHooks = {
 
 type Thread = { pos: Vec2; vel: Vec2; travelled: number; view: Phaser.GameObjects.Arc };
 type Web = { pos: Vec2; life: number; view: Phaser.GameObjects.Arc };
+type Head = { from: Vec2; to: Vec2; pos: Vec2; t: number; view: Phaser.GameObjects.Image };
 
 const BLINK_HZ = 8;
 const VANISH_TIME = 0.4; // GDD 7.4: the witch fades for 0.4 s, the arrival spot glows for 0.5 s
@@ -58,6 +59,9 @@ export class BossSystem {
   private readonly markViews: Phaser.GameObjects.Arc[] = [];
   private readonly threads: Thread[] = [];
   private readonly webs: Web[] = [];
+  private readonly heads: Head[] = []; // the knight's thrown head
+  private readonly bats: Phaser.GameObjects.Sprite[] = []; // the count, scattered
+  private slam: { from: Vec2; to: Vec2; t: number } | null = null; // the giant bat's body slam
   private dying = false;
 
   constructor(
@@ -103,7 +107,7 @@ export class BossSystem {
     const def = this.def;
     const { state, out } = stepBoss(this.state, def.id, dt);
     this.state = state;
-    this.stunned = state.phase === 'recover' && state.attack === 'charge';
+    this.stunned = state.phase === 'recover' && (state.attack === 'charge' || state.attack === 'dive');
     this.flash = Math.max(0, this.flash - dt);
     this.enrageFlash = Math.max(0, this.enrageFlash - dt);
 
@@ -115,13 +119,17 @@ export class BossSystem {
     if (out.telegraph) this.telegraph(out.telegraph.attack, out.telegraph.progress, state.enraged);
     else this.endTelegraph();
     for (const a of out.actions) this.act(a, player);
+    this.updateScatter(player);
+    const dashing = this.updateSlam(dt);
+    this.updateHeads(dt, player);
 
     this.updateThorns(dt, player);
     this.updateThreads(dt, player);
     this.updateWebs(dt, player);
 
-    const touching = state.phase !== 'intro' && !this.hidden && circlesOverlap(this.pos, def.radius, player, BALANCE.enemy.playerRadius);
-    if (touching) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', this.pos);
+    const radius = state.attack === 'dive' ? BALANCE.boss.dive.radius : def.radius;
+    const touching = state.phase !== 'intro' && !this.hidden && circlesOverlap(this.pos, radius, player, BALANCE.enemy.playerRadius);
+    if (touching) this.hooks.hurt(dashing ? BALANCE.boss.dive.damage : BALANCE.boss.contactDamage, 'contact', this.pos);
 
     this.draw(out.telegraph !== null);
   }
@@ -173,7 +181,7 @@ export class BossSystem {
     } else if (attack === 'charge') {
       this.leapFrom = { ...this.pos };
       this.leapTo = this.wallToward(player);
-    } else if (attack === 'blink') {
+    } else if (attack === 'blink' || attack === 'scatter') {
       this.blinkTo = this.pickBlinkSpot(player);
     } else if (attack === 'thorns') {
       this.marks = [{ ...player }];
@@ -225,8 +233,11 @@ export class BossSystem {
       const dash = (progress - (1 - f)) / f;
       this.lane.setVisible(dash <= 0).setTo(this.leapFrom.x, this.leapFrom.y, this.leapTo.x, this.leapTo.y).setLineWidth(this.def ? this.def.radius : 12);
       if (dash > 0) this.pos = { x: this.leapFrom.x + (this.leapTo.x - this.leapFrom.x) * dash, y: this.leapFrom.y + (this.leapTo.y - this.leapFrom.y) * dash };
+    } else if (attack === 'scatter') {
+      // The warning before it bursts into bats: a purple ring closes in on the body
+      this.mark.setVisible(true).setPosition(this.pos.x, this.pos.y - def.radius).setRadius(64 - 36 * progress).setFillStyle(0xb04aff, 0.35 + 0.35 * progress);
     } else if (attack === 'blink') {
-      const windup = enraged ? 0.6 : 0.9;
+      const windup = attackDef(def, 'blink', enraged).windup;
       const vanish = VANISH_TIME / windup;
       this.hidden = progress >= vanish;
       this.lift = 0;
@@ -267,6 +278,28 @@ export class BossSystem {
         }
         break;
       }
+      case 'throw': {
+        const d = normalize({ x: player.x - this.pos.x, y: player.y - this.pos.y });
+        const r = BALANCE.boss.head.range;
+        const from = { ...this.pos };
+        this.heads.push({ from, to: { x: from.x + d.x * r, y: from.y + d.y * r }, pos: from, t: 0, view: this.scene.add.image(from.x, from.y, 'knight_head').setDepth(5) });
+        break;
+      }
+      case 'fan': {
+        const n = this.def?.fanBullets?.[i] ?? 5;
+        const base = Math.atan2(player.y - this.pos.y, player.x - this.pos.x);
+        for (let k = 0; k < n; k++) {
+          const ang = base + (k - (n - 1) / 2) * BALANCE.boss.fanStep;
+          this.fireBullet({ x: Math.cos(ang), y: Math.sin(ang) }, BALANCE.boss.bullet.ringSpeed, 0xff4a6a);
+        }
+        break;
+      }
+      case 'scatter': // the body vanishes; updateScatter draws the bats while the attack holds
+        while (this.bats.length < BALANCE.boss.scatter.bats) this.bats.push(this.scene.add.sprite(this.pos.x, this.pos.y, 'bat').setDepth(5).play('bat-move'));
+        break;
+      case 'dive': // the target is fixed now, so the lane can be read before the dash
+        this.slam = { from: { ...this.pos }, to: this.wallToward(player), t: 0 };
+        break;
       case 'charge': // the wall: a crash, then the long recover
         this.pos = { ...this.leapTo };
         this.hooks.shake(BALANCE.boss.charge.shake.px, BALANCE.boss.charge.shake.time);
@@ -341,6 +374,79 @@ export class BossSystem {
     }
   }
 
+  /** The knight's head flies out along a line and comes back to wherever the body is now. */
+  private updateHeads(dt: number, player: Vec2): void {
+    const h = BALANCE.boss.head;
+    for (let i = this.heads.length - 1; i >= 0; i--) {
+      const s = this.heads[i];
+      if (!s) continue;
+      s.t += dt;
+      const out = Math.min(1, s.t / h.time);
+      const back = Math.max(0, s.t / h.time - 1);
+      const a = back > 0 ? s.to : s.from;
+      const b = back > 0 ? this.pos : s.to;
+      const k = back > 0 ? Math.min(1, back) : Math.sin((out * Math.PI) / 2); // slows at the far end
+      s.pos = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+      s.view.setPosition(s.pos.x, s.pos.y - 8).setRotation(s.t * 12);
+      if (circlesOverlap(s.pos, h.radius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', s.pos);
+      if (back >= 1) {
+        s.view.destroy();
+        this.heads.splice(i, 1);
+      }
+    }
+  }
+
+  /** While 'scatter' holds, the count is a swirl of bats that drifts to the spot where it will re-form. */
+  private updateScatter(player: Vec2): void {
+    const def = this.def;
+    const state = this.state;
+    const flying = !!def && !!state && state.phase === 'act' && state.attack === 'scatter';
+    if (!flying) {
+      if (this.bats.length > 0 && state?.attack === 'scatter') this.pos = { ...this.blinkTo }; // re-formed
+      for (const b of this.bats) b.destroy();
+      this.bats.length = 0;
+      return;
+    }
+    const s = BALANCE.boss.scatter;
+    const hold = attackDef(def, 'scatter', state.enraged).hold ?? 0;
+    const p = Math.min(1, state.t / hold);
+    const centre = { x: this.pos.x + (this.blinkTo.x - this.pos.x) * p, y: this.pos.y + (this.blinkTo.y - this.pos.y) * p };
+    this.hidden = true;
+    this.bats.forEach((bat, k) => {
+      const a = (k / this.bats.length) * Math.PI * 2 + state.t * s.spin * (k % 2 ? 1 : -1);
+      const r = 8 + s.spread * Math.sin(Math.PI * p) * (k % 2 ? 1 : 0.6);
+      const at = { x: centre.x + Math.cos(a) * r, y: centre.y + Math.sin(a) * r };
+      bat.setPosition(at.x, at.y - 8);
+      if (circlesOverlap(at, s.batRadius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', at);
+    });
+    if (hold - state.t <= s.reformGlow) this.mark.setVisible(true).setPosition(this.blinkTo.x, this.blinkTo.y).setRadius(14).setFillStyle(0xfff1a8, 0.5);
+  }
+
+  /** Shows the lane, then flies down it. Returns true while the dash is on. */
+  private updateSlam(dt: number): boolean {
+    const m = this.slam;
+    if (!m) return false;
+    const d = BALANCE.boss.dive;
+    m.t += dt;
+    const p = Math.min(1, (m.t - d.aim) / d.dash);
+    this.lane.setVisible(p <= 0).setTo(m.from.x, m.from.y, m.to.x, m.to.y).setLineWidth(d.radius);
+    if (p <= 0) return false;
+    this.pos = { x: m.from.x + (m.to.x - m.from.x) * p, y: m.from.y + (m.to.y - m.from.y) * p };
+    if (p >= 1) {
+      this.slam = null;
+      this.hooks.shake(BALANCE.boss.charge.shake.px, BALANCE.boss.charge.shake.time);
+    }
+    return true;
+  }
+
+  private clearFlyers(): void {
+    this.slam = null;
+    for (const h of this.heads) h.view.destroy();
+    this.heads.length = 0;
+    for (const b of this.bats) b.destroy();
+    this.bats.length = 0;
+  }
+
   private showMarks(color: number, alpha: number): void {
     while (this.markViews.length < this.marks.length) this.markViews.push(this.scene.add.circle(0, 0, BALANCE.boss.thorn.radius, color, alpha).setDepth(1));
     this.markViews.forEach((v, i) => {
@@ -372,6 +478,7 @@ export class BossSystem {
     else if (blinkRed || glow) this.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (this.stunned) this.visual.setTint(0x8890c0).setTintMode(Phaser.TintModes.MULTIPLY); // dazed: hit it now
     else this.visual.clearTint();
+    if (def.id === 'count') this.visual.play(this.state?.attack === 'dive' ? 'countBat-idle' : 'count-idle', true);
     this.visual.setFlipX(this.dir < 0).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
     this.shadow.setPosition(this.pos.x, this.pos.y).setAlpha(this.hidden ? 0 : 1);
   }
@@ -390,6 +497,7 @@ export class BossSystem {
     for (const th of this.threads) th.view.destroy();
     this.threads.length = 0;
     this.thornLeft = 0;
+    this.clearFlyers();
     for (const v of this.markViews) v.setVisible(false);
     this.mark.setVisible(false);
     this.lane.setVisible(false);

@@ -42,6 +42,7 @@ const QUIET: BossOut = { actions: [], windupStarted: null, telegraph: null, walk
 /** Damage from the player. Entering the second half is reported once by the next step (`enragedNow`) via `hit`'s result. */
 export function hitBoss(prev: BossState, id: BossId, amount: number): { state: BossState; enragedNow: boolean; died: boolean } {
   if (prev.phase === 'intro' || prev.phase === 'dead') return { state: prev, enragedNow: false, died: false };
+  if (prev.phase === 'act' && prev.attack === 'scatter') return { state: prev, enragedNow: false, died: false }; // flying as bats
   const def = BOSSES[id];
   const hp = Math.max(0, prev.hp - amount);
   if (hp <= 0) return { state: { ...prev, hp, phase: 'dead', t: 0, attack: null }, enragedNow: false, died: true };
@@ -100,7 +101,7 @@ export function stepBoss(prev: BossState, id: BossId, dt: number): { state: Boss
       const n = s.repeat++;
       return { state: s, out: { ...QUIET, actions: [{ attack, n, enraged: s.enraged }] } };
     }
-    if (s.repeat >= a.repeats) {
+    if (s.repeat >= a.repeats && s.t >= (a.hold ?? 0)) {
       s.phase = 'recover';
       s.t = 0;
     }
@@ -109,6 +110,13 @@ export function stepBoss(prev: BossState, id: BossId, dt: number): { state: Boss
 
   // recover: stiff, the player's chance
   if (s.t >= a.recover) {
+    if (a.next) {
+      s.attack = a.next;
+      s.phase = 'windup';
+      s.t = 0;
+      s.repeat = 0;
+      return { state: s, out: { ...QUIET, windupStarted: a.next, telegraph: { attack: a.next, progress: 0 } } };
+    }
     s.phase = 'idle';
     s.t = 0;
     s.attack = null;

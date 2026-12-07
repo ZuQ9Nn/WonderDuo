@@ -31,6 +31,7 @@ import { KeyboardSource } from '../game/input/KeyboardSource';
 import { RightClickSource } from '../game/input/RightClickSource';
 import { setJumpButtonShown, setPullAnchor } from '../game/input/zones';
 import { CrumbleSystem } from '../game/CrumbleSystem';
+import { SpikeSystem } from '../game/SpikeSystem';
 import { PlayerView } from '../game/PlayerView';
 import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
@@ -49,6 +50,7 @@ export class GameScene extends Phaser.Scene {
   private stage!: ParsedStage;
   private def!: StageDef;
   private crumble!: CrumbleSystem;
+  private spikes!: SpikeSystem;
   private player!: PlayerView;
   private keyboard!: KeyboardSource;
   private stick!: DragStickSource;
@@ -121,6 +123,7 @@ export class GameScene extends Phaser.Scene {
     this.parallax = new ParallaxView(this, def.far); // the land far below, seen through the pits (R9)
     buildStageView(this, this.stage, def);
     this.crumble = new CrumbleSystem(this, this.stage, def.tiles);
+    this.spikes = new SpikeSystem(this, this.stage, def.tiles);
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
@@ -241,6 +244,9 @@ export class GameScene extends Phaser.Scene {
 
     const feet = this.player.feet;
     this.crumble.update(dt, this.jump.mode === 'ground' ? feet : null);
+    this.spikes.update(dt);
+    // Spears only reach a player on the ground: a jump clears them
+    if (this.jump.mode === 'ground' && this.spikes.isUp(feet)) this.hurt(BALANCE.spikes.damage, 'contact', null);
     const jumpRequest = this.consumeJumpRequest(intent);
     if (locked) {
       // The player holds still; any jump in progress is cancelled so nothing carries over the move

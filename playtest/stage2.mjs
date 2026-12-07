@@ -1,5 +1,5 @@
 // Stage 2 (docs/tech/R10-stage2.md): loads with its own enemies and music, crumbling floor, red slime split,
-// the orc's shield, both bosses, and stage 3 stays closed.
+// the orc's shield, both bosses, and stage 3 opens.
 const g = `game.scene.getScene('Game')`;
 const D = `${g}.director`;
 const A = `game.registry.get('audio')`;
