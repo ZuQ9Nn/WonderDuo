@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { initialAi, stepAi, type AiState } from '../core/ai';
+import { initialAi, shieldBlocks, stepAi, type AiState } from '../core/ai';
 import { circlesOverlap } from '../core/combat';
 import { shouldDespawn, shouldSpawn } from '../core/spawn';
 import type { Vec2 } from '../core/types';
@@ -21,6 +21,7 @@ export type Enemy = {
   host: Phaser.GameObjects.Rectangle; // invisible physics body
   visual: Phaser.GameObjects.Sprite;
   facingLeft: boolean;
+  guard: Vec2 | null; // the orc's shield direction while it is up
   shadow: Phaser.GameObjects.Ellipse;
 };
 export type EnemyGroups = { walls: Phaser.Physics.Arcade.StaticGroup; pits: Phaser.Physics.Arcade.StaticGroup };
@@ -33,6 +34,7 @@ export class EnemySystem {
   private readonly ground: Phaser.Physics.Arcade.Group;
   private readonly air: Phaser.Physics.Arcade.Group;
   private nextId = 1;
+  private readonly marks: Phaser.GameObjects.Graphics; // shields and slam warnings, redrawn every frame
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -40,6 +42,7 @@ export class EnemySystem {
     groups: EnemyGroups,
     private readonly bullets: EnemyBullets,
   ) {
+    this.marks = scene.add.graphics().setDepth(3.5);
     this.ground = scene.physics.add.group();
     this.air = scene.physics.add.group();
     scene.physics.add.collider(this.ground, groups.walls);
@@ -63,6 +66,7 @@ export class EnemySystem {
       }
     }
 
+    this.marks.clear();
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
       if (!e) continue;
@@ -78,7 +82,21 @@ export class EnemySystem {
       const { state, out } = stepAi(e.def.id, e.ai, { self: e.pos, target: player, dt, contact });
       e.ai = state;
       body.setVelocity(out.velocity.x, out.velocity.y);
-      if (out.fire) this.bullets.fire(e.pos, out.fire);
+      if (out.fire) this.bullets.fire(e.pos, out.fire, e.def.shot);
+      e.guard = out.guard;
+      if (out.guard) {
+        const a = Math.atan2(out.guard.y, out.guard.x);
+        const r = e.def.radius + 3;
+        this.marks.lineStyle(3, 0x1a1428).beginPath().arc(e.pos.x, e.pos.y - 4, r, a - 1, a + 1).strokePath();
+        this.marks.lineStyle(1, 0xd8e0ee).beginPath().arc(e.pos.x, e.pos.y - 4, r, a - 1, a + 1).strokePath();
+      }
+      if (out.warn) this.marks.fillStyle(0xff2a2a, 0.3).fillCircle(out.warn.at.x, out.warn.at.y, out.warn.radius);
+      if (out.slam) {
+        const { at, radius } = out.slam;
+        const boom = this.scene.add.circle(at.x, at.y, radius, 0xc8a070, 0.8).setDepth(2);
+        this.scene.tweens.add({ targets: boom, scale: 1.3, alpha: 0, duration: DEATH_TIME, onComplete: () => boom.destroy() });
+        if (circlesOverlap(at, radius, player, BALANCE.enemy.playerRadius)) onContact(e.def, at);
+      }
 
       e.flash = Math.max(0, e.flash - dt);
       const blinkRed = out.telegraph && Math.floor(this.scene.time.now / 1000 * TELEGRAPH_HZ * 2) % 2 === 0;
@@ -89,6 +107,12 @@ export class EnemySystem {
       e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
     }
+  }
+
+  /** The orc's raised shield stops a straight beam coming from the front. */
+  blocks(id: number, beamDir: Vec2): boolean {
+    const guard = this.list.find((e) => e.id === id)?.guard;
+    return !!guard && shieldBlocks(guard, beamDir);
   }
 
   /** Applies a beam hit. Returns the enemy when it died (the caller handles drops and counters). */
@@ -127,9 +151,10 @@ export class EnemySystem {
     (def.flying ? this.air : this.ground).add(host);
     const body = host.body as Phaser.Physics.Arcade.Body;
     body.setSize(d, d);
-    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, def.id, 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-move`);
+    const sheet = def.sheet ?? def.id;
+    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, sheet, 0).setDepth(3).setScale(SIZE[def.id]).play(`${sheet}-move`);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
-    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, shadow });
+    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, guard: null, shadow });
   }
 
   private remove(e: Enemy, index: number, killed = false): void {

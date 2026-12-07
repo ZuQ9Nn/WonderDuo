@@ -3,7 +3,7 @@ import { Biquad, Reverb, SAMPLE_RATE, decay, env, fm, midiToHz, noise, saw, sine
 // BGM: a modern-sounding sequencer. Instruments are small synth models (FM e-piano and bells, flute, detuned-saw strings,
 // brass, plucked bass), drums are filtered noise and sine thumps, and the mix goes through a stereo reverb.
 // Notes are text, one token per 8th note: "e5" a note, "c4+e4+g4" a chord, "." a rest, "-" keep going.
-export type BgmId = 'title' | 'select' | 'stage1' | 'boss' | 'result';
+export type BgmId = 'title' | 'select' | 'stage1' | 'stage2' | 'boss' | 'result';
 export type Stereo = { left: Float32Array; right: Float32Array };
 
 type Inst = 'lead' | 'flute' | 'epiano' | 'bell' | 'pad' | 'strings' | 'brass' | 'bass' | 'pizz';
@@ -69,6 +69,9 @@ const shift = (text: string, semis: number): string =>
 const FOREST: Chord[] = [['g', 'maj'], ['g', 'maj'], ['g', 'maj'], ['g', 'maj'], ['c', 'maj'], ['c', 'maj'], ['d', 'maj'], ['d', 'maj'], ['e', 'min'], ['c', 'maj'], ['g', 'maj'], ['d', 'maj'], ['f', 'maj'], ['c', 'maj'], ['d', 'maj'], ['d', 'maj']];
 // Melody: long notes entering on 8th steps 0, 2 and 5 (the syncopated 2+3+3 feel), 4th/5th leaps, a lydian C# over G
 const FOREST_MELODY = bars(['d5 - g4 - - a4 - -', '- - b4 - - d5 - -', 'c#5 - - - - b4 - -', '- - a4 - - - - -', 'g4 - e5 - - d5 - -', '- - c5 - - e5 - -', 'f#5 - - - - - - -', 'e5 - d5 - - a4 - -', 'b4 - e5 - - g5 - -', '- - - - - e5 - -', 'd5 - - - - b4 - -', '- - a4 - - d5 - -', 'c5 - - - - a4 - -', '- - g4 - - e5 - -', 'f#5 - - - - - - -', '- - e5 - - a4 - -']);
+// Stage 2 (ruins): A minor with the bII (Bb) of old-temple colour
+const RUINS: Chord[] = [['a', 'min'], ['a', 'min'], ['f', 'maj'], ['g', 'maj'], ['a', 'min'], ['a#', 'maj'], ['d', 'min'], ['e', 'maj'], ['a', 'min'], ['c', 'maj'], ['d', 'min'], ['a', 'min'], ['f', 'maj'], ['a#', 'maj'], ['e', 'maj'], ['e', 'maj']];
+const RUINS_MELODY = bars(['a4 - - e5 - - d5 -', 'c5 - - - - b4 - -', 'a4 - - c5 - - f5 -', 'd5 - - - - - - -', 'e5 - - a5 - - g5 -', 'f5 - - - - d5 - -', 'f5 - e5 - - d5 - -', 'b4 - - - - - . .', 'a5 - - e5 - - c6 -', 'g5 - - - - e5 - -', 'f5 - - a5 - - d5 -', 'e5 - - - - c5 - -', 'c5 - - f5 - - a5 -', 'a#5 - - f5 - - d5 -', 'g#5 - - - - e5 - -', 'b4 - - - - - . .']);
 const BOSS: Chord[] = [['d', 'min'], ['d', 'min'], ['a#', 'maj'], ['a', 'maj'], ['d', 'min'], ['g', 'min'], ['a#', 'maj'], ['a', 'maj'], ['d', 'min'], ['d', 'min'], ['f', 'maj'], ['c', 'maj'], ['a#', 'maj'], ['g', 'min'], ['a', 'maj'], ['a', 'maj']];
 // Title harmony: over a C pedal the inner voice walks down G-F#-F-E (C, D/C, F/C, C), then F G Em Am F G Bb C
 const TITLE: Chord[] = [['c', 'maj'], ['d', 'maj'], ['f', 'maj'], ['c', 'maj'], ['c', 'maj'], ['d', 'maj'], ['f', 'maj'], ['c', 'maj'], ['f', 'maj'], ['g', 'maj'], ['e', 'min'], ['a', 'min'], ['f', 'maj'], ['g', 'maj'], ['a#', 'maj'], ['c', 'maj']];
@@ -92,6 +95,20 @@ export const TRACKS: Record<BgmId, Track> = {
       { inst: 'bass', vol: 0.34, pan: 0, notes: bars(each(FOREST, (c) => bassBar(c, 2, 'r r o r r r o r'))) },
     ],
     drums: loop('k+h h s+h h k+h k s+h h', 16),
+  },
+  // Stage 2 (ruins): slower than the forest, a flute over a walking bass and sparse drums
+  stage2: {
+    bpm: 128,
+    reverb: 0.35,
+    drumVol: 0.7,
+    lines: [
+      { inst: 'flute', vol: 0.34, pan: 0, notes: RUINS_MELODY },
+      { inst: 'brass', vol: 0.16, pan: 0.1, notes: shift(RUINS_MELODY, -12) },
+      { inst: 'strings', vol: 0.14, pan: -0.1, notes: bars(each(RUINS, (c) => padBar(c, 3))) },
+      { inst: 'pizz', vol: 0.12, pan: -0.35, notes: bars(each(RUINS, (c) => arpBar(c, 4, [0, 1, 2, 3, 2, 1, 2, 1]))) },
+      { inst: 'bass', vol: 0.32, pan: 0, notes: bars(each(RUINS, (c) => bassBar(c, 2, 'r . r r f . r f'))) },
+    ],
+    drums: loop('k . h t s . h h', 16),
   },
   // Boss: D minor, about 122 BPM; low strings and brass, taiko-like drums
   boss: {

@@ -12,9 +12,9 @@ export class ParallaxView {
   private readonly clouds: Phaser.GameObjects.TileSprite;
   private drift = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, farKey: string) {
     const make = (key: string, depth: number) => scene.add.tileSprite(0, 0, VIEW_W, VIEW_H, key).setOrigin(0, 0).setScrollFactor(0).setDepth(depth);
-    this.far = make('far_forest', -30);
+    this.far = make(farKey, -30);
     this.clouds = make('clouds', -20).setAlpha(BALANCE.parallax.cloudAlpha);
   }
 

@@ -1,0 +1,34 @@
+import type { MusicSlot } from '../../core/audio/audio-map';
+import type { ArenaKind } from '../../core/arena';
+import type { ChestContent } from '../../core/chest';
+import type { StageId } from '../../core/types';
+import type { BossId } from '../bosses';
+import { STAGE1_LEGEND, STAGE2_LEGEND, type EnemyId } from '../enemies';
+import { STAGE1_ARENAS, STAGE1_CHESTS, STAGE1_GATE, stage1Map } from './stage1';
+import { stage2Map } from './stage2';
+
+/** Everything that differs between stages (docs/tech/R10-stage2.md). A stage without an entry cannot be played yet. */
+export type StageDef = {
+  map: readonly string[];
+  legend: Record<string, EnemyId>;
+  arenas: readonly { marker: string; kind: ArenaKind; boss: BossId }[];
+  gate: { marker: string; opensAfter: ArenaKind };
+  chests: Record<string, readonly ChestContent[]>;
+  tiles: string; // texture: same tile order for every stage (src/game/art.ts TILE)
+  far: string; // texture of the land far below
+  rim: readonly [lit: string, body: string, edge: string]; // the rocky side of a ledge
+  music: MusicSlot;
+};
+
+export const STAGES: Partial<Record<StageId, StageDef>> = {
+  1: {
+    map: stage1Map, legend: STAGE1_LEGEND, arenas: STAGE1_ARENAS, gate: STAGE1_GATE, chests: STAGE1_CHESTS,
+    tiles: 'tiles_forest', far: 'far_forest', rim: ['#6b4a2e', '#4d351f', '#2a1c10'], music: 'stage1',
+  },
+  2: {
+    map: stage2Map, legend: STAGE2_LEGEND,
+    arenas: [{ marker: 'M', kind: 'mid', boss: 'golem' }, { marker: 'B', kind: 'boss', boss: 'king' }],
+    gate: STAGE1_GATE, chests: STAGE1_CHESTS, // same chest letters and contents
+    tiles: 'tiles_ruins', far: 'far_ruins', rim: ['#8a8070', '#625a4e', '#332e28'], music: 'stage2',
+  },
+};

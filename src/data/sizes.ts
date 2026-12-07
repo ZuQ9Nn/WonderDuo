@@ -15,7 +15,17 @@ export const SIZE: Record<CharacterId | EnemyId | BossId, number> = {
   bee: 1.5,
   spiderling: 1.5,
   wolf: 1,
+  // stage 2
+  redSlime: 1.5,
+  miniSlime: 1,
+  archer: 1.5,
+  blackWolf: 1,
+  orc: 1.5,
+  ogre: 1.5,
+  skeleton: 1.5,
   // bosses
   spider: 1,
   witch: 1,
+  golem: 1,
+  king: 1,
 };

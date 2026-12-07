@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { MusicSlot } from '../core/audio/audio-map';
 import type { GameEvents, TypedEmitter } from '../core/events';
 import type { SfxId } from '../core/audio/sfx';
 import type { SpecialId } from '../core/special';
@@ -16,6 +17,7 @@ export class GameAudio {
     private readonly scene: Phaser.Scene,
     bus: TypedEmitter<GameEvents>,
     private readonly audio: AudioPlayer,
+    music: MusicSlot,
   ) {
     const sfx = (id: SfxId) => () => audio.playSfx(id);
     bus.on('beam-fired', ({ character }) => audio.playSfx(character === 'dragon' ? 'beamDragon' : 'beamTiger'));
@@ -40,10 +42,11 @@ export class GameAudio {
     bus.on('boss-enraged', sfx('bossEnrage'));
     bus.on('boss-dying', () => audio.stopBgm());
     bus.on('boss-explosion', sfx('explosion'));
-    bus.on('boss-ended', () => audio.playBgm('stage1'));
+    bus.on('boss-ended', () => audio.playBgm(music));
+    bus.on('boss-warn', sfx('bossWarn')); // GAME_FEEL 8: a high warning before a boss attack
     bus.on('hearts-changed', ({ half }) => this.setHeartbeat(half <= BALANCE.fx.lowHalfHearts));
 
-    audio.playBgm('stage1');
+    audio.playBgm(music);
   }
 
   /** One heart or less: a heartbeat every 1.1 s (GAME_FEEL 2.6). */

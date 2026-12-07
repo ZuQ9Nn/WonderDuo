@@ -1,4 +1,5 @@
 // Minimal typed event bus (Phaser-free so core logic can be unit tested)
+import type { BossId } from '../data/bosses';
 import type { SpecialId } from './special';
 import type { CharacterId, Vec2 } from './types';
 
@@ -46,7 +47,7 @@ export type GameEvents = {
   'transform-changed': { left: number }; // seconds left while transformed (0 = human form)
   'weapon-tier-changed': { tier: number };
   'slash-stock-changed': { stock: number; max: number };
-  'boss-intro': { id: 'spider' | 'witch' }; // the name band
+  'boss-intro': { id: BossId }; // the name band
   'boss-hp-changed': { hp: number; max: number };
   'boss-ended': undefined;
   'shop-hint': { dir: 'up' | 'down' | null }; // where the SHOP pad is when it is off screen and not yet visited

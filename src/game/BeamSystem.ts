@@ -9,8 +9,8 @@ import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 
 export type BeamTarget = { id: number; pos: Vec2; radius: number };
-/** `fromWeapon`: a normal volley beam (it charges the special gauge); false for special-move beams. */
-export type BeamHitHandler = (id: number, damage: number, dir: Vec2, fromWeapon: boolean) => void;
+/** `fromWeapon`: a normal volley beam or slash (it charges the special gauge); false for special-move beams. `wave`: a crescent. */
+export type BeamHitHandler = (id: number, damage: number, dir: Vec2, fromWeapon: boolean, wave: boolean) => void;
 
 type Live = {
   state: BeamState;
@@ -124,7 +124,7 @@ export class BeamSystem {
       const touches = (e: BeamTarget): boolean => (arc ? arc.some((c) => circlesOverlap(c.pos, c.r, e.pos, e.radius)) : circlesOverlap(state.pos, beam.radius, e.pos, e.radius));
       const hit = targets.find((e) => !beam.hitIds.has(e.id) && touches(e));
       if (hit) {
-        onHit(hit.id, beam.damage, state.dir, beam.fromWeapon);
+        onHit(hit.id, beam.damage, state.dir, beam.fromWeapon, beam.crescent > 0);
         if (!beam.pierce) return true;
         beam.hitIds.add(hit.id);
       }

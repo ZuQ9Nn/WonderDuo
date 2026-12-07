@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { GameEvents, StickView, TypedEmitter } from '../core/events';
 import type { CharacterId } from '../core/types';
+import type { BossId } from '../data/bosses';
 import { BALANCE } from '../data/balance';
 import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale';
 import { addButton } from '../ui/button';
@@ -130,9 +131,9 @@ export class HudScene extends Phaser.Scene {
   }
 
   /** The boss's name band: in 0.3 s, shown 1.2 s, out 0.5 s (GAME_FEEL 4.3). */
-  private showBossBand(id: 'spider' | 'witch'): void {
+  private showBossBand(id: BossId): void {
     const band = this.add.rectangle(0, 200, BASE_WIDTH, 44, 0x000000, 0.7).setOrigin(0);
-    const name = addLabel(this, BASE_WIDTH / 2, 222, tr(this, id === 'spider' ? 'boss_spider' : 'boss_witch'), { size: 'heading', color: '#ff6a6a' });
+    const name = addLabel(this, BASE_WIDTH / 2, 222, tr(this, `boss_${id}`), { size: 'heading', color: '#ff6a6a' });
     const parts = [band, name];
     for (const p of parts) p.setAlpha(0);
     this.tweens.chain({

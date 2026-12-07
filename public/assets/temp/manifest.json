@@ -23,6 +23,22 @@
     "rows": 1,
     "count": 1
   },
+  "tiles_ruins": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 6,
+    "rows": 3,
+    "count": 14
+  },
+  "far_ruins": {
+    "category": "backgrounds",
+    "frameW": 128,
+    "frameH": 128,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
   "hero_tiger": {
     "category": "characters",
     "frameW": 24,
@@ -98,6 +114,70 @@
   "boss_witch": {
     "category": "characters",
     "frameW": 32,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "redSlime": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "archer": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "blackWolf": {
+    "category": "characters",
+    "frameW": 32,
+    "frameH": 20,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "orc": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "ogre": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 24,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "skeleton": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_golem": {
+    "category": "characters",
+    "frameW": 48,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_king": {
+    "category": "characters",
+    "frameW": 40,
     "frameH": 48,
     "cols": 2,
     "rows": 1,
@@ -240,6 +320,14 @@
     "count": 1
   },
   "thumb_forest": {
+    "category": "ui",
+    "frameW": 72,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "thumb_ruins": {
     "category": "ui",
     "frameW": 72,
     "frameH": 56,

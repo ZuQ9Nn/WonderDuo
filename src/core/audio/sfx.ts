@@ -5,7 +5,7 @@ import { Biquad, Reverb, SAMPLE_RATE, decay, env, fm, noise, saw, sine, sweepPha
 export type SfxId =
   | 'beamDragon' | 'beamTiger' | 'hit' | 'kill' | 'hurt' | 'jump' | 'land' | 'fall'
   | 'coin' | 'crystal' | 'heart' | 'chest' | 'gaugeFull' | 'special' | 'superSpecial' | 'transform'
-  | 'bossIntro' | 'bossEnrage' | 'explosion' | 'heartbeat' | 'click' | 'buy' | 'gameOver' | 'clear';
+  | 'bossIntro' | 'bossEnrage' | 'bossWarn' | 'explosion' | 'heartbeat' | 'click' | 'buy' | 'gameOver' | 'clear';
 
 type Sample = (t: number, i: number) => number;
 type SfxDef = { seconds: number; make: () => Sample; reverb?: number }; // reverb: wet amount, adds a tail
@@ -43,6 +43,7 @@ export const SFX: Record<SfxId, SfxDef> = {
   // Bosses
   bossIntro: { seconds: 1.6, reverb: 0.45, make: () => { const lp = new Biquad('lp', 600, 2); return (t, i) => (lp.process(saw(sweepPhase(95, 42, 1.4, t) + 0.015 * Math.sin(t * 28)) * 0.8 + noise(i) * 0.25) + sine(sweepPhase(55, 35, 1.4, t)) * 0.6) * env(t, 0.1, 1.9); } },
   bossEnrage: { seconds: 0.9, reverb: 0.3, make: () => { const lp = new Biquad('lp', 1500, 2.5); return (t, i) => (lp.process(saw(sweepPhase(260, 85, 0.8, t) + 0.02 * Math.sin(t * 36)) + noise(i) * 0.25)) * 0.8 * env(t, 0.02, 3.2); } },
+  bossWarn: { seconds: 0.25, make: () => (t) => notes(t, [[0, 1568], [0.11, 2093]], (tt, hz) => sine(tt * hz) * env(tt, 0.004, 22)) * 0.4 },
   explosion: { seconds: 0.9, reverb: 0.3, make: () => { const lp = new Biquad('lp', 5000, 0.8); return (t, i) => { lp.set(5000 * Math.exp(-t * 7) + 150); return (lp.process(noise(i)) * 0.9 + sine(sweepPhase(110, 32, 0.6, t)) * 0.8) * decay(t, 4.5); }; } },
   heartbeat: { seconds: 0.35, make: () => (t) => (sine(t * 58) * decay(t, 26) + (t > 0.15 ? sine((t - 0.15) * 50) * decay(t - 0.15, 24) * 0.8 : 0)) * 0.9 },
   // UI

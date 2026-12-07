@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { STAGES } from '../data/stages';
 import { STAGE_IDS, type StageId } from '../core/types';
 import { getAudio } from '../game/AudioPlayer';
 import { tr } from '../game/i18n';
@@ -43,7 +44,8 @@ export class StageSelectScene extends Phaser.Scene {
   private addRow(stage: StageId, y: number, unlocked: boolean, best: string | undefined): void {
     const x = BASE_WIDTH / 2;
     const bg = this.add.rectangle(x, y, ROW.width, ROW.height, UI.button).setStrokeStyle(2, UI.gold);
-    if (stage === 1) this.add.image(x - 112, y, 'thumb_forest');
+    const thumb = stage === 1 ? 'thumb_forest' : stage === 2 ? 'thumb_ruins' : null;
+    if (thumb) this.add.image(x - 112, y, thumb);
     else this.add.rectangle(x - 112, y, 72, 56, THUMB_COLOR[stage]).setStrokeStyle(1, UI.outline);
     addLabel(this, x + 36, y - 20, tr(this, 'stage_label', { n: stage }), { color: UI.goldText });
     addLabel(this, x + 36, y + 4, tr(this, `stage_name_${stage}`));
@@ -82,6 +84,10 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   private makeSelectable(bg: Phaser.GameObjects.Rectangle, stage: StageId): void {
+    if (!STAGES[stage]) {
+      addLabel(this, bg.x + 36, bg.y + 28, tr(this, 'coming_soon'), { color: '#888888' }); // unlocked, not built yet
+      return;
+    }
     bg.setInteractive({ useHandCursor: true });
     bg.on('pointerup', () => goTo(this, SceneKey.CharacterSelect, { stage }));
   }

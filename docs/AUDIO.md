@@ -25,6 +25,7 @@
 | characterSelect | キャラクター選択 | 生成した選択曲 |
 | settings | 設定画面 | タイトルの曲がそのまま続く |
 | stage1 | ステージ1 | 生成した曲 |
+| stage2 | ステージ2 | 生成した曲 |
 | boss | 中ボス・ボス戦 | 生成した曲 |
 | result | リザルト | 生成した曲 |
 
@@ -45,6 +46,7 @@ BGM はすべてループ再生。
 | special / superSpecial | 必殺技 / 超必殺技 |
 | transform | 変身 |
 | bossIntro / bossEnrage / explosion | ボス登場 / 怒り / 爆発 |
+| bossWarn | ボスが攻撃の構えに入るとき |
 | heartbeat | 残りハートわずか |
 | clear | ステージクリア(result の曲と同時に鳴る) |
 | gameOver | ゲームオーバー |

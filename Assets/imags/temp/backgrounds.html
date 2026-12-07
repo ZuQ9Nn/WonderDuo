@@ -124,5 +124,71 @@ function clouds() {
 }
 defineSheet('far_forest', 'backgrounds', [farForest()]);
 defineSheet('clouds', 'backgrounds', [clouds()]);
+
+// --- Stage 2 tiles (ruined village and temple): same order as tiles_forest, plus 13 = crumbling floor ---
+const S2 = { base: '#9a8a66', dk: '#88795a', lt: '#ab9a74', weed: '#8a8a4a', gap: '#6f6249' };
+function paving(variant) {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, S2.base);
+  seed = 2100 + variant * 31;
+  for (let i = 0; i < 24; i++) p.px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), rnd() < 0.5 ? S2.dk : S2.lt);
+  p.rect(0, 7, 16, 1, S2.dk); p.rect(variant % 2 ? 5 : 11, 0, 1, 7, S2.dk); p.rect(variant % 2 ? 12 : 3, 8, 1, 8, S2.dk); // joints between slabs
+  if (variant === 2) for (const [x, y] of [[3, 12], [4, 11], [5, 12], [10, 3], [11, 2]]) p.px(x, y, S2.weed);
+  if (variant === 3) { p.rect(9, 9, 4, 3, '#c0b090'); p.rect(9, 12, 4, 1, S2.gap); p.px(5, 4, '#c0b090'); }
+  return p;
+}
+function ruin(variant) {
+  const p = paving(0);
+  if (variant === 0) { // broken pillar
+    p.rect(4, 3, 8, 11, '#c0b8a4'); p.rect(4, 3, 2, 11, '#d8d0bc'); p.rect(10, 3, 2, 11, '#8a8272'); p.rect(3, 13, 10, 3, '#a8a08c'); p.tri(4, 3, 7, 0, 8, 3, '#c0b8a4'); p.tri(9, 3, 11, 1, 12, 3, '#a8a08c'); p.line(7, 5, 9, 11, '#6f685a');
+  } else { // a piece of house wall
+    p.rect(0, 4, 16, 11, '#a8604a'); for (let y = 4; y < 15; y += 3) { p.rect(0, y, 16, 1, '#6a3a2c'); for (let x = (y % 2) * 3 + 2; x < 16; x += 6) p.rect(x, y, 1, 3, '#6a3a2c'); }
+    p.rect(0, 15, 16, 1, '#3a2a20'); p.rect(2, 1, 5, 3, '#a8604a'); p.rect(11, 2, 3, 2, '#a8604a');
+  }
+  return p;
+}
+function stoneLedge() { const p = paving(1); p.rect(0, 13, 16, 3, '#bcae88'); p.rect(0, 15, 16, 1, '#5a5040'); for (const x of [3, 8, 13]) p.rect(x, 13, 1, 3, S2.gap); return p; }
+function stoneCliff(n, cracked = false) {
+  const p = new Pix(16, 16); const base = n === 1 ? '#746a56' : '#544c3e';
+  p.rect(0, 0, 16, 16, base);
+  for (let y = 0; y < 16; y += 5) { p.rect(0, y, 16, 1, dark(base, 0.35)); for (let x = (y % 2 ? 2 : 6); x < 16; x += 8) p.rect(x, y, 1, 5, dark(base, 0.3)); p.rect(1, y + 1, 5, 1, light(base, 0.14)); }
+  if (cracked) { p.line(4, 0, 7, 7, dark(base, 0.5)); p.line(7, 7, 6, 12, dark(base, 0.5)); }
+  if (n === 1) p.rect(0, 0, 16, 2, '#bcae88');
+  return p;
+}
+function stoneBottom() {
+  const p = stoneCliff(2), img = p.data(), d = img.data;
+  seed = 4321; let edge = 11;
+  for (let x = 0; x < 16; x++) { edge = Math.max(9, Math.min(13, edge + (rnd() < 0.5 ? -1 : 1))); for (let y = edge; y < 16; y++) d[(y * 16 + x) * 4 + 3] = 0; }
+  p.ctx.putImageData(img, 0, 0);
+  return p;
+}
+function stoneBridge() { const p = paving(0); p.rect(0, 0, 2, 16, '#5a5040'); p.rect(14, 0, 2, 16, '#5a5040'); return p; }
+// A loose slab over the void: gaps around it and a wide crack, so it reads as "do not stop here"
+function crumble() {
+  const p = new Pix(16, 16); p.rect(1, 1, 14, 14, '#b09a6a'); p.rect(1, 1, 14, 1, '#d0bc88'); p.rect(1, 14, 14, 1, '#5a4a30');
+  p.line(3, 2, 8, 7, '#4a3a22'); p.line(8, 7, 6, 13, '#4a3a22'); p.line(8, 7, 13, 10, '#4a3a22'); p.px(12, 3, '#4a3a22'); p.px(3, 11, '#4a3a22');
+  return p;
+}
+defineSheet('tiles_ruins', 'backgrounds', [paving(0), paving(1), paving(2), paving(3), ruin(0), ruin(1), stoneLedge(), stoneCliff(1), stoneCliff(2), pitFar(), stoneCliff(1, true), stoneBridge(), stoneBottom(), crumble()], { cols: 6 });
+
+// The village far below: dry earth, roofless houses, fallen columns, a dry river. Hazed like far_forest.
+function farRuins() {
+  const W = 128, H = 128, p = wrapPix(W, H);
+  const haze = (c) => mix(c, '#3a3050', 0.5);
+  p.rect(0, 0, W, H, haze('#9a845a'));
+  seed = 8181;
+  for (let i = 0; i < 90; i++) { const x = rnd() * W, y = rnd() * H; p.wellipse(x, y, 1 + rnd() * 4, 1 + rnd() * 2, haze(rnd() < 0.5 ? '#86714c' : '#ac9668')); }
+  for (let x = 0; x < W; x++) { const y = 40 + Math.sin((x / W) * Math.PI * 2) * 10; for (let k = 0; k < 6; k++) p.wpx(x, y + k, haze(k === 0 || k === 5 ? '#c0a878' : '#6a5a40')); } // dry river
+  const box = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p.wpx(x + i, y + j, c); };
+  for (let i = 0; i < 12; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H), w = 10 + Math.floor(rnd() * 8), h = 8 + Math.floor(rnd() * 6);
+    box(x + 2, y + 2, w, h, haze('#4a3a30')); box(x, y, w, h, haze(rnd() < 0.5 ? '#c8bca0' : '#a8604a')); box(x + 2, y + 2, w - 4, h - 4, haze('#5a4c3c'));
+    box(x + Math.floor(rnd() * w), y, 3, 3, haze('#86714c')); // a broken corner
+  }
+  for (let i = 0; i < 14; i++) { const x = rnd() * W, y = rnd() * H; p.wellipse(x + 1, y + 1, 2.2, 2.2, haze('#4a3a30')); p.wellipse(x, y, 2, 2, haze('#d8d0bc')); }
+  for (let i = 0; i < 20; i++) { const x = rnd() * W, y = rnd() * H; p.wellipse(x, y, 2.5, 2, haze('#6a6a3a')); }
+  return p;
+}
+defineSheet('far_ruins', 'backgrounds', [farRuins()]);
 showPreview(4);
 </script>

@@ -49,10 +49,12 @@ export class BossSystem {
   private leapTo: Vec2 = { x: 0, y: 0 };
   private blinkTo: Vec2 = { x: 0, y: 0 };
   private marks: Vec2[] = [];
+  private stunned = false; // after a charge: the opening
   private thornLeft = 0;
   private visual: Phaser.GameObjects.Sprite | null = null;
   private shadow: Phaser.GameObjects.Ellipse | null = null;
   private readonly mark: Phaser.GameObjects.Arc; // leap shadow / blink arrival glow (reused)
+  private readonly lane: Phaser.GameObjects.Line; // where the charge will go
   private readonly markViews: Phaser.GameObjects.Arc[] = [];
   private readonly threads: Thread[] = [];
   private readonly webs: Web[] = [];
@@ -65,6 +67,7 @@ export class BossSystem {
     private readonly hooks: BossHooks,
   ) {
     this.mark = scene.add.circle(0, 0, 10, 0xff3030, 0.35).setDepth(1).setVisible(false);
+    this.lane = scene.add.line(0, 0, 0, 0, 0, 0, 0xff3030, 0.35).setOrigin(0, 0).setDepth(1).setVisible(false);
   }
 
   get active(): boolean {
@@ -88,7 +91,7 @@ export class BossSystem {
     this.dying = false;
     this.hidden = false;
     const d = def.radius * 2;
-    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, def.id === 'spider' ? 'boss_spider' : 'boss_witch', 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-idle`);
+    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, `boss_${def.id}`, 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-idle`);
     this.shadow = this.scene.add.ellipse(this.pos.x, this.pos.y, d + 6, 8, 0x000000, 0.3).setDepth(1);
     this.bus.emit('boss-intro', { id: def.id });
     this.bus.emit('boss-hp-changed', { hp: def.hp, max: def.hp });
@@ -100,6 +103,7 @@ export class BossSystem {
     const def = this.def;
     const { state, out } = stepBoss(this.state, def.id, dt);
     this.state = state;
+    this.stunned = state.phase === 'recover' && state.attack === 'charge';
     this.flash = Math.max(0, this.flash - dt);
     this.enrageFlash = Math.max(0, this.enrageFlash - dt);
 
@@ -166,16 +170,31 @@ export class BossSystem {
     if (attack === 'leap') {
       this.leapFrom = { ...this.pos };
       this.leapTo = { x: Math.min(a.left + a.width - 24, Math.max(a.left + 24, player.x)), y: Math.min(a.top + a.height - 24, Math.max(a.top + 70, player.y)) };
+    } else if (attack === 'charge') {
+      this.leapFrom = { ...this.pos };
+      this.leapTo = this.wallToward(player);
     } else if (attack === 'blink') {
       this.blinkTo = this.pickBlinkSpot(player);
     } else if (attack === 'thorns') {
       this.marks = [{ ...player }];
-      for (let i = 1; i < BOSS_COUNTS.thornMarks; i++) {
+      const count = this.def?.zones?.[this.state?.enraged ? 1 : 0] ?? BOSS_COUNTS.thornMarks;
+      for (let i = 1; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const r = 30 + Math.random() * 40;
         this.marks.push({ x: Math.min(a.left + a.width - 16, Math.max(a.left + 16, player.x + Math.cos(ang) * r)), y: Math.min(a.top + a.height - 16, Math.max(a.top + 60, player.y + Math.sin(ang) * r)) });
       }
     }
+  }
+
+  /** Where a charge from here through the player ends: the arena's wall. */
+  private wallToward(player: Vec2): Vec2 {
+    const a = this.arena;
+    if (!a) return this.pos;
+    const m = BALANCE.boss.charge.margin;
+    const d = normalize({ x: player.x - this.pos.x, y: player.y - this.pos.y });
+    const reach = (from: number, v: number, min: number, max: number) => (v > 0 ? (max - from) / v : v < 0 ? (min - from) / v : Infinity);
+    const t = Math.max(0, Math.min(reach(this.pos.x, d.x, a.left + m, a.left + a.width - m), reach(this.pos.y, d.y, a.top + m + 30, a.top + a.height - m)));
+    return Number.isFinite(t) ? { x: this.pos.x + d.x * t, y: this.pos.y + d.y * t } : this.pos;
   }
 
   private pickBlinkSpot(player: Vec2): Vec2 {
@@ -201,6 +220,11 @@ export class BossSystem {
         this.pos = { x: this.leapFrom.x + (this.leapTo.x - this.leapFrom.x) * flight, y: this.leapFrom.y + (this.leapTo.y - this.leapFrom.y) * flight };
         this.lift = Math.sin(Math.PI * flight) * 36;
       }
+    } else if (attack === 'charge') {
+      const f = BALANCE.boss.charge.fraction;
+      const dash = (progress - (1 - f)) / f;
+      this.lane.setVisible(dash <= 0).setTo(this.leapFrom.x, this.leapFrom.y, this.leapTo.x, this.leapTo.y).setLineWidth(this.def ? this.def.radius : 12);
+      if (dash > 0) this.pos = { x: this.leapFrom.x + (this.leapTo.x - this.leapFrom.x) * dash, y: this.leapFrom.y + (this.leapTo.y - this.leapFrom.y) * dash };
     } else if (attack === 'blink') {
       const windup = enraged ? 0.6 : 0.9;
       const vanish = VANISH_TIME / windup;
@@ -216,6 +240,7 @@ export class BossSystem {
     if (this.hidden && this.state?.phase !== 'windup') this.hidden = false;
     this.lift = 0;
     this.mark.setVisible(false);
+    this.lane.setVisible(false);
   }
 
   private act(a: BossAction, player: Vec2): void {
@@ -234,18 +259,24 @@ export class BossSystem {
         if (circlesOverlap(this.pos, BALANCE.boss.leap.landRadius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', this.pos);
         break;
       }
-      case 'brood':
-        for (let k = 0; k < BOSS_COUNTS.brood; k++) {
-          const ang = (k / BOSS_COUNTS.brood) * Math.PI * 2 + Math.PI / 2;
-          this.hooks.summon('spiderling', { x: this.pos.x + Math.cos(ang) * 26, y: this.pos.y + Math.sin(ang) * 26 });
+      case 'brood': {
+        const { kind, count } = this.def?.minion ?? { kind: 'spiderling' as const, count: BOSS_COUNTS.brood };
+        for (let k = 0; k < count; k++) {
+          const ang = (k / count) * Math.PI * 2 + Math.PI / 2;
+          this.hooks.summon(kind, { x: this.pos.x + Math.cos(ang) * 26, y: this.pos.y + Math.sin(ang) * 26 });
         }
+        break;
+      }
+      case 'charge': // the wall: a crash, then the long recover
+        this.pos = { ...this.leapTo };
+        this.hooks.shake(BALANCE.boss.charge.shake.px, BALANCE.boss.charge.shake.time);
         break;
       case 'blink':
         this.pos = { ...this.blinkTo };
         this.hidden = false;
         break;
       case 'ring': {
-        const count = BOSS_COUNTS.ringBullets[i] ?? 12;
+        const count = (this.def?.ringBullets ?? BOSS_COUNTS.ringBullets)[i] ?? 12;
         const offset = (a.n * Math.PI * 2) / count / 3;
         for (let k = 0; k < count; k++) {
           const ang = (k / count) * Math.PI * 2 + offset;
@@ -258,7 +289,7 @@ export class BossSystem {
         break;
       case 'thorns':
         this.thornLeft = BALANCE.boss.thorn.activeTime;
-        this.showMarks(THORN_COLOR, 0.85);
+        this.showMarks(this.def?.zoneColor ?? THORN_COLOR, 0.85);
         break;
       case 'call':
         for (const side of [-1, 1]) this.hooks.summon('wolf', { x: this.pos.x + side * 40, y: this.pos.y + 20 });
@@ -339,6 +370,7 @@ export class BossSystem {
     const alpha = this.hidden ? 0 : intro ? 0.6 + 0.4 * Math.sin(this.scene.time.now / 60) ** 2 : 1; // the intro flickers: invulnerable
     if (this.flash > 0) this.visual.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (blinkRed || glow) this.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
+    else if (this.stunned) this.visual.setTint(0x8890c0).setTintMode(Phaser.TintModes.MULTIPLY); // dazed: hit it now
     else this.visual.clearTint();
     this.visual.setFlipX(this.dir < 0).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
     this.shadow.setPosition(this.pos.x, this.pos.y).setAlpha(this.hidden ? 0 : 1);
@@ -360,6 +392,7 @@ export class BossSystem {
     this.thornLeft = 0;
     for (const v of this.markViews) v.setVisible(false);
     this.mark.setVisible(false);
+    this.lane.setVisible(false);
     this.bus.emit('boss-hp-changed', { hp: 0, max: this.def?.hp ?? 0 });
     const ex = BALANCE.boss.explosions;
     for (let i = 0; i < ex.count; i++) this.scene.time.delayedCall(i * ex.gap * 1000, () => this.explode());

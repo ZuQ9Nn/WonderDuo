@@ -109,8 +109,8 @@ export class CombatDirector {
       shake: (px, seconds) => this.hooks.shake(px, seconds),
       invincibleFor: (seconds) => this.hooks.invincibleFor(seconds),
       summon: (kind, at) => {
-        // DETAILED_DESIGN 6.3: at most 6 baby spiders at a time
-        if (kind === 'spiderling' && this.enemies.list.filter((e) => e.summoned && e.def.id === 'spiderling').length >= BALANCE.boss.maxSpiderlings) return;
+        // DETAILED_DESIGN 6.3: at most 6 minions of one kind at a time
+        if (this.enemies.list.filter((e) => e.summoned && e.def.id === kind).length >= BALANCE.boss.maxMinions) return;
         this.enemies.summon(kind, at);
       },
       clearMinions: () => this.enemies.clearSummoned(),
@@ -186,7 +186,8 @@ export class CombatDirector {
     // Case A (docs/tech/R7): the beam only fires while an enemy is on screen
     const onScreen = (p: Vec2) => p.x >= input.camLeft && p.x <= input.camLeft + input.viewWidth && p.y >= input.camTop && p.y <= input.camTop + input.viewHeight;
     const armed = targets.some((t) => onScreen(t.pos));
-    const volley = this.beams.update(dt, origins, input.facing, targets, this.tier, dmg, armed, (id, amount, dir, fromWeapon) => {
+    const volley = this.beams.update(dt, origins, input.facing, targets, this.tier, dmg, armed, (id, amount, dir, fromWeapon, wave) => {
+      if (fromWeapon && !wave && this.enemies.blocks(id, dir)) return; // the orc's shield: only a crescent or a special gets through
       if (fromWeapon) this.addGauge(BALANCE.gauge.perBeamHit);
       this.damageEnemy(id, amount, dir, BALANCE.enemy.knockback, fromWeapon);
     });
@@ -286,6 +287,8 @@ export class CombatDirector {
 
   private onKill(dead: Enemy, byBeam: boolean): void {
     this.bus.emit('enemy-killed', { pos: dead.pos });
+    const split = dead.def.split; // the red slime breaks into two small ones (not counted, no drops)
+    if (split) for (const side of [-8, 8]) this.enemies.summon(split, { x: dead.pos.x + side, y: dead.pos.y });
     if (dead.summoned) return; // a boss's minions do not count and drop nothing
     this.run.kills++;
     if (byBeam) this.addGauge(BALANCE.gauge.perKill);

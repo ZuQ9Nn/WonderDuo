@@ -1,7 +1,7 @@
 import { SFX_IDS, type SfxId } from './sfx';
 
 // public/audio/audio.json: which audio file replaces which generated sound (docs/AUDIO.md).
-export const MUSIC_SLOTS = ['title', 'stageSelect', 'characterSelect', 'settings', 'stage1', 'boss', 'result'] as const;
+export const MUSIC_SLOTS = ['title', 'stageSelect', 'characterSelect', 'settings', 'stage1', 'stage2', 'boss', 'result'] as const;
 export type MusicSlot = (typeof MUSIC_SLOTS)[number];
 
 export type AudioEntry = { file: string; volume?: number }; // file: path under public/audio/, volume: 0..1

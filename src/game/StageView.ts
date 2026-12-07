@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
+import type { StageDef } from '../data/stages';
 import { TILE } from './art';
 
 /** Same cell hash everywhere, so a tile keeps its look when the map is rebuilt (no random flicker between runs). */
@@ -19,9 +20,9 @@ function isBridge(stage: ParsedStage, col: number, row: number): boolean {
  * Bakes the whole stage into one texture (docs/tech/R4-R5-pointers-and-cliffs.md) from the tile art
  * (Assets/imags/temp/backgrounds.html): a single image per frame instead of thousands of tile objects.
  */
-export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, key = 'stage-bg'): Phaser.GameObjects.Image {
+export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pick<StageDef, 'tiles' | 'rim'>, key = 'stage-bg'): Phaser.GameObjects.Image {
   const t = stage.tileSize;
-  const src = scene.textures.get('tiles_forest').getSourceImage() as CanvasImageSource;
+  const src = scene.textures.get(look.tiles).getSourceImage() as CanvasImageSource;
   const cols = 6; // tiles per row in the sheet
   const canvas = document.createElement('canvas');
   canvas.width = stage.cols * t;
@@ -33,12 +34,17 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, key = 's
     ctx.drawImage(src, (tile % cols) * t, Math.floor(tile / cols) * t, t, t, col * t, row * t, t, t);
   };
 
+  // Crumbling floor is drawn by CrumbleSystem: for the baked picture it is void without a cliff of its own
+  const crumbles = new Set(stage.crumbles.map((c) => c.y * stage.cols + c.x));
+  const crumbleAt = (col: number, row: number): boolean => crumbles.has(row * stage.cols + col);
+  const ground = (col: number, row: number): boolean => cellAt(stage, col, row) !== 'pit' && !crumbleAt(col, row);
+
   /** Jagged 3-5 px rock edge growing from x toward `step` (+1 right, -1 left). */
   const rim = (x: number, y: number, step: 1 | -1, h: number): void => {
     for (let dy = 0; dy < t; dy++) {
       const w = 3 + (((h >>> dy % 24) + dy) % 3 === 0 ? 2 : 0);
       for (let dx = 0; dx < w; dx++) {
-        ctx.fillStyle = dx === w - 1 ? '#2a1c10' : dx === 0 ? '#6b4a2e' : '#4d351f';
+        ctx.fillStyle = look.rim[dx === w - 1 ? 2 : dx === 0 ? 0 : 1];
         ctx.fillRect(x + dx * step, y + dy, 1, 1);
       }
     }
@@ -48,17 +54,18 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, key = 's
     for (let col = 0; col < stage.cols; col++) {
       const cell = cellAt(stage, col, row);
       const h = hash(col, row);
+      if (crumbleAt(col, row)) continue;
       if (cell === 'pit') {
         // The first two pit rows below a ledge show the cliff face; deeper rows stay transparent: the parallax
         // layers (ParallaxView) show the land far below through them (docs/tech/R9-parallax.md)
-        const above1 = cellAt(stage, col, row - 1) !== 'pit';
-        const above2 = cellAt(stage, col, row - 2) !== 'pit';
+        const above1 = ground(col, row - 1);
+        const above2 = ground(col, row - 2) && !crumbleAt(col, row - 1);
         const voidBelow = cellAt(stage, col, row + 1) === 'pit';
         if (above1) draw(h % 5 === 0 ? TILE.cliff1Cracked : TILE.cliff1, col, row);
         else if (above2) draw(voidBelow ? TILE.cliffBottom : TILE.cliff2, col, row);
         // The side of a ledge: a thin rocky rim along ground that borders the void left or right
-        if (cellAt(stage, col - 1, row) !== 'pit') rim(col * t, row * t, 1, h);
-        if (cellAt(stage, col + 1, row) !== 'pit') rim((col + 1) * t - 1, row * t, -1, h);
+        if (ground(col - 1, row)) rim(col * t, row * t, 1, h);
+        if (ground(col + 1, row)) rim((col + 1) * t - 1, row * t, -1, h);
         continue;
       }
       // Floor under everything; a floor cell right above a pit gets the ledge lip

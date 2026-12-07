@@ -143,6 +143,10 @@
 | characters | `slime` `goblin` `kobold` `bee` | 16×16、2コマ(右向き。左は反転) |
 | characters | `wolf` `spiderling` | 32×20 / 12×12、2コマ |
 | characters | `boss_spider` `boss_witch` | 48×40 / 32×48、2コマ(当たり判定は 18 px 半径のまま。脚や帽子は判定の外) |
+| characters | `redSlime` `archer` `orc` `skeleton` / `blackWolf` / `ogre` | ステージ2。16×16 / 32×20 / 24×24、2コマ |
+| characters | `boss_golem` `boss_king` | ステージ2。48×48 / 40×48、2コマ |
+| backgrounds | `tiles_ruins` `far_ruins` | ステージ2。タイルは `tiles_forest` と同じ並び + 13番 = 崩れる床 |
+| ui | `thumb_ruins` | ステージ2のサムネイル |
 | backgrounds | `tiles_forest` | 16×16、13種(草4・木2・崖の縁・崖の面2種・谷の底・ひび割れ・橋・崖の下端) |
 | backgrounds | `far_forest` `clouds` | 視差の層。遠景 128×128、雲 128×192。上下左右に繰り返せる |
 | items | `coin` `crystal` `pickup_heart` `chests` `beams` `crescents` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開)、三日月の波動48×16(虎16/36/36・龍16/36/48) |

@@ -1,8 +1,9 @@
+import type { EnemyId } from './enemies';
 import { SIZE } from './sizes';
 
-// Stage 1 mid-boss and boss (GDD 7.2-7.4, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
-export type BossId = 'spider' | 'witch';
-export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call';
+// Mid-bosses and bosses of stages 1 and 2 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
+export type BossId = 'spider' | 'witch' | 'golem' | 'king';
+export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call' | 'charge';
 
 export type AttackDef = {
   windup: number; // telegraph (GAME_FEEL: boss >= 0.6 s, except where GDD gives a longer or shorter one)
@@ -23,6 +24,10 @@ export type BossDef = {
   attacks: Partial<Record<BossAttackId, AttackDef>>;
   enragedAttacks: Partial<Record<BossAttackId, Partial<AttackDef>>>; // overrides in the second half
   enrageCall?: BossAttackId; // done once, right when the boss becomes enraged
+  minion?: { kind: EnemyId; count: number }; // 'brood' (default: BOSS_COUNTS.brood spiderlings)
+  ringBullets?: readonly [number, number]; // [normal, enraged]
+  zones?: readonly [number, number]; // floor marks of 'thorns' [normal, enraged]
+  zoneColor?: number; // what comes out of the marks
 };
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -60,6 +65,45 @@ export const BOSSES: Record<BossId, BossDef> = {
     },
     enragedAttacks: { blink: { windup: 0.6 }, ring: { repeats: 3 } },
     enrageCall: 'call',
+  },
+  // Stage 2 mid-boss: it charges until it hits a wall, then it is stunned (the long recover)
+  golem: {
+    id: 'golem',
+    hp: 600,
+    radius: 18 * SIZE.golem,
+    speed: 20,
+    idle: 1.0,
+    color: 0x8a8678,
+    sequence: ['charge', 'charge', 'ring'],
+    enragedSequence: ['charge', 'charge', 'charge', 'ring'],
+    attacks: {
+      charge: { windup: 1.2, recover: 2.0, repeats: 1, gap: 0 },
+      ring: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
+    },
+    enragedAttacks: { charge: { windup: 1.0, recover: 1.6 } },
+    ringBullets: [8, 12],
+  },
+  // Stage 2 boss: calls skeletons and raises pillars of light
+  king: {
+    id: 'king',
+    hp: 1000,
+    radius: 13 * SIZE.king,
+    speed: 20,
+    idle: 0.9,
+    color: 0xd8d0b0,
+    sequence: ['brood', 'thorns', 'aimed', 'thorns', 'ring'],
+    enragedSequence: ['brood', 'thorns', 'aimed', 'thorns', 'ring'],
+    attacks: {
+      brood: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
+      thorns: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
+      aimed: { windup: 0.8, recover: 1.0, repeats: 3, gap: 0.35 },
+      ring: { windup: 0.7, recover: 1.0, repeats: 1, gap: 0.35 },
+    },
+    enragedAttacks: { aimed: { repeats: 4 }, ring: { repeats: 2 } },
+    minion: { kind: 'skeleton', count: 2 },
+    ringBullets: [14, 18],
+    zones: [5, 7],
+    zoneColor: 0xfff1a8,
   },
 };
 

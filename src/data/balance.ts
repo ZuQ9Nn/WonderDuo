@@ -31,6 +31,7 @@ export const BALANCE = {
     respawnInvincible: 1.5, // s
     assistMax: 1.3, // a jump stretches up to this factor to clear a pit
   },
+  crumble: { delay: 0.6, gone: 3 }, // s: stepped on -> falls away -> comes back (stage 2)
   // Depth under the ledges (docs/tech/R9-parallax.md): how fast each layer follows the camera (1 = with the ground)
   parallax: {
     far: 0.35, // the land far below
@@ -81,6 +82,11 @@ export const BALANCE = {
     kobold: { moveTime: 2.2, windup: 0.4, keepMin: 120, keepMax: 160, stoneSpeed: 120, stoneRadius: 3, maxStones: 60 },
     bee: { swayHz: 5, swaySpeed: 45 },
     wolf: { stalkSpeed: 60, chargeRange: 150, windup: 0.4, chargeTime: 0.7, retreatTime: 0.6, retreatSpeed: 90 },
+    archer: { moveTime: 2.4, windup: 0.5, keepMin: 100, keepMax: 150 },
+    blackWolf: { stalkSpeed: 85, chargeRange: 110, windup: 0.4, chargeTime: 0.6, retreatTime: 0.7, retreatSpeed: 100 },
+    flank: 70, // px to the side of the player the black wolf runs for
+    orc: { guardTime: 2.2, openTime: 1.2, turnRate: (90 * Math.PI) / 180, blockCos: 0.5 }, // blocks beams within +-60 degrees
+    ogre: { range: 40, windup: 1, recover: 1.2, reach: 24, radius: 28 },
   },
   pickup: {
     coinLife: 8, // s
@@ -137,7 +143,8 @@ export const BALANCE = {
     clampMargin: 10,
     intro: 2, // s of invulnerability (GDD 7.2)
     contactDamage: 2, // a boss body or attack costs a full heart
-    maxSpiderlings: 6,
+    maxMinions: 6, // of one kind at a time
+    charge: { fraction: 0.4, margin: 22, shake: { px: 4, time: 0.3 } }, // the last part of the telegraph is the dash
     hitFlash: 0.06,
     enrageFlash: 0.5,
     enrageHitStop: 0.08,

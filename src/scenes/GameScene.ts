@@ -15,8 +15,7 @@ import { applyStageClear } from '../core/save';
 import { cellAt, parseStage, type ParsedStage } from '../core/stage-parser';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { STAGE1_ARENAS, STAGE1_GATE, STAGE1_CHESTS, stage1Map } from '../data/stages/stage1';
-import { STAGE1_LEGEND } from '../data/enemies';
+import { STAGES, type StageDef } from '../data/stages';
 import { Fx } from '../game/Fx';
 import { GameAudio } from '../game/GameAudio';
 import { getAudio } from '../game/AudioPlayer';
@@ -31,6 +30,7 @@ import { AimView } from '../game/AimView';
 import { KeyboardSource } from '../game/input/KeyboardSource';
 import { RightClickSource } from '../game/input/RightClickSource';
 import { setJumpButtonShown, setPullAnchor } from '../game/input/zones';
+import { CrumbleSystem } from '../game/CrumbleSystem';
 import { PlayerView } from '../game/PlayerView';
 import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
@@ -47,6 +47,8 @@ export class GameScene extends Phaser.Scene {
   private session!: GameData;
   private bus = new TypedEmitter<GameEvents>();
   private stage!: ParsedStage;
+  private def!: StageDef;
+  private crumble!: CrumbleSystem;
   private player!: PlayerView;
   private keyboard!: KeyboardSource;
   private stick!: DragStickSource;
@@ -109,12 +111,16 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const camera = setupWorldCamera(this, true, WORLD_ZOOM);
-    this.stage = parseStage(stage1Map);
+    const def = STAGES[this.session.stage];
+    if (!def) throw new Error(`stage ${this.session.stage} has no content yet`);
+    this.def = def;
+    this.stage = parseStage(def.map);
     const worldW = this.stage.cols * this.stage.tileSize;
     const worldH = this.stage.rows * this.stage.tileSize;
 
-    this.parallax = new ParallaxView(this); // the land far below, seen through the pits (R9)
-    buildStageView(this, this.stage);
+    this.parallax = new ParallaxView(this, def.far); // the land far below, seen through the pits (R9)
+    buildStageView(this, this.stage, def);
+    this.crumble = new CrumbleSystem(this, this.stage, def.tiles);
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
@@ -126,12 +132,12 @@ export class GameScene extends Phaser.Scene {
     const chestSpawns: ChestSpawn[] = [];
     const nextChest: Record<string, number> = {};
     for (const m of this.stage.markers) {
-      const kind = STAGE1_LEGEND[m.char];
+      const kind = def.legend[m.char];
       if (kind) spawns.push({ kind, at: m.at, spawned: false });
       if (m.char === 'S') this.addShopPad(m.at);
-      const arena = STAGE1_ARENAS.find((a) => a.marker === m.char);
+      const arena = def.arenas.find((a) => a.marker === m.char);
       if (arena) this.arenas.push({ def: arenaFromMarker(arena.kind, arena.boss, m.at, this.stage.tileSize, worldW, VIEW_W, VIEW_H), phase: 'waiting' });
-      const contents: readonly ChestContent[] | undefined = STAGE1_CHESTS[m.char];
+      const contents: readonly ChestContent[] | undefined = def.chests[m.char];
       if (contents) {
         const n = (nextChest[m.char] = (nextChest[m.char] ?? -1) + 1); // chests of one letter take the list in map order
         chestSpawns.push({ at: m.at, content: contents[n] ?? 'coin30' });
@@ -161,7 +167,7 @@ export class GameScene extends Phaser.Scene {
 
     const shake = (px: number, seconds: number) => this.cameras.main.shake(seconds * 1000, px / VIEW_W);
     new Fx(this, this.bus, { freeze: (seconds) => (this.gameTime = freeze(this.gameTime, seconds)), shake });
-    new GameAudio(this, this.bus, getAudio(this));
+    new GameAudio(this, this.bus, getAudio(this), def.music);
 
     this.camParams = {
       viewHeight: VIEW_H,
@@ -234,6 +240,7 @@ export class GameScene extends Phaser.Scene {
     const locked = this.director.immobilized; // dragon breath / tiger claws
 
     const feet = this.player.feet;
+    this.crumble.update(dt, this.jump.mode === 'ground' ? feet : null);
     const jumpRequest = this.consumeJumpRequest(intent);
     if (locked) {
       // The player holds still; any jump in progress is cancelled so nothing carries over the move
@@ -313,14 +320,14 @@ export class GameScene extends Phaser.Scene {
 
   /** Trees across the top of the mid-boss arena (map letter X): solid until that boss is defeated. */
   private buildGate(): void {
-    const cells = this.stage.markers.filter((m) => m.char === STAGE1_GATE.marker);
+    const cells = this.stage.markers.filter((m) => m.char === this.def.gate.marker);
     const first = cells[0];
     const last = cells[cells.length - 1];
     if (!first || !last) return;
     const t = this.stage.tileSize;
     const zone = this.add.zone((first.at.x + last.at.x) / 2, first.at.y, last.at.x - first.at.x + t, t); // one run on one row
     this.walls.add(zone);
-    const trees = cells.map((m, i) => this.add.image(m.at.x, m.at.y, 'tiles_forest', TILE.tree[i % 2] ?? 4).setDepth(1));
+    const trees = cells.map((m, i) => this.add.image(m.at.x, m.at.y, this.def.tiles, TILE.tree[i % 2] ?? 4).setDepth(1));
     this.gate = { zone, trees };
   }
 
@@ -334,7 +341,7 @@ export class GameScene extends Phaser.Scene {
   private onBossDefeated(kind: ArenaKind): void {
     const arena = this.arenas.find((a) => a.phase === 'locked');
     if (arena) arena.phase = 'cleared'; // the walls open and the camera follows again
-    if (kind === STAGE1_GATE.opensAfter) this.openGate();
+    if (kind === this.def.gate.opensAfter) this.openGate();
     if (kind === 'boss') this.finishStage();
   }
 
@@ -479,7 +486,7 @@ export class GameScene extends Phaser.Scene {
 
   private isPit(at: Vec2): boolean {
     const t = this.stage.tileSize;
-    return cellAt(this.stage, Math.floor(at.x / t), Math.floor(at.y / t)) === 'pit';
+    return cellAt(this.stage, Math.floor(at.x / t), Math.floor(at.y / t)) === 'pit' || this.crumble.isGone(at);
   }
 
   /** Solid floor with no pit in the surrounding tiles: a place to return to after a fall. */
@@ -487,7 +494,11 @@ export class GameScene extends Phaser.Scene {
     const t = this.stage.tileSize;
     const col = Math.floor(at.x / t);
     const row = Math.floor(at.y / t);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (cellAt(this.stage, col + dx, row + dy) === 'pit') return false;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (cellAt(this.stage, col + dx, row + dy) === 'pit' || this.crumble.has({ x: at.x + dx * t, y: at.y + dy * t })) return false;
+      }
+    }
     return cellAt(this.stage, col, row) === 'floor';
   }
 

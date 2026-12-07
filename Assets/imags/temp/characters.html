@@ -163,5 +163,81 @@ function witch(f) {
 defineSheet('boss_spider', 'characters', [spiderBoss(0), spiderBoss(1)]);
 defineSheet('boss_witch', 'characters', [witch(0), witch(1)]);
 
+// ---------- stage 2 ----------
+function redSlime(f) {
+  const p = new Pix(16, 16); const g = '#d8584a';
+  if (f === 0) { p.ellipse(8, 10, 7, 5, g); p.ellipse(8, 7, 5, 4, g); } else { p.ellipse(8, 11, 7.5, 4, g); p.ellipse(8, 8, 5.5, 3, g); }
+  const y = f === 0 ? 8 : 9;
+  p.rect(5, y, 2, 3, '#ffffff'); p.rect(9, y, 2, 3, '#ffffff'); p.rect(6, y + 1, 1, 2, OUTLINE); p.rect(10, y + 1, 1, 2, OUTLINE);
+  p.line(4, y - 2, 7, y - 1, '#7a1f1a'); p.line(12, y - 2, 9, y - 1, '#7a1f1a'); // angry brows
+  p.rect(7, y + 4, 2, 1, '#7a1f1a'); p.px(5, y - 3, '#ffd0c8');
+  return p.shade().outline();
+}
+function archer(f) {
+  const p = new Pix(16, 16); const sk = '#8a9a3a', cl = '#3a5a4a';
+  p.rect(4, 9, 6, 5, cl); p.rect(4, 13, 2, 2 - (f ? 1 : 0), sk); p.rect(8, 13, 2, 2 - (f ? 0 : 1), sk);
+  p.ellipse(7, 5.5, 4, 3.5, sk); p.tri(0, 3, 4, 3, 3, 6, sk);
+  p.tri(7, 0, 2, 4, 12, 4, '#7a2a2a'); // red hood
+  p.rect(8, 5, 2, 2, '#ffe14d'); p.px(9, 6, OUTLINE);
+  p.line(12, 3, 14, 8, '#a8743a'); p.line(14, 8, 12, 13, '#a8743a'); p.line(12, 3, 12, 13, '#e8e2d4'); // bow
+  p.line(f ? 7 : 9, 10, 15, 10, '#e8e2d4'); p.px(15, 10, '#9aa0aa'); // arrow, drawn back on frame 1
+  return p.shade().outline();
+}
+function blackWolf(f) {
+  const p = wolf(f), img = p.data(), d = img.data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] && !(d[i] > 200 && d[i + 2] < 120)) for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * 0.42 + (k === 2 ? 22 : 8);
+  p.ctx.putImageData(img, 0, 0);
+  p.rect(25, 6, 2, 1, '#ff3a3a'); // red eye
+  return p;
+}
+function orc(f) {
+  const p = new Pix(16, 16); const sk = '#5a8a5a', ar = '#6a6a7a';
+  p.rect(3, 8, 10, 6, ar); p.rect(3, 11, 10, 1, '#4a4a58'); p.rect(4, 13, 3, 2 - (f ? 1 : 0), sk); p.rect(9, 13, 3, 2 - (f ? 0 : 1), sk);
+  p.rect(1, 8, 3, 4, sk); p.rect(12, 8, 3, 4, sk);
+  p.ellipse(8, 5, 4.5, 4, sk); p.rect(4, 1, 8, 2, ar); // helmet
+  p.rect(5, 4, 2, 2, '#ff6a3a'); p.rect(9, 4, 2, 2, '#ff6a3a'); p.rect(6, 7, 4, 1, '#26361f'); p.px(6, 6, '#ffffff'); p.px(9, 6, '#ffffff'); // tusks
+  return p.shade().outline();
+}
+function ogre(f) {
+  const p = new Pix(24, 24); const sk = '#b0503a', cl = '#6a4a2a';
+  p.ellipse(11, 14, 7, 6, sk); p.rect(6, 16, 11, 4, cl); p.rect(7, 20, 3, 3 - (f ? 1 : 0), sk); p.rect(13, 20, 3, 3 - (f ? 0 : 1), sk);
+  p.ellipse(11, 7, 5, 4.5, sk); p.tri(7, 1, 9, 4, 6, 5, '#e8e2d4'); p.tri(15, 1, 13, 4, 16, 5, '#e8e2d4'); // horns
+  p.rect(8, 6, 2, 2, '#ffe14d'); p.rect(12, 6, 2, 2, '#ffe14d'); p.rect(9, 9, 5, 1, '#3a1a12'); p.px(9, 10, '#ffffff'); p.px(13, 10, '#ffffff');
+  const cy = f ? 1 : 4; p.rect(19, cy + 6, 2, 10, '#7a5232'); p.ellipse(20, cy + 4, 3.5, 5, '#8a5a2a'); p.px(18, cy + 2, '#e8e2d4'); p.px(22, cy + 5, '#e8e2d4'); // spiked club
+  p.rect(16, 13, 4, 3, sk);
+  return p.shade().outline();
+}
+function skeleton(f) {
+  const p = new Pix(16, 16); const b = '#e8e2d4';
+  p.ellipse(8, 5, 4, 3.8, b); p.rect(6, 8, 4, 2, b); p.rect(5, 4, 2, 2, OUTLINE); p.rect(9, 4, 2, 2, OUTLINE); p.px(5, 4, '#ff3a3a'); p.px(10, 4, '#ff3a3a');
+  p.rect(7, 10, 2, 4, b); for (const y of [10, 12]) p.rect(5, y, 6, 1, b);
+  p.rect(5, 13, 2, 3 - (f ? 1 : 0), b); p.rect(9, 13, 2, 3 - (f ? 0 : 1), b);
+  p.line(4, 10, 2, f ? 9 : 13, b); p.line(11, 10, 13, f ? 13 : 9, b);
+  return p.shade().outline();
+}
+function golem(f) {
+  const p = new Pix(48, 48); const st = '#8a8678', dk = '#6a665a', glow = f ? '#6ff0ff' : '#38c8e8';
+  const o = f ? 1 : 0;
+  p.rect(13, 36, 8, 10, dk); p.rect(27, 36, 8, 10, dk); // legs
+  p.rect(10, 16, 28, 22, st); p.rect(12, 30, 24, 2, dk); // torso
+  p.rect(2, 16 + o, 9, 9, st); p.rect(37, 16 + o, 9, 9, st); p.rect(3, 25 + o, 7, 9, dk); p.rect(38, 25 + o, 7, 9, dk); p.rect(1, 33 + o, 11, 9, st); p.rect(36, 33 + o, 11, 9, st); // arms + fists
+  p.rect(16, 4, 16, 13, st); p.rect(16, 4, 16, 2, '#a8a494'); p.rect(19, 9, 3, 2, glow); p.rect(26, 9, 3, 2, glow); p.rect(20, 13, 8, 1, dk);
+  p.ellipse(24, 23, 3.5, 3.5, glow); // core
+  p.line(14, 18, 18, 27, dk); p.line(33, 33, 29, 37, dk); p.rect(11, 16, 6, 2, '#4f7a47'); p.rect(2, 16 + o, 4, 2, '#4f7a47'); // cracks and moss
+  return p.shade().outline();
+}
+function king(f) {
+  const p = new Pix(40, 48); const robe = '#8a2a3a', trim = '#e8b93c', bone = '#e8e2d4';
+  const s = f ? 1 : 0;
+  p.tri(9 - s, 46, 31 + s, 46, 20, 20, robe); p.tri(5, 46, 35, 46, 20, 28, robe); p.rect(6 - s, 43, 28 + 2 * s, 3, trim); p.rect(18, 24, 4, 20, trim);
+  p.ellipse(20, 15, 7, 6.5, bone); p.rect(16, 19, 8, 3, bone); p.rect(16, 13, 3, 3, OUTLINE); p.rect(21, 13, 3, 3, OUTLINE); p.px(17, 14, '#6ff0ff'); p.px(22, 14, '#6ff0ff'); p.rect(18, 20, 1, 2, OUTLINE); p.rect(21, 20, 1, 2, OUTLINE);
+  p.rect(13, 6, 14, 3, trim); for (const x of [13, 19, 25]) p.tri(x, 6, x + 1, 1, x + 3, 6, trim); p.px(20, 7, '#ff3a3a'); // crown
+  p.rect(33, 10, 2, 34, '#a8743a'); p.ellipse(34, 8, 3.5, 3.5, f ? '#fff1a8' : '#ffffff'); p.rect(29, 28, 5, 3, bone); p.rect(6, 28, 4, 3, bone);
+  return p.shade().outline();
+}
+for (const [name, fn] of Object.entries({ redSlime, archer, blackWolf, orc, ogre, skeleton })) defineSheet(name, 'characters', [fn(0), fn(1)]);
+defineSheet('boss_golem', 'characters', [golem(0), golem(1)]);
+defineSheet('boss_king', 'characters', [king(0), king(1)]);
+
 showPreview(4);
 </script>

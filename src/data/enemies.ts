@@ -1,7 +1,9 @@
 import { SIZE } from './sizes';
 
-// Stage 1 grunts (GAME_FEEL 4.2). HP is in damage points: female tier-1 beam = 10 per hit.
-export type EnemyId = 'slime' | 'goblin' | 'kobold' | 'bee' | 'wolf' | 'spiderling';
+// Grunts of stages 1 and 2 (GAME_FEEL 4.2). HP is in damage points: female tier-1 beam = 10 per hit.
+export type EnemyId =
+  | 'slime' | 'goblin' | 'kobold' | 'bee' | 'wolf' | 'spiderling' // stage 1
+  | 'redSlime' | 'miniSlime' | 'archer' | 'blackWolf' | 'orc' | 'ogre' | 'skeleton'; // stage 2 (docs/tech/R10-stage2.md)
 
 export type EnemyDef = {
   id: EnemyId;
@@ -12,6 +14,9 @@ export type EnemyDef = {
   flying: boolean; // ignores pits
   radius: number; // hit circle, px (grows with SIZE)
   color: number;
+  sheet?: string; // art, when it is not the id
+  shot?: { speed: number; radius: number }; // bullets other than the kobold's stone
+  split?: EnemyId; // dies into two of these
 };
 
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
@@ -21,7 +26,16 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   bee: { id: 'bee', hp: 10, speed: 85, contactDamage: 1, coin: 8, flying: true, radius: 6 * SIZE.bee, color: 0xf2c94c },
   spiderling: { id: 'spiderling', hp: 10, speed: 75, contactDamage: 1, coin: 0, flying: false, radius: 5 * SIZE.spiderling, color: 0x3a1a4a },
   wolf: { id: 'wolf', hp: 30, speed: 140, contactDamage: 1, coin: 20, flying: false, radius: 10 * SIZE.wolf, color: 0x8a8f9a },
+  // Stage 2: about 1.3x the HP of stage 1
+  redSlime: { id: 'redSlime', hp: 26, speed: 65, contactDamage: 1, coin: 8, flying: false, radius: 7 * SIZE.redSlime, color: 0xd8584a, split: 'miniSlime' },
+  miniSlime: { id: 'miniSlime', hp: 10, speed: 85, contactDamage: 1, coin: 0, flying: false, radius: 5 * SIZE.miniSlime, color: 0xd8584a, sheet: 'redSlime' },
+  archer: { id: 'archer', hp: 26, speed: 55, contactDamage: 1, coin: 12, flying: false, radius: 8 * SIZE.archer, color: 0x8a9a3a, shot: { speed: 170, radius: 2.5 } },
+  blackWolf: { id: 'blackWolf', hp: 40, speed: 150, contactDamage: 1, coin: 18, flying: false, radius: 10 * SIZE.blackWolf, color: 0x3a3a48 },
+  orc: { id: 'orc', hp: 52, speed: 40, contactDamage: 1, coin: 18, flying: false, radius: 8 * SIZE.orc, color: 0x5a8a5a },
+  ogre: { id: 'ogre', hp: 80, speed: 35, contactDamage: 1, coin: 30, flying: false, radius: 10 * SIZE.ogre, color: 0xb0503a },
+  skeleton: { id: 'skeleton', hp: 14, speed: 60, contactDamage: 1, coin: 0, flying: false, radius: 7 * SIZE.skeleton, color: 0xe8e2d4 },
 };
 
 // Marker letters used in stage maps (DETAILED_DESIGN 7.1)
 export const STAGE1_LEGEND: Record<string, EnemyId> = { s: 'slime', g: 'goblin', k: 'kobold', b: 'bee', w: 'wolf' };
+export const STAGE2_LEGEND: Record<string, EnemyId> = { r: 'redSlime', a: 'archer', v: 'blackWolf', o: 'orc', G: 'ogre' };

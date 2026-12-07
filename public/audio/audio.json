@@ -5,6 +5,7 @@
     "characterSelect": "",
     "settings": "",
     "stage1": "",
+    "stage2": "",
     "boss": "",
     "result": ""
   },
@@ -29,6 +30,7 @@
     "transform": "",
     "bossIntro": "",
     "bossEnrage": "",
+    "bossWarn": "",
     "explosion": "",
     "heartbeat": "",
     "clear": "",
