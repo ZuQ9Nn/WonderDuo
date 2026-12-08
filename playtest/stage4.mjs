@@ -44,6 +44,13 @@ export default [
   shot('grunts'),
   { name: 'clear', action: 'eval', code: calm },
 
+  // --- a felled office zombie warns that it will get up ---
+  { name: 'fell a clerk', action: 'eval', code: `const d = ${D}; d.enemies.create({ kind: 'clerk', at: { x: ${g}.player.feet.x, y: ${g}.player.feet.y - 80 }, spawned: true }); const e = d.enemies.list.at(-1); d.onKill(d.enemies.hit(e.id, 999, { x: 0, y: -1 }), true);` },
+  { name: 'lie', action: 'wait', ms: 300 },
+  { name: 'it lies', action: 'expect', expect: { expression: `${D}.enemies.list.at(-1).ai.phase === 'down'`, equals: true } },
+  ...hold('revive-warning'),
+  { name: 'clear again', action: 'eval', code: calm },
+
   // --- stitched giant ---
   { name: 'mid boss', action: 'eval', code: `${calm} ${g}.camState = { y: 82 * 16, bestY: 82 * 16 }; ${to(15, 98)}` },
   step('the giant is here', `${D}.boss.def?.id === 'giant'`),

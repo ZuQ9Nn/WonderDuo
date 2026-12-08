@@ -88,7 +88,7 @@ export const BALANCE = {
     flank: 70, // px to the side of the player the black wolf runs for
     orc: { guardTime: 2.2, openTime: 1.2, turnRate: (90 * Math.PI) / 180, blockCos: 0.5 }, // blocks beams within +-60 degrees
     ogre: { range: 40, windup: 1, recover: 1.2, reach: 24, radius: 28 },
-    risen: { down: 1.5 }, // s a zombie lies before it gets up
+    risen: { down: 1.5, blink: 0.6 }, // s a zombie lies before it gets up; it blinks red for the last `blink` s
     bat: { swayHz: 7, swaySpeed: 70 },
     ghost: { shown: 2.4, hidden: 1.4, hiddenSpeedFactor: 1.4 },
     pumpkin: { moveTime: 2.8, windup: 0.6, keepMin: 90, keepMax: 140 },

@@ -43,6 +43,7 @@ export class GameAudio {
     bus.on('boss-dying', () => audio.stopBgm());
     bus.on('boss-explosion', sfx('explosion'));
     bus.on('boss-ended', () => audio.playBgm(music));
+    bus.on('revive-warn', sfx('bossWarn'));
     bus.on('boss-warn', sfx('bossWarn')); // GAME_FEEL 8: a high warning before a boss attack
     bus.on('hearts-changed', ({ half }) => this.setHeartbeat(half <= BALANCE.fx.lowHalfHearts));
 

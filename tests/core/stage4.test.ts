@@ -4,6 +4,7 @@ import { initialBoss, stepBoss, type BossState } from '../../src/core/boss';
 import { carAt } from '../../src/core/cars';
 import { BALANCE } from '../../src/data/balance';
 import { BOSSES } from '../../src/data/bosses';
+import { stage4Map } from '../../src/data/stages/stage4';
 import type { EnemyId } from '../../src/data/enemies';
 
 const dt = 1 / 60;
@@ -22,6 +23,13 @@ describe('runaway cars', () => {
     expect(carAt(0, 0, 260, p)).toEqual({ warn: false, progress: null });
     expect(carAt(p.idle + 0.1, 0, 260, p).warn).toBe(true);
     expect(carAt(p.idle + p.warn + 0.5, 0, 260, p).progress).toBeCloseTo((0.5 * p.speed) / 260);
+  });
+});
+
+describe('stage 4 roads', () => {
+  it('is wide enough to step out of the car\'s way', () => {
+    const narrow = stage4Map.flatMap((row) => row.match(/-+/g) ?? []).filter((r) => r.length < 8);
+    expect(narrow).toEqual([]);
   });
 });
 

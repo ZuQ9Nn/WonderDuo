@@ -119,7 +119,7 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
     case 'clerkRisen':
     case 'risen':
       if (s.phase === 'down') {
-        if (s.t < A.risen.down) return { state: s, out: out({ intangible: true, squish: 0.6 }) };
+        if (s.t < A.risen.down) return { state: s, out: out({ intangible: true, squish: 0.6, telegraph: s.t >= A.risen.down - A.risen.blink }) };
         s.phase = 'move';
       }
       return { state: s, out: out({ velocity: scale(toward(self, target), speed) }) };

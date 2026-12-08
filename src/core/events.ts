@@ -61,6 +61,7 @@ export type GameEvents = {
   'player-landed': undefined;
   'player-fell': undefined;
   'boss-warn': undefined; // a boss attack telegraph begins
+  'revive-warn': undefined; // a zombie fell but will get up
   'boss-enraged': undefined;
   'boss-dying': undefined;
   'boss-explosion': { pos: Vec2 };

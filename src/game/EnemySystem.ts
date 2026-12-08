@@ -86,7 +86,9 @@ export class EnemySystem {
       e.ai = state;
       body.setVelocity(out.velocity.x, out.velocity.y);
       e.intangible = out.intangible;
-      e.visual.setAlpha(out.intangible && !out.stone ? 0.35 : 1);
+      const lying = e.ai.phase === 'down'; // not dead yet: keep it solid and mark it
+      e.visual.setAlpha(out.intangible && !out.stone && !lying ? 0.35 : 1);
+      if (lying) this.drawAlert(e.pos.x, e.pos.y - e.def.radius * 2 - 10 - Math.abs(Math.sin(this.scene.time.now / 120)) * 3);
       if (out.stone) e.visual.anims.pause();
       else if (e.visual.anims.isPaused) e.visual.anims.resume();
       if (out.drop) this.puddles.push({ pos: { ...e.pos }, life: BALANCE.poison.life, view: this.scene.add.circle(e.pos.x, e.pos.y, BALANCE.poison.radius, 0x9ad83a, 0.45).setDepth(0.5) });
@@ -116,6 +118,12 @@ export class EnemySystem {
       e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
     }
+  }
+
+  /** A bouncing "!" with its bottom at about (x, y + 5). */
+  private drawAlert(x: number, y: number): void {
+    this.marks.fillStyle(0x1a1428).fillRect(x - 3, y - 8, 6, 10).fillRect(x - 3, y + 2, 6, 5);
+    this.marks.fillStyle(0xffd23a).fillRect(x - 2, y - 7, 4, 8).fillRect(x - 2, y + 3, 4, 3);
   }
 
   private updatePuddles(dt: number, player: Vec2, onPoison: () => void): void {

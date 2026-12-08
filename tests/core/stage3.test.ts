@@ -32,6 +32,7 @@ describe('stage 3 grunts', () => {
     expect(outs[0]?.intangible).toBe(true);
     expect(outs[0]?.velocity).toEqual({ x: 0, y: 0 });
     expect(outs.at(-1)?.intangible).toBe(false);
+    expect(outs.some((o) => o.intangible && o.telegraph)).toBe(true); // blinks before it gets up
   });
 
   it('a ghost fades in and out', () => {
