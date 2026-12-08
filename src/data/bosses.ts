@@ -1,8 +1,8 @@
 import type { EnemyId } from './enemies';
 import { SIZE } from './sizes';
 
-// Mid-bosses and bosses of stages 1 to 4 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
-export type BossId = 'spider' | 'witch' | 'golem' | 'king' | 'knight' | 'count' | 'giant' | 'reaper';
+// Mid-bosses and bosses of stages 1 to 5 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
+export type BossId = 'spider' | 'witch' | 'golem' | 'king' | 'knight' | 'count' | 'giant' | 'reaper' | 'tank' | 'mecha' | 'brain';
 export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call' | 'charge' | 'throw' | 'fan' | 'scatter' | 'dive' | 'quake';
 
 export type AttackDef = {
@@ -32,6 +32,8 @@ export type BossDef = {
   zoneColor?: number; // what comes out of the marks
   fanBullets?: readonly [number, number];
   thrown?: { sheet: string; radius: number; range: number; count: readonly [number, number] }; // 'throw' (default: the knight's head)
+  then?: BossId; // on death this form appears on the spot; only the last form ends the fight
+  eyeOnly?: boolean; // the eye is shut while idle: it can be hurt only while attacking
 };
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -181,6 +183,73 @@ export const BOSSES: Record<BossId, BossDef> = {
     thrown: { sheet: 'scythe', radius: 10, range: 180, count: [1, 2] },
     zones: [6, 8],
     zoneColor: 0x6a2a8a,
+  },
+  // Stage 5 mid-boss: a walking tank that charges, shells marked spots and sprays fans
+  tank: {
+    id: 'tank',
+    hp: 1000,
+    radius: 22 * SIZE.tank,
+    speed: 25,
+    idle: 1.0,
+    color: 0x5a7a5a,
+    sequence: ['charge', 'thorns', 'fan', 'thorns'],
+    enragedSequence: ['charge', 'thorns', 'fan', 'thorns'],
+    attacks: {
+      charge: { windup: 1.1, recover: 1.8, repeats: 1, gap: 0 },
+      thorns: { windup: 1.0, recover: 1.0, repeats: 1, gap: 0 },
+      fan: { windup: 0.8, recover: 1.0, repeats: 2, gap: 0.5 },
+    },
+    enragedAttacks: { fan: { repeats: 3 } },
+    zones: [5, 8],
+    zoneColor: 0xff8a2a,
+    fanBullets: [5, 7],
+  },
+  // Last boss, first form: the armour. The eye behind it cannot be reached until the armour is broken
+  mecha: {
+    id: 'mecha',
+    hp: 1200,
+    radius: 26 * SIZE.mecha,
+    speed: 25,
+    idle: 0.9,
+    color: 0x6a7488,
+    sequence: ['aimed', 'thorns', 'brood', 'fan', 'charge'],
+    enragedSequence: ['aimed', 'thorns', 'charge', 'brood', 'fan', 'charge'],
+    attacks: {
+      aimed: { windup: 0.8, recover: 1.0, repeats: 3, gap: 0.35 },
+      thorns: { windup: 0.9, recover: 1.0, repeats: 1, gap: 0 },
+      brood: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
+      fan: { windup: 0.7, recover: 1.0, repeats: 2, gap: 0.5 },
+      charge: { windup: 1.1, recover: 1.6, repeats: 1, gap: 0 },
+    },
+    enragedAttacks: { aimed: { repeats: 4 }, fan: { repeats: 3 } },
+    minion: { kind: 'drone', count: 2 },
+    zones: [5, 7],
+    zoneColor: 0x4ae8ff,
+    fanBullets: [5, 7],
+    then: 'brain',
+  },
+  // Last boss, second form: a huge brain and eye
+  brain: {
+    id: 'brain',
+    hp: 900,
+    radius: 24 * SIZE.brain,
+    speed: 15,
+    idle: 1.6,
+    color: 0xd87a9a,
+    sequence: ['ring', 'aimed', 'thorns', 'fan'],
+    enragedSequence: ['ring', 'thorns', 'fan', 'ring', 'aimed', 'thorns'],
+    attacks: {
+      ring: { windup: 0.8, recover: 1.4, repeats: 2, gap: 0.4 },
+      aimed: { windup: 0.8, recover: 1.4, repeats: 4, gap: 0.3 },
+      thorns: { windup: 0.9, recover: 1.4, repeats: 1, gap: 0 },
+      fan: { windup: 0.8, recover: 1.4, repeats: 2, gap: 0.5 },
+    },
+    enragedAttacks: { ring: { repeats: 3 }, fan: { repeats: 3 } },
+    eyeOnly: true,
+    ringBullets: [12, 16],
+    zones: [6, 9],
+    zoneColor: 0xff4ad0,
+    fanBullets: [7, 9],
   },
 };
 

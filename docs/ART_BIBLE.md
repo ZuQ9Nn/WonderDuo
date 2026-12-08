@@ -155,6 +155,12 @@
 | characters | `boss_giant` `boss_reaper` `scythe` `car` | ステージ4。48×48 / 32×48 / 24×24(1コマ)/ 40×24(色違い2コマ) |
 | backgrounds | `tiles_city` `far_city` | ステージ4。タイルは `tiles_forest` と同じ並び + 13・14番 = 道路の2行 |
 | ui | `thumb_city` | ステージ4のサムネイル |
+| characters | `mechaSlime` `mechaWolf` `mechaOgre` `drone` `trooper` | ステージ5ザコ。2コマ |
+| characters | `boss_tank` `boss_mecha` `boss_brain` | ステージ5。`boss_brain` は目を閉じた2コマ + 開いた2コマ |
+| backgrounds | `tiles_cyber` `far_cyber` `blueprint` | ステージ5。`blueprint` はラスボスの部屋の設計図(4種) |
+| ui | `thumb_cyber` | ステージ5のサムネイル |
+| backgrounds | `end_bg` `end_plan`(`ending.html`) | エンディング。180×200 が6枚と、設計図の台紙 96×56 |
+| characters | `people` `beasts` | エンディング。研究者と元の人間2人 / 虎と竜 |
 | backgrounds | `tiles_forest` | 16×16、13種(草4・木2・崖の縁・崖の面2種・谷の底・ひび割れ・橋・崖の下端) |
 | backgrounds | `far_forest` `clouds` | 視差の層。遠景 128×128、雲 128×192。上下左右に繰り返せる |
 | items | `coin` `crystal` `pickup_heart` `chests` `beams` `crescents` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開)、三日月の波動48×16(虎16/36/36・龍16/36/48) |

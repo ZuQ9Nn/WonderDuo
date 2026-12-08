@@ -5,7 +5,7 @@ import type { ArenaDef } from '../core/arena';
 import type { GameEvents, TypedEmitter } from '../core/events';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { BOSS_COUNTS, BOSSES, type BossAttackId, type BossDef } from '../data/bosses';
+import { BOSS_COUNTS, BOSSES, type BossAttackId, type BossDef, type BossId } from '../data/bosses';
 import type { EnemyId } from '../data/enemies';
 import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
@@ -511,6 +511,7 @@ export class BossSystem {
     else if (blinkRed || glow) this.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (this.stunned) this.visual.setTint(0x8890c0).setTintMode(Phaser.TintModes.MULTIPLY); // dazed: hit it now
     else this.visual.clearTint();
+    if (def.eyeOnly) this.visual.play(this.state?.phase === 'idle' || intro ? 'brain-idle' : 'brain-open', true);
     if (def.id === 'count') this.visual.play(this.state?.attack === 'dive' ? 'countBat-idle' : 'count-idle', true);
     this.visual.setFlipX(this.dir < 0).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
     this.shadow.setPosition(this.pos.x, this.pos.y).setAlpha(this.hidden ? 0 : 1);
@@ -521,12 +522,13 @@ export class BossSystem {
   private die(): void {
     this.dying = true;
     this.hidden = false;
-    this.bus.emit('boss-dying', undefined);
+    const next = this.def?.then;
+    if (!next) this.bus.emit('boss-dying', undefined);
     this.bullets.clear();
     this.hooks.clearMinions();
     this.hooks.invincibleFor(4);
     this.hooks.shake(BALANCE.boss.deathShake.px, BALANCE.boss.deathShake.time);
-    this.hooks.slowTime(BALANCE.boss.deathSlow.time, BALANCE.boss.deathSlow.scale);
+    if (!next) this.hooks.slowTime(BALANCE.boss.deathSlow.time, BALANCE.boss.deathSlow.scale);
     for (const th of this.threads) th.view.destroy();
     this.threads.length = 0;
     this.thornLeft = 0;
@@ -537,7 +539,16 @@ export class BossSystem {
     this.bus.emit('boss-hp-changed', { hp: 0, max: this.def?.hp ?? 0 });
     const ex = BALANCE.boss.explosions;
     for (let i = 0; i < ex.count; i++) this.scene.time.delayedCall(i * ex.gap * 1000, () => this.explode());
-    this.scene.time.delayedCall((ex.count * ex.gap + BALANCE.boss.resultDelay) * 1000, () => this.finish());
+    this.scene.time.delayedCall((ex.count * ex.gap + BALANCE.boss.resultDelay) * 1000, () => (next ? this.transform(next) : this.finish()));
+  }
+
+  /** The broken armour falls away and the next form rises where it stood. */
+  private transform(next: BossId): void {
+    const arena = this.arena;
+    if (!arena) return;
+    this.visual?.destroy();
+    this.shadow?.destroy();
+    this.start({ ...arena, boss: next, bossAt: { ...this.pos } });
   }
 
   private explode(): void {

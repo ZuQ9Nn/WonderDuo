@@ -3,7 +3,7 @@ import { Biquad, Reverb, SAMPLE_RATE, decay, env, fm, midiToHz, noise, saw, sine
 // BGM: a modern-sounding sequencer. Instruments are small synth models (FM e-piano and bells, flute, detuned-saw strings,
 // brass, plucked bass), drums are filtered noise and sine thumps, and the mix goes through a stereo reverb.
 // Notes are text, one token per 8th note: "e5" a note, "c4+e4+g4" a chord, "." a rest, "-" keep going.
-export type BgmId = 'title' | 'select' | 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'boss' | 'result';
+export type BgmId = 'title' | 'select' | 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'stage5' | 'boss' | 'result';
 export type Stereo = { left: Float32Array; right: Float32Array };
 
 type Inst = 'lead' | 'flute' | 'epiano' | 'bell' | 'pad' | 'strings' | 'brass' | 'bass' | 'pizz';
@@ -85,6 +85,9 @@ const TITLE_MELODY = bars(['c5 - g4 - - e5 - -', '- - - - - d5 - -', 'c5 - - - -
 const SELECT: Chord[] = [['c', 'maj'], ['g', 'maj'], ['a', 'min'], ['f', 'maj'], ['c', 'maj'], ['g', 'maj'], ['f', 'maj'], ['g', 'maj']];
 const RESULT: Chord[] = [['c', 'maj'], ['f', 'maj'], ['g', 'maj'], ['c', 'maj'], ['a', 'min'], ['f', 'maj'], ['g', 'maj'], ['c', 'maj']];
 
+// Stage 5 (the city of the future): D minor, arpeggios like machinery under a wide, rising melody
+const CYBER: Chord[] = [['d', 'min'], ['d', 'min'], ['a#', 'maj'], ['c', 'maj'], ['d', 'min'], ['f', 'maj'], ['g', 'min'], ['a', 'maj'], ['a#', 'maj'], ['c', 'maj'], ['a', 'min'], ['d', 'min'], ['g', 'min'], ['a#', 'maj'], ['a', 'maj'], ['a', 'maj']];
+const CYBER_MELODY = bars(['d5 - - - a5 - - -', 'g5 - f5 - e5 - f5 -', 'd5 - - - f5 - a#5 -', 'g5 - - - - - e5 -', 'a5 - - - d6 - - -', 'c6 - a5 - f5 - a5 -', 'a#5 - - g5 d5 - g5 -', 'e5 - - - c#5 - . .', 'f5 - a#5 - d6 - - -', 'e6 - - c6 g5 - - -', 'c6 - - a5 e5 - a5 -', 'd6 - - - - - a5 -', 'a#5 - a5 - g5 - d5 -', 'f5 - - d5 a#4 - d5 -', 'e5 - a5 - c#6 - - -', 'a5 - - - - - . .']);
 export const TRACKS: Record<BgmId, Track> = {
   // Stage 1 (forest): G major, 154 BPM like the reference video. Melody on a horn-like brass, doubled an octave up;
   // a driving 8th-note bass pedal and a repeated 5th above (no up-and-down arpeggios)
@@ -142,6 +145,19 @@ export const TRACKS: Record<BgmId, Track> = {
       { inst: 'bass', vol: 0.34, pan: 0, notes: bars(each(CITY, (c) => bassBar(c, 2, 'r r f r r r f r'))) },
     ],
     drums: loop('k h s h k k s h', 16),
+  },
+  stage5: {
+    bpm: 158,
+    reverb: 0.3,
+    drumVol: 0.85,
+    lines: [
+      { inst: 'lead', vol: 0.2, pan: 0, notes: CYBER_MELODY },
+      { inst: 'bell', vol: 0.1, pan: 0.3, notes: shift(CYBER_MELODY, 12) },
+      { inst: 'pad', vol: 0.15, pan: -0.15, notes: bars(each(CYBER, (c) => padBar(c, 3))) },
+      { inst: 'pizz', vol: 0.15, pan: -0.35, notes: bars(each(CYBER, (c) => arpBar(c, 4, [0, 1, 2, 0, 1, 2, 0, 1]))) },
+      { inst: 'bass', vol: 0.34, pan: 0, notes: bars(each(CYBER, (c) => bassBar(c, 2, 'r r r f r r f r'))) },
+    ],
+    drums: loop('k h s h k h s k', 16),
   },
   // Boss: D minor, about 122 BPM; low strings and brass, taiko-like drums
   boss: {

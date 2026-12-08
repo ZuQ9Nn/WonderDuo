@@ -44,6 +44,7 @@ export function hitBoss(prev: BossState, id: BossId, amount: number): { state: B
   if (prev.phase === 'intro' || prev.phase === 'dead') return { state: prev, enragedNow: false, died: false };
   if (prev.phase === 'act' && prev.attack === 'scatter') return { state: prev, enragedNow: false, died: false }; // flying as bats
   const def = BOSSES[id];
+  if (def.eyeOnly && prev.phase === 'idle') return { state: prev, enragedNow: false, died: false }; // the eye is shut
   const hp = Math.max(0, prev.hp - amount);
   if (hp <= 0) return { state: { ...prev, hp, phase: 'dead', t: 0, attack: null }, enragedNow: false, died: true };
   const enragedNow = !prev.enraged && hp <= def.hp / 2;

@@ -71,6 +71,30 @@
     "rows": 1,
     "count": 1
   },
+  "tiles_cyber": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 6,
+    "rows": 3,
+    "count": 13
+  },
+  "far_cyber": {
+    "category": "backgrounds",
+    "frameW": 128,
+    "frameH": 128,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "blueprint": {
+    "category": "backgrounds",
+    "frameW": 24,
+    "frameH": 18,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
   "hero_tiger": {
     "category": "characters",
     "frameW": 24,
@@ -359,6 +383,102 @@
     "rows": 1,
     "count": 2
   },
+  "mechaSlime": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "mechaWolf": {
+    "category": "characters",
+    "frameW": 32,
+    "frameH": 20,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "mechaOgre": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 24,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "drone": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "trooper": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_tank": {
+    "category": "characters",
+    "frameW": 56,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_mecha": {
+    "category": "characters",
+    "frameW": 64,
+    "frameH": 72,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_brain": {
+    "category": "characters",
+    "frameW": 64,
+    "frameH": 64,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
+  "people": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 24,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "beasts": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "end_bg": {
+    "category": "backgrounds",
+    "frameW": 180,
+    "frameH": 200,
+    "cols": 3,
+    "rows": 2,
+    "count": 6
+  },
+  "end_plan": {
+    "category": "backgrounds",
+    "frameW": 96,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
   "shop_pad": {
     "category": "items",
     "frameW": 32,
@@ -520,6 +640,14 @@
     "count": 1
   },
   "thumb_city": {
+    "category": "ui",
+    "frameW": 72,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "thumb_cyber": {
     "category": "ui",
     "frameW": 72,
     "frameH": 56,

@@ -1,11 +1,12 @@
 import { SIZE } from './sizes';
 
-// Grunts of stages 1 to 4 (GAME_FEEL 4.2). HP is in damage points: female tier-1 beam = 10 per hit.
+// Grunts of stages 1 to 5 (GAME_FEEL 4.2). HP is in damage points: female tier-1 beam = 10 per hit.
 export type EnemyId =
   | 'slime' | 'goblin' | 'kobold' | 'bee' | 'wolf' | 'spiderling' // stage 1
   | 'redSlime' | 'miniSlime' | 'archer' | 'blackWolf' | 'orc' | 'ogre' | 'skeleton' // stage 2 (docs/tech/R10-stage2.md)
   | 'zombie' | 'risen' | 'bat' | 'ghost' | 'armor' | 'pumpkin' // stage 3 (R11-stage3.md)
-  | 'clerk' | 'clerkRisen' | 'crow' | 'gargoyle' | 'poisonSlime' | 'stitched'; // stage 4 (R12-stage4.md)
+  | 'clerk' | 'clerkRisen' | 'crow' | 'gargoyle' | 'poisonSlime' | 'stitched' // stage 4 (R12-stage4.md)
+  | 'mechaSlime' | 'mechaWolf' | 'mechaOgre' | 'drone' | 'trooper'; // stage 5 (R13-stage5.md)
 
 export type EnemyDef = {
   id: EnemyId;
@@ -51,6 +52,12 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   gargoyle: { id: 'gargoyle', hp: 56, speed: 75, contactDamage: 1, coin: 18, flying: true, radius: 7 * SIZE.gargoyle, color: 0x8a8a9a },
   poisonSlime: { id: 'poisonSlime', hp: 40, speed: 65, contactDamage: 1, coin: 12, flying: false, radius: 7 * SIZE.poisonSlime, color: 0x9ad83a },
   stitched: { id: 'stitched', hp: 96, speed: 40, contactDamage: 1, coin: 28, flying: false, radius: 10 * SIZE.stitched, color: 0x6a9a7a },
+  // Stage 5: a little above stage 4
+  mechaSlime: { id: 'mechaSlime', hp: 48, speed: 70, contactDamage: 1, coin: 12, flying: false, radius: 7 * SIZE.mechaSlime, color: 0x8ac8d8, shot: { speed: 130, radius: 3 } },
+  mechaWolf: { id: 'mechaWolf', hp: 56, speed: 165, contactDamage: 1, coin: 18, flying: false, radius: 10 * SIZE.mechaWolf, color: 0x9aa4b8 },
+  mechaOgre: { id: 'mechaOgre', hp: 115, speed: 38, contactDamage: 1, coin: 30, flying: false, radius: 10 * SIZE.mechaOgre, color: 0x7a8498 },
+  drone: { id: 'drone', hp: 28, speed: 70, contactDamage: 1, coin: 12, flying: true, radius: 6 * SIZE.drone, color: 0x6ae8ff, shot: { speed: 130, radius: 3 } },
+  trooper: { id: 'trooper', hp: 56, speed: 50, contactDamage: 1, coin: 18, flying: false, radius: 8 * SIZE.trooper, color: 0x5a6a8a, shot: { speed: 140, radius: 3, spread: 3 } },
 };
 
 // Marker letters used in stage maps (DETAILED_DESIGN 7.1)
@@ -58,3 +65,4 @@ export const STAGE1_LEGEND: Record<string, EnemyId> = { s: 'slime', g: 'goblin',
 export const STAGE2_LEGEND: Record<string, EnemyId> = { r: 'redSlime', a: 'archer', v: 'blackWolf', o: 'orc', G: 'ogre' };
 export const STAGE3_LEGEND: Record<string, EnemyId> = { z: 'zombie', t: 'bat', h: 'ghost', m: 'armor', p: 'pumpkin' };
 export const STAGE4_LEGEND: Record<string, EnemyId> = { c: 'clerk', k: 'crow', y: 'gargoyle', q: 'poisonSlime', n: 'stitched' };
+export const STAGE5_LEGEND: Record<string, EnemyId> = { u: 'mechaSlime', v: 'mechaWolf', o: 'mechaOgre', f: 'drone', t: 'trooper' };

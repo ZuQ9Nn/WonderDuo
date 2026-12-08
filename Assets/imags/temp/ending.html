@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WonderDuo temp art: ending pictures</title>
+<body style="background:#222;margin:0"><div id="preview"></div>
+<script src="pixel-lib.js"></script>
+<script>
+// The ending, told in pictures only (GDD 7.9). Six 180x200 backgrounds; the game moves the characters on top.
+const { Pix, defineSheet, showPreview, mix, dark } = PixLib;
+const W = 180, H = 200;
+let seed = 1; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const sky = (p, top, bottom, h) => { for (let y = 0; y < h; y += 4) p.rect(0, y, W, 4, mix(top, bottom, y / h)); };
+
+function oldCity() { // a bright city, full of lit windows and trees
+  const p = new Pix(W, H); sky(p, '#5ab0f0', '#d8f0ff', 160); seed = 11;
+  for (const [x, y] of [[20, 22], [118, 36], [150, 16]]) { p.ellipse(x, y, 16, 6, '#ffffff'); p.ellipse(x + 10, y - 4, 10, 6, '#ffffff'); }
+  for (let x = 0; x < W; x += 24) {
+    const h = 50 + Math.floor(rnd() * 70), c = ['#c8d8e8', '#e8d8c0', '#b8c8e0'][Math.floor(rnd() * 3)];
+    p.rect(x, 160 - h, 20, h, c); p.rect(x, 160 - h, 20, 2, '#ffffff');
+    for (let y = 166 - h; y < 150; y += 9) for (let i = x + 3; i < x + 17; i += 6) p.rect(i, y, 3, 5, '#4a7ab0');
+  }
+  for (let x = 12; x < W; x += 42) { p.rect(x - 1, 150, 3, 12, '#7a5232'); p.ellipse(x, 146, 8, 8, '#4a9a4a'); p.ellipse(x - 2, 143, 4, 4, '#6ac06a'); }
+  p.rect(0, 160, W, 40, '#9aa0aa'); p.rect(0, 160, W, 2, '#e8ecf4'); for (let x = 6; x < W; x += 28) p.rect(x, 188, 14, 2, '#ffffff');
+  return p;
+}
+function burning() { // the same city, broken and on fire
+  const p = new Pix(W, H); sky(p, '#1a0a14', '#c8502a', 160); seed = 11;
+  for (let x = 0; x < W; x += 24) {
+    const h = 50 + Math.floor(rnd() * 70); rnd();
+    const top = 160 - h * 0.75;
+    p.rect(x, top, 20, 160 - top, '#241820'); p.tri(x, top, x + 12, top, x, top - 16, '#241820');
+    for (let y = top + 8; y < 150; y += 11) if (rnd() < 0.5) p.rect(x + 4 + Math.floor(rnd() * 10), y, 3, 5, '#ff9a3a');
+  }
+  for (let x = 4; x < W; x += 20) { const h = 8 + rnd() * 16; p.tri(x, 164, x + 7, 164 - h, x + 14, 164, '#ff6a2a'); p.tri(x + 3, 164, x + 7, 164 - h / 2, x + 11, 164, '#ffe14d'); }
+  p.rect(0, 162, W, 38, '#1a1218'); for (let i = 0; i < 60; i++) p.rect(Math.floor(rnd() * W), 162 + Math.floor(rnd() * 34), 2 + Math.floor(rnd() * 6), 2, '#4a3038');
+  return p;
+}
+function wallAndFloor(wall, floor) {
+  const p = new Pix(W, H); p.rect(0, 0, W, 160, wall);
+  for (let x = 0; x < W; x += 30) p.rect(x, 0, 1, 160, dark(wall, 0.3));
+  for (let y = 24; y < 160; y += 40) p.rect(0, y, W, 1, dark(wall, 0.3));
+  p.rect(0, 160, W, 40, floor); p.rect(0, 160, W, 2, '#8a94a8'); for (let x = 0; x < W; x += 20) p.line(x, 162, x - 12, 199, dark(floor, 0.3));
+  return p;
+}
+function laboratory() { // three glass tanks of green light
+  const p = wallAndFloor('#1c2c3a', '#2a3442');
+  p.rect(0, 12, W, 4, '#4a5268');
+  for (const cx of [40, 90, 140]) {
+    p.rect(cx - 2, 16, 4, 36, '#4a5268');
+    p.rect(cx - 19, 52, 38, 96, '#1f6a5a'); p.ellipse(cx, 54, 19, 7, '#2a8a72'); p.rect(cx - 15, 58, 3, 84, '#4ac8a0');
+    p.rect(cx - 22, 146, 44, 14, '#5a6480'); p.rect(cx - 22, 146, 44, 3, '#8a94a8'); p.rect(cx - 22, 44, 44, 7, '#5a6480'); p.rect(cx - 4, 151, 8, 3, '#ff4ad0');
+  }
+  return p;
+}
+function operating() { // a table, a lamp, cables to an empty dock
+  const p = wallAndFloor('#241c34', '#2e2a3c');
+  p.rect(50, 0, 4, 40, '#4a5268'); p.tri(34, 56, 52, 36, 70, 56, '#8a94a8'); p.tri(40, 58, 12, 136, 92, 136, 'rgba(255,240,180,0.12)');
+  p.rect(20, 144, 66, 8, '#c8d0e0'); p.rect(26, 152, 6, 12, '#5a6480'); p.rect(74, 152, 6, 12, '#5a6480');
+  p.rect(98, 56, 60, 108, '#17121f'); p.rect(98, 56, 60, 4, '#5a6480'); p.rect(94, 160, 68, 6, '#5a6480');
+  for (const [x, y] of [[98, 70], [98, 100], [158, 70], [158, 110]]) p.line(x, y, x < 120 ? 82 : 178, y + 70, '#2a8ac8');
+  return p;
+}
+function ruinedRoom() { // the maker's room, long dead: seen from above, papers everywhere
+  const p = new Pix(W, H); p.rect(0, 0, W, H, '#2a2c3c'); seed = 33;
+  for (let y = 0; y < H; y += 24) p.rect(0, y, W, 1, '#1e2030');
+  for (let x = 0; x < W; x += 24) p.rect(x, 0, 1, H, '#1e2030');
+  p.tri(0, 0, 70, 0, 0, 60, '#4a5a8a'); p.tri(0, 0, 44, 0, 0, 36, '#d8b878'); // a hole in the roof: evening light
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor(rnd() * 168), y = Math.floor(rnd() * 188), c = rnd() < 0.7 ? '#2a5a9a' : '#b8b4a0';
+    p.rect(x, y, 14, 10, c); p.rect(x + 2, y + 2, 8, 1, '#cfe8ff'); p.rect(x + 2, y + 5, 6, 1, '#cfe8ff');
+  }
+  for (const [x, y] of [[4, 150], [152, 20], [150, 160]]) { p.ellipse(x + 12, y + 14, 16, 12, '#4a5268'); p.rect(x + 4, y + 4, 12, 8, '#8a94a8'); p.line(x + 6, y + 6, x + 22, y + 24, '#2a8ac8'); }
+  return p;
+}
+function dawn() { // the first morning: ruins far off, grass coming back, a path into the light
+  const p = new Pix(W, H); sky(p, '#3a4a8a', '#ffc88a', 128); seed = 55;
+  for (let x = 0; x < W; x += 15) { const h = 6 + Math.floor(rnd() * 20); p.rect(x, 126 - h, 11, h, '#6a4a6a'); p.tri(x, 126 - h, x + 7, 126 - h, x, 118 - h, '#6a4a6a'); }
+  p.rect(0, 124, W, 76, '#4a7a43'); p.rect(0, 124, W, 2, '#8ab85a');
+  p.tri(90, 124, 40, 200, 140, 200, '#c8a878'); p.tri(90, 124, 76, 200, 104, 200, '#d8bc8c');
+  for (let i = 0; i < 140; i++) { const x = Math.floor(rnd() * W), y = 130 + Math.floor(rnd() * 68); if (Math.abs(x - 90) < (y - 124) * 0.7 + 3) continue; p.line(x, y, x + 1, y - 3, '#8ab85a'); if (rnd() < 0.15) p.rect(x, y - 4, 2, 2, rnd() < 0.5 ? '#ffffff' : '#ffe14d'); }
+  return p;
+}
+defineSheet('end_bg', 'backgrounds', [oldCity(), burning(), laboratory(), operating(), ruinedRoom(), dawn()], { cols: 3 });
+
+// A blank drawing the game lays the figures on: grid, arrows and a twisted double line (DNA)
+function plan() {
+  const p = new Pix(96, 56); const ink = '#cfe8ff';
+  p.rect(0, 0, 96, 56, '#e8ecf4'); p.rect(1, 1, 94, 54, '#2a5a9a');
+  for (let x = 8; x < 94; x += 8) p.rect(x, 1, 1, 54, '#32669f');
+  for (let y = 8; y < 54; y += 8) p.rect(1, y, 94, 1, '#32669f');
+  p.px(29, 26, ink); p.rect(27, 27, 5, 1, ink); p.rect(29, 25, 1, 5, ink); // +
+  p.rect(55, 27, 9, 1, ink); p.line(61, 24, 64, 27, ink); p.line(61, 30, 64, 27, ink); // ->
+  for (let x = 6; x < 90; x++) { const a = Math.sin(x / 5) * 4; p.px(x, 47 + a, ink); p.px(x, 47 - a, ink); if (x % 5 === 0) p.line(x, 47 - a, x, 47 + a, '#7aa8e0'); }
+  return p;
+}
+defineSheet('end_plan', 'backgrounds', [plan()]);
+showPreview(2);
+</script>

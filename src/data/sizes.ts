@@ -45,4 +45,13 @@ export const SIZE: Record<CharacterId | EnemyId | BossId, number> = {
   reaper: 1,
   knight: 1,
   count: 1,
+  // stage 5
+  mechaSlime: 1.5,
+  mechaWolf: 1,
+  mechaOgre: 1.5,
+  drone: 1.5,
+  trooper: 1.5,
+  tank: 1,
+  mecha: 1,
+  brain: 1.5,
 };

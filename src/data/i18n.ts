@@ -64,6 +64,9 @@ const ja = {
   boss_knight: '首なし騎士',
   boss_count: '吸血伯爵',
   boss_giant: '人造巨人',
+  boss_tank: '多脚戦車',
+  boss_mecha: '機械の王',
+  boss_brain: '脳と眼',
   boss_reaper: '死神',
   coming_soon: '準備中',
   debug_menu: 'デバッグメニュー',
@@ -76,6 +79,7 @@ const ja = {
   debug_mid_boss: '[DEBUG] 中ボス戦へ',
   debug_boss: '[DEBUG] ボス戦へ',
   debug_boss_hp: '[DEBUG] ボスHPほぼ0',
+  debug_ending: '[DEBUG] エンディング',
 } as const;
 
 export type TextKey = keyof typeof ja;
@@ -143,6 +147,9 @@ const en: Record<TextKey, string> = {
   boss_knight: 'Headless Knight',
   boss_count: 'Vampire Count',
   boss_giant: 'Stitched Giant',
+  boss_tank: 'Walker Tank',
+  boss_mecha: 'Machine King',
+  boss_brain: 'The Mind',
   boss_reaper: 'Reaper',
   coming_soon: 'Coming soon',
   debug_menu: 'Debug menu',
@@ -155,6 +162,7 @@ const en: Record<TextKey, string> = {
   debug_mid_boss: '[DEBUG] Mid-boss',
   debug_boss: '[DEBUG] Boss',
   debug_boss_hp: '[DEBUG] Boss HP 5',
+  debug_ending: '[DEBUG] Ending',
 };
 
 export const TEXT: Record<Lang, Record<TextKey, string>> = { ja, en };

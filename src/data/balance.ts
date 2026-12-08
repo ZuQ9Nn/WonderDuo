@@ -33,6 +33,7 @@ export const BALANCE = {
   },
   crumble: { delay: 0.6, gone: 3 }, // s: stepped on -> falls away -> comes back (stage 2)
   spikes: { down: 1.6, warn: 0.6, up: 0.8, damage: 1 }, // s of each phase (stage 3)
+  lasers: { down: 2.0, warn: 0.7, up: 1.2, damage: 2, stagger: 0.9, thickness: 5 }, // stage 5; jumping does not clear them
   // Depth under the ledges (docs/tech/R9-parallax.md): how fast each layer follows the camera (1 = with the ground)
   parallax: {
     far: 0.35, // the land far below
@@ -95,6 +96,10 @@ export const BALANCE = {
     crow: { stalkSpeed: 75, chargeRange: 130, windup: 0.5, chargeTime: 0.6, retreatTime: 0.8, retreatSpeed: 90 },
     gargoyle: { wakeRange: 130, wake: 0.4, awake: 3.5, rest: 1.8 }, // stone (cannot be hurt) until the player comes near
     stitched: { range: 44, windup: 0.8, recover: 1.1, reach: 26, radius: 30 },
+    mechaWolf: { stalkSpeed: 95, chargeRange: 120, windup: 0.4, chargeTime: 0.6, retreatTime: 0.6, retreatSpeed: 110 },
+    mechaOgre: { range: 48, windup: 0.8, recover: 1.0, reach: 28, radius: 32 },
+    drone: { moveTime: 2.0, windup: 0.5, keepMin: 80, keepMax: 130 },
+    trooper: { moveTime: 2.6, windup: 0.6, keepMin: 110, keepMax: 160 },
     spreadStep: 0.35, // rad between the shots of a spread
   },
   poison: { radius: 9, life: 4, slow: 0.3 }, // the poison slime's puddles

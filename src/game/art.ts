@@ -48,6 +48,22 @@ export const SHEET_SIZES = {
   tiles_city: { w: 16, h: 16 },
   far_city: { w: 128, h: 128 },
   thumb_city: { w: 72, h: 56 },
+  mechaSlime: { w: 16, h: 16 },
+  mechaWolf: { w: 32, h: 20 },
+  mechaOgre: { w: 24, h: 24 },
+  drone: { w: 16, h: 16 },
+  trooper: { w: 16, h: 16 },
+  boss_tank: { w: 56, h: 48 },
+  boss_mecha: { w: 64, h: 72 },
+  boss_brain: { w: 64, h: 64 },
+  tiles_cyber: { w: 16, h: 16 },
+  far_cyber: { w: 128, h: 128 },
+  thumb_cyber: { w: 72, h: 56 },
+  blueprint: { w: 24, h: 18 },
+  end_bg: { w: 180, h: 200 },
+  end_plan: { w: 96, h: 56 },
+  people: { w: 16, h: 24 },
+  beasts: { w: 16, h: 16 },
   tiles_forest: { w: 16, h: 16 },
   far_forest: { w: 128, h: 128 }, // parallax: the land far below (R9)
   clouds: { w: 128, h: 192 }, // parallax: clouds between the ledges and the land
@@ -93,7 +109,7 @@ export function createArtAnims(scene: Phaser.Scene): void {
     const tex = c === 'tiger' ? 'hero_tiger' : 'hero_dragon';
     for (const [dir, first] of Object.entries(HERO_DIR_FRAME)) make(`${c}-${dir}`, tex, first, first + 3, 8.3); // 0.12 s per frame
   }
-  for (const id of ['slime', 'goblin', 'kobold', 'bee', 'wolf', 'spiderling', 'redSlime', 'archer', 'blackWolf', 'orc', 'ogre', 'skeleton', 'zombie', 'bat', 'ghost', 'armor', 'pumpkin', 'clerk', 'crow', 'gargoyle', 'poisonSlime', 'stitched'] as const) make(`${id}-move`, id, 0, 1, 6.7); // 0.15 s
+  for (const id of ['slime', 'goblin', 'kobold', 'bee', 'wolf', 'spiderling', 'redSlime', 'archer', 'blackWolf', 'orc', 'ogre', 'skeleton', 'zombie', 'bat', 'ghost', 'armor', 'pumpkin', 'clerk', 'crow', 'gargoyle', 'poisonSlime', 'stitched', 'mechaSlime', 'mechaWolf', 'mechaOgre', 'drone', 'trooper'] as const) make(`${id}-move`, id, 0, 1, 6.7); // 0.15 s
   make('spider-idle', 'boss_spider', 0, 1, 4);
   make('witch-idle', 'boss_witch', 0, 1, 4);
   make('golem-idle', 'boss_golem', 0, 1, 3);
@@ -102,6 +118,10 @@ export function createArtAnims(scene: Phaser.Scene): void {
   make('count-idle', 'boss_count', 0, 1, 4);
   make('giant-idle', 'boss_giant', 0, 1, 3);
   make('reaper-idle', 'boss_reaper', 0, 1, 3);
+  make('tank-idle', 'boss_tank', 0, 1, 4);
+  make('mecha-idle', 'boss_mecha', 0, 1, 3);
+  make('brain-idle', 'boss_brain', 0, 1, 3); // eye shut
+  make('brain-open', 'boss_brain', 2, 3, 4);
   make('countBat-idle', 'boss_countBat', 0, 1, 8);
   make('coin-spin', 'coin', 0, 3, 10);
   make('crystal-glint', 'crystal', 0, 1, 3);

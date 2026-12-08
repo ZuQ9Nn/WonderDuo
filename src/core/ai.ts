@@ -27,9 +27,9 @@ export function initialAi(kind: EnemyId, seed: number): AiState {
   // Spread timers by seed so a group does not act in lockstep
   const offset = (seed * 0.37) % 1;
   const base: AiState = { phase: 'move', t: 0, dir: ZERO, clock: offset * 6, seed };
-  if (kind === 'slime' || kind === 'redSlime' || kind === 'miniSlime' || kind === 'poisonSlime') return { ...base, phase: 'wait', t: offset * A.slime.wait };
-  if (kind === 'kobold' || kind === 'archer' || kind === 'pumpkin') return { ...base, t: offset * A[kind].moveTime };
-  if (kind === 'wolf' || kind === 'blackWolf' || kind === 'crow') return { ...base, phase: 'stalk' };
+  if (kind === 'slime' || kind === 'redSlime' || kind === 'miniSlime' || kind === 'poisonSlime' || kind === 'mechaSlime') return { ...base, phase: 'wait', t: offset * A.slime.wait };
+  if (kind === 'kobold' || kind === 'archer' || kind === 'pumpkin' || kind === 'drone' || kind === 'trooper') return { ...base, t: offset * A[kind].moveTime };
+  if (kind === 'wolf' || kind === 'blackWolf' || kind === 'crow' || kind === 'mechaWolf') return { ...base, phase: 'stalk' };
   if (kind === 'orc' || kind === 'armor') return { ...base, phase: 'guard', t: offset };
   if (kind === 'gargoyle') return { ...base, phase: 'stone', t: A.gargoyle.rest };
   if (kind === 'risen' || kind === 'clerkRisen') return { ...base, phase: 'down' };
@@ -70,7 +70,8 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
     case 'slime':
     case 'redSlime':
     case 'miniSlime':
-    case 'poisonSlime': {
+    case 'poisonSlime':
+    case 'mechaSlime': {
       const p = A.slime;
       let landed = false;
       if (s.phase === 'wait' && s.t >= p.wait) {
@@ -86,7 +87,7 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
         landed = true;
       }
       if (s.phase === 'hop') return { state: s, out: out({ velocity: scale(s.dir, speed) }) };
-      return { state: s, out: out({ squish: s.phase === 'shrink' ? 0.4 : 0, drop: landed && kind === 'poisonSlime' }) };
+      return { state: s, out: out({ squish: s.phase === 'shrink' ? 0.4 : 0, drop: landed && kind === 'poisonSlime', fire: landed && kind === 'mechaSlime' ? toward(self, target) : null }) };
     }
 
     case 'goblin':
@@ -136,7 +137,9 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
 
     case 'kobold':
     case 'pumpkin':
-    case 'archer': {
+    case 'archer':
+    case 'drone':
+    case 'trooper': {
       const p = A[kind];
       if (s.phase === 'move' && s.t >= p.moveTime) {
         s.phase = 'windup';
@@ -182,7 +185,8 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
     }
 
     case 'ogre':
-    case 'stitched': {
+    case 'stitched':
+    case 'mechaOgre': {
       const p = A[kind];
       const area: Area = { at: s.dir, radius: p.radius }; // while winding up, `dir` holds the target spot
       if (s.phase === 'windup') {
@@ -208,7 +212,8 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
 
     case 'wolf':
     case 'blackWolf':
-    case 'crow': {
+    case 'crow':
+    case 'mechaWolf': {
       const p = A[kind];
       const dist = Math.hypot(target.x - self.x, target.y - self.y);
       if (s.phase === 'stalk') {
@@ -218,7 +223,7 @@ export function stepAi(kind: EnemyId, prev: AiState, input: AiInput): { state: A
         } else {
           // The black wolf runs for a spot beside the player, left or right by its seed
           const d = toward(self, target);
-          const side = kind === 'blackWolf' ? (s.seed % 2 ? A.flank : -A.flank) : 0;
+          const side = kind === 'blackWolf' || kind === 'mechaWolf' ? (s.seed % 2 ? A.flank : -A.flank) : 0;
           return { state: s, out: out({ velocity: scale(toward(self, { x: target.x - d.y * side, y: target.y + d.x * side }), p.stalkSpeed) }) };
         }
       }

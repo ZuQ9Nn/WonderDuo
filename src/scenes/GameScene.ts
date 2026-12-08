@@ -13,6 +13,7 @@ import type { WeaponTier } from '../core/weapon';
 import type { ChestContent } from '../core/chest';
 import { applyStageClear } from '../core/save';
 import { cellAt, parseStage, type ParsedStage } from '../core/stage-parser';
+import { LAST_STAGE } from '../core/types';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { STAGES, type StageDef } from '../data/stages';
@@ -33,6 +34,7 @@ import { setJumpButtonShown, setPullAnchor } from '../game/input/zones';
 import { CrumbleSystem } from '../game/CrumbleSystem';
 import { SpikeSystem } from '../game/SpikeSystem';
 import { CarSystem } from '../game/CarSystem';
+import { LaserSystem } from '../game/LaserSystem';
 import { PlayerView } from '../game/PlayerView';
 import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
@@ -53,6 +55,7 @@ export class GameScene extends Phaser.Scene {
   private crumble!: CrumbleSystem;
   private spikes!: SpikeSystem;
   private cars!: CarSystem;
+  private lasers!: LaserSystem;
   private player!: PlayerView;
   private keyboard!: KeyboardSource;
   private stick!: DragStickSource;
@@ -127,6 +130,9 @@ export class GameScene extends Phaser.Scene {
     this.crumble = new CrumbleSystem(this, this.stage, def.tiles);
     this.spikes = new SpikeSystem(this, this.stage, def.tiles);
     this.cars = new CarSystem(this, this.stage, def.tiles);
+    this.lasers = new LaserSystem(this, this.stage);
+    // 'd': design drawings left lying on the floor (the last boss's room)
+    this.stage.markers.filter((m) => m.char === 'd').forEach((m, i) => this.add.image(m.at.x, m.at.y, 'blueprint', i % 4).setDepth(-8).setAngle(((i * 47) % 60) - 30));
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
@@ -253,6 +259,8 @@ export class GameScene extends Phaser.Scene {
     if (this.jump.mode === 'ground' && this.spikes.isUp(feet)) this.hurt(BALANCE.spikes.damage, 'contact', null);
     this.cars.update(dt);
     if (this.jump.mode === 'ground' && this.cars.hits(feet)) this.hurt(BALANCE.cars.damage, 'contact', null);
+    this.lasers.update(dt);
+    if (this.jump.mode !== 'fall' && this.lasers.hits(feet)) this.hurt(BALANCE.lasers.damage, 'contact', null);
     const jumpRequest = this.consumeJumpRequest(intent);
     if (locked) {
       // The player holds still; any jump in progress is cancelled so nothing carries over the move
@@ -410,6 +418,7 @@ export class GameScene extends Phaser.Scene {
       { label: tr(this, 'debug_mid_boss'), run: () => this.debugWarp('mid') },
       { label: tr(this, 'debug_boss'), run: () => this.debugWarp('boss') },
       { label: tr(this, 'debug_boss_hp'), run: () => this.director.boss.debugWeaken() },
+      { label: tr(this, 'debug_ending'), run: () => this.openOverlay(SceneKey.Ending, { preview: true }) },
     ];
     const box = this.add.rectangle(0, 0, 26, 26, 0x2a1f4a, 0.8).setStrokeStyle(1, 0xffcc33).setScrollFactor(0);
     const d = addLabel(this, 0, 0, 'D', { color: '#ffcc33' }).setScrollFactor(0);
@@ -555,6 +564,6 @@ export class GameScene extends Phaser.Scene {
     const outcome = applyStageClear(getSave(this), this.session.stage, rating.rank);
     setSave(this, outcome.save);
     const result: ResultData = { ...this.session, stats, rating, newlyUnlocked: outcome.newlyUnlocked };
-    this.openOverlay(SceneKey.Result, result);
+    this.openOverlay(this.session.stage === LAST_STAGE ? SceneKey.Ending : SceneKey.Result, result); // the ending leads to the result
   }
 }
