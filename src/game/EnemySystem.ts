@@ -204,7 +204,7 @@ export class EnemySystem {
       e.visual.destroy();
       return;
     }
-    // Death: swell and fade (GAME_FEEL 4.1; debris comes in stage 7)
+    // Death: swell and fade (GAME_FEEL 4.1; the debris is in Fx)
     this.scene.tweens.add({ targets: e.visual, scale: SIZE[e.def.id] * 1.6, alpha: 0, duration: DEATH_TIME, onComplete: () => e.visual.destroy() });
   }
 }

@@ -69,9 +69,62 @@ function hero(kind, dir, f) {
   }
   return p.shade().outline();
 }
-function heroFrames(kind) { const out = []; for (const d of ['down', 'up', 'side']) for (let f = 0; f < 4; f++) out.push(hero(kind, d, f)); return out; }
+// ---------- transformed heroes (GDD 4.2): a full beast head; the tiger grows claws, the dragon grows wings ----------
+function tigerBeast(dir, f) {
+  const p = hero('tiger', dir, f); const T = TIGER, bob = f === 2 ? -1 : 0, side = dir === 'side', back = dir === 'up';
+  const q = new Pix(24, 32);
+  const hx = side ? 13 : 12, hy = 9 + bob;
+  q.ellipse(hx, hy, 8, 7, T.skin); // a bigger head with bristling cheeks
+  q.tri(hx - 8, hy - 2, hx - 11, hy + 4, hx - 4, hy + 4, T.skin); q.tri(hx + 8, hy - 2, hx + 11, hy + 4, hx + 4, hy + 4, T.skin);
+  q.tri(hx - 7, hy - 3, hx - 6, hy - 9, hx - 2, hy - 5, T.skin); q.tri(hx + 7, hy - 3, hx + 6, hy - 9, hx + 2, hy - 5, T.skin);
+  q.px(hx - 5, hy - 6, T.nose); q.px(hx + 5, hy - 6, T.nose);
+  q.rect(hx - 1, hy - 7, 2, 4, T.stripe); q.rect(hx - 4, hy - 6, 1, 3, T.stripe); q.rect(hx + 3, hy - 6, 1, 3, T.stripe);
+  for (const y of [0, 2]) { q.rect(hx - 8, hy + y, 3, 1, T.stripe); q.rect(hx + 5, hy + y, 3, 1, T.stripe); }
+  if (!back) {
+    const mx = side ? hx + 3 : hx;
+    q.ellipse(mx, hy + 3, 4, 3, '#ffffff');
+    if (side) q.rect(hx + 2, hy - 2, 3, 2, '#ffd21a'); else { q.rect(hx - 4, hy - 2, 3, 2, '#ffd21a'); q.rect(hx + 1, hy - 2, 3, 2, '#ffd21a'); q.px(hx - 3, hy - 2, T.eye); q.px(hx + 2, hy - 2, T.eye); }
+    q.rect(mx - 1, hy + 1, 2, 1, T.nose); q.rect(mx - 2, hy + 3, 5, 2, '#7a1a22'); q.px(mx - 2, hy + 3, '#ffffff'); q.px(mx + 2, hy + 3, '#ffffff'); // roaring, fangs
+  }
+  p.blit(q.shade().outline(), 0, 0);
+  // paws with long claws
+  const paws = side ? [14] : [3, 17];
+  for (const x of paws) { p.ellipse(x + 2, 23 + bob, 2.8, 2.5, T.skin); p.rect(x + 1, 22 + bob, 2, 1, T.stripe); for (const c of [0, 2, 4]) p.rect(x + c, 25 + bob, 1, 3, '#ffe9a0'); }
+  p.line(side ? 8 : 16, 24 + bob, side ? 3 : 21, 17 + bob + (f % 2), T.skin); p.px(side ? 3 : 21, 17 + bob + (f % 2), T.stripe); // tail
+  return p;
+}
+function dragonBeast(dir, f) {
+  const T = DRAGON, bob = f === 2 ? -1 : 0, side = dir === 'side', back = dir === 'up', o = 8;
+  const wings = new Pix(40, 32);
+  const flap = f % 2 ? 3 : 0;
+  const wing = (rootX, s) => {
+    wings.tri(rootX, 17 + bob, rootX + s * 19, 3 + bob + flap, rootX + s * 12, 23 + bob, T.clothD);
+    wings.tri(rootX, 17 + bob, rootX + s * 16, 6 + bob + flap, rootX + s * 9, 20 + bob, T.skin);
+    wings.line(rootX, 17 + bob, rootX + s * 19, 3 + bob + flap, T.horn); wings.line(rootX + s * 5, 15 + bob, rootX + s * 12, 23 + bob, T.horn);
+  };
+  if (side) wing(o + 10, -1); else { wing(o + 9, -1); wing(o + 15, 1); }
+  wings.shade().outline();
+  const body = hero('dragon', dir, f);
+  const head = new Pix(24, 32);
+  const hx = side ? 12 : 12, hy = 9 + bob;
+  head.ellipse(hx, hy, 6.5, 6, T.skin);
+  head.tri(hx - 6, hy - 2, hx - 8, hy - 10, hx - 2, hy - 5, T.horn); head.tri(hx + 6, hy - 2, hx + 8, hy - 10, hx + 2, hy - 5, T.horn);
+  head.tri(hx - 2, hy - 5, hx, hy - 9, hx + 2, hy - 5, T.skinL); // crest
+  if (!back) {
+    if (side) { head.rect(hx + 3, hy, 8, 5, T.skin); head.rect(hx + 4, hy + 4, 7, 1, '#7a1a22'); head.px(hx + 6, hy + 4, '#ffffff'); head.px(hx + 9, hy + 4, '#ffffff'); head.px(hx + 10, hy + 1, T.eye); head.rect(hx + 1, hy - 2, 3, 2, '#ff5a2a'); }
+    else { head.rect(hx - 4, hy + 1, 8, 6, T.skin); head.rect(hx - 3, hy + 5, 6, 2, '#7a1a22'); head.px(hx - 3, hy + 5, '#ffffff'); head.px(hx + 2, hy + 5, '#ffffff'); head.px(hx - 2, hy + 2, T.eye); head.px(hx + 1, hy + 2, T.eye); head.rect(hx - 5, hy - 2, 3, 2, '#ff5a2a'); head.rect(hx + 2, hy - 2, 3, 2, '#ff5a2a'); }
+  }
+  body.blit(head.shade().outline(), 0, 0);
+  const p = new Pix(40, 32);
+  if (back) { p.blit(body, o, 0); p.blit(wings, 0, 0); p.blit(head, o, 0); } // seen from behind the wings cover the body
+  else { p.blit(wings, 0, 0); p.blit(body, o, 0); }
+  return p;
+}
+function heroFrames(kind, draw = (d, f) => hero(kind, d, f)) { const out = []; for (const d of ['down', 'up', 'side']) for (let f = 0; f < 4; f++) out.push(draw(d, f)); return out; }
 defineSheet('hero_tiger', 'characters', heroFrames('tiger'), { cols: 4, labels: ['down 0-3', 'up 0-3', 'side 0-3'] });
 defineSheet('hero_dragon', 'characters', heroFrames('dragon'), { cols: 4, labels: ['down 0-3', 'up 0-3', 'side 0-3'] });
+defineSheet('hero_tiger_beast', 'characters', heroFrames('tiger', tigerBeast), { cols: 4 });
+defineSheet('hero_dragon_beast', 'characters', heroFrames('dragon', dragonBeast), { cols: 4 });
 
 // ---------- grunts (2 frames each; sprites look right) ----------
 function slime(f) {
@@ -480,19 +533,19 @@ function person(hair, coat, long) {
 }
 function scientist() { const p = person('#c8ccd8', '#e8ecf4', false); p.rect(5, 5, 3, 2, '#4a7a98'); p.rect(9, 5, 3, 2, '#4a7a98'); p.rect(7, 10, 2, 8, '#8a94a8'); return p; }
 defineSheet('people', 'characters', [scientist(), person('#f4f1ea', '#c8383c', true), person('#2a9d8f', '#f2f2f2', false)]);
-function tigerBeast() {
+function tigerAnimal() {
   const p = new Pix(16, 16); const w = '#f4f1ea', s = '#2a2a35';
   p.ellipse(7, 10, 6, 3.5, w); p.ellipse(11, 6, 3.5, 3, w); p.tri(8, 2, 10, 4, 8, 5, w); p.tri(14, 2, 12, 4, 14, 5, w); p.line(1, 9, 1, 4, w);
   for (const x of [4, 7]) p.rect(x, 7, 1, 4, s); p.px(10, 6, s); p.px(13, 6, s); p.px(12, 8, '#e88a8a'); for (const x of [3, 6, 9]) p.rect(x, 12, 2, 3, w);
   return p.shade().outline();
 }
-function dragonBeast() {
+function dragonAnimal() {
   const p = new Pix(16, 16); const g = '#2a9d8f';
   p.ellipse(7, 10, 5, 3.5, g); p.rect(9, 5, 3, 5, g); p.ellipse(12, 5, 3.5, 2.5, g); p.tri(10, 1, 11, 4, 9, 4, '#f3d36b'); p.tri(3, 3, 8, 8, 3, 8, '#6fd3c4');
   p.line(3, 11, 0, 14, g); p.px(13, 4, '#1a1428'); for (const x of [4, 9]) p.rect(x, 12, 2, 3, g);
   return p.shade().outline();
 }
-defineSheet('beasts', 'characters', [tigerBeast(), dragonBeast()]);
+defineSheet('beasts', 'characters', [tigerAnimal(), dragonAnimal()]);
 
 showPreview(4);
 </script>

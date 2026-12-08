@@ -79,6 +79,9 @@ const ja = {
   debug_mid_boss: '[DEBUG] 中ボス戦へ',
   debug_boss: '[DEBUG] ボス戦へ',
   debug_boss_hp: '[DEBUG] ボスHPほぼ0',
+  debug_gauge: '[DEBUG] 必殺技ゲージ満タン',
+  debug_transform: '[DEBUG] 変身',
+  debug_weapon: '[DEBUG] 武器の段階を切替',
   debug_ending: '[DEBUG] エンディング',
 } as const;
 
@@ -162,6 +165,9 @@ const en: Record<TextKey, string> = {
   debug_mid_boss: '[DEBUG] Mid-boss',
   debug_boss: '[DEBUG] Boss',
   debug_boss_hp: '[DEBUG] Boss HP 5',
+  debug_gauge: '[DEBUG] Special gauge full',
+  debug_transform: '[DEBUG] Transform',
+  debug_weapon: '[DEBUG] Next weapon tier',
   debug_ending: '[DEBUG] Ending',
 };
 

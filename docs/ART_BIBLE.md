@@ -161,6 +161,9 @@
 | ui | `thumb_cyber` | ステージ5のサムネイル |
 | backgrounds | `end_bg` `end_plan`(`ending.html`) | エンディング。180×200 が6枚と、設計図の台紙 96×56 |
 | characters | `people` `beasts` | エンディング。研究者と元の人間2人 / 虎と竜 |
+| characters | `hero_tiger_beast` `hero_dragon_beast` | 変身後の主人公。24×32 / 40×32(羽のぶん横長)。人の姿と同じ並び(下・上・横 × 4コマ) |
+| items | `fx_spear` `fx_bolt` `fx_wave` | 必殺技。雷の槍 32×12(右向き)、落雷 24×48 ×3コマ、波頭 32×24 ×2コマ(横に繰り返す) |
+| items | `fx_sword` `fx_flame` `fx_claw` | 必殺技。光の剣 8×24(上向き)、ブレスの炎 96×64 ×3コマ(左端の中央が口)、爪跡 32×32 ×3コマ |
 | backgrounds | `tiles_forest` | 16×16、13種(草4・木2・崖の縁・崖の面2種・谷の底・ひび割れ・橋・崖の下端) |
 | backgrounds | `far_forest` `clouds` | 視差の層。遠景 128×128、雲 128×192。上下左右に繰り返せる |
 | items | `coin` `crystal` `pickup_heart` `chests` `beams` `crescents` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開)、三日月の波動48×16(虎16/36/36・龍16/36/48) |

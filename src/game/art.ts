@@ -5,6 +5,14 @@ import Phaser from 'phaser';
 export const SHEET_SIZES = {
   hero_tiger: { w: 24, h: 32 },
   hero_dragon: { w: 24, h: 32 },
+  hero_tiger_beast: { w: 24, h: 32 }, // transformed
+  hero_dragon_beast: { w: 40, h: 32 }, // transformed: wider for the wings
+  fx_spear: { w: 32, h: 12 }, // special moves (items.html)
+  fx_bolt: { w: 24, h: 48 },
+  fx_wave: { w: 32, h: 24 },
+  fx_sword: { w: 8, h: 24 },
+  fx_flame: { w: 96, h: 64 },
+  fx_claw: { w: 32, h: 32 },
   slime: { w: 16, h: 16 },
   goblin: { w: 16, h: 16 },
   kobold: { w: 16, h: 16 },
@@ -107,7 +115,10 @@ export function createArtAnims(scene: Phaser.Scene): void {
   };
   for (const c of ['tiger', 'dragon'] as const) {
     const tex = c === 'tiger' ? 'hero_tiger' : 'hero_dragon';
-    for (const [dir, first] of Object.entries(HERO_DIR_FRAME)) make(`${c}-${dir}`, tex, first, first + 3, 8.3); // 0.12 s per frame
+    for (const [dir, first] of Object.entries(HERO_DIR_FRAME)) {
+      make(`${c}-${dir}`, tex, first, first + 3, 8.3); // 0.12 s per frame
+      make(`${c}-beast-${dir}`, `${tex}_beast`, first, first + 3, 8.3);
+    }
   }
   for (const id of ['slime', 'goblin', 'kobold', 'bee', 'wolf', 'spiderling', 'redSlime', 'archer', 'blackWolf', 'orc', 'ogre', 'skeleton', 'zombie', 'bat', 'ghost', 'armor', 'pumpkin', 'clerk', 'crow', 'gargoyle', 'poisonSlime', 'stitched', 'mechaSlime', 'mechaWolf', 'mechaOgre', 'drone', 'trooper'] as const) make(`${id}-move`, id, 0, 1, 6.7); // 0.15 s
   make('spider-idle', 'boss_spider', 0, 1, 4);

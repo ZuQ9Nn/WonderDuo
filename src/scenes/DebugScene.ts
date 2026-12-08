@@ -25,7 +25,7 @@ export class DebugScene extends Phaser.Scene {
     this.add.rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, UI.dim, 0.95).setOrigin(0).setInteractive();
     addLabel(this, BASE_WIDTH / 2, 48, tr(this, 'debug_menu'), { size: 'heading', color: UI.goldText });
     this.session.actions.forEach((a, i) => {
-      addButton(this, BASE_WIDTH / 2, 110 + i * 56, a.label, () => this.pick(a.run), { width: 260 });
+      addButton(this, BASE_WIDTH / 2, 92 + i * 45, a.label, () => this.pick(a.run), { width: 260, height: 40 });
     });
     addButton(this, BASE_WIDTH / 2, BASE_HEIGHT - 48, tr(this, 'debug_close'), () => this.close(), { width: 160 });
   }

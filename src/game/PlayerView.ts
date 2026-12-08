@@ -49,7 +49,13 @@ export class PlayerView {
     this.slowed = on;
   }
 
-  /** Transformation: a glowing aura, a brighter body, and the male speed bonus. `blink` = the form is about to end. */
+  /** What the sprite shows right now (the clones copy it). */
+  get appearance(): { texture: string; frame: number; flip: boolean; x: number; y: number; scale: number } {
+    const v = this.visual;
+    return { texture: v.texture.key, frame: Number(v.frame.name), flip: v.flipX, x: v.x, y: v.y, scale: v.scaleX };
+  }
+
+  /** Transformation: the beast's body, a glowing aura, and the male speed bonus. `blink` = the form is about to end. */
   setForm(on: boolean, blink: boolean, speedFactor: number): void {
     this.form = { on, blink };
     this.speedFactor = on ? speedFactor : 1;
@@ -120,12 +126,13 @@ export class PlayerView {
         this.flip = v.x < 0;
       }
     }
-    const key = `${this.character}-${this.look}`;
+    const beast = this.form.on;
+    const key = beast ? `${this.character}-beast-${this.look}` : `${this.character}-${this.look}`;
     this.visual.setFlipX(this.look === 'side' && this.flip);
     if (moving) this.visual.play({ key, frameRate: 8.3 }, true);
     else {
       this.visual.stop();
-      this.visual.setFrame(HERO_DIR_FRAME[this.look]);
+      this.visual.setTexture(`hero_${this.character}${beast ? '_beast' : ''}`, HERO_DIR_FRAME[this.look]);
     }
   }
 

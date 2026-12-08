@@ -418,6 +418,9 @@ export class GameScene extends Phaser.Scene {
       { label: tr(this, 'debug_mid_boss'), run: () => this.debugWarp('mid') },
       { label: tr(this, 'debug_boss'), run: () => this.debugWarp('boss') },
       { label: tr(this, 'debug_boss_hp'), run: () => this.director.boss.debugWeaken() },
+      { label: tr(this, 'debug_gauge'), run: () => this.director.debugFillGauge() },
+      { label: tr(this, 'debug_transform'), run: () => this.director.debugTransform() },
+      { label: tr(this, 'debug_weapon'), run: () => this.director.debugNextTier() },
       { label: tr(this, 'debug_ending'), run: () => this.openOverlay(SceneKey.Ending, { preview: true }) },
     ];
     const box = this.add.rectangle(0, 0, 26, 26, 0x2a1f4a, 0.8).setStrokeStyle(1, 0xffcc33).setScrollFactor(0);

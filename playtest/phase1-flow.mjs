@@ -66,7 +66,7 @@ export default [
   { name: 'open debug menu', action: 'click', ...at(15, 55) },
   waitActive('Debug'),
   { name: 'debug-menu', action: 'screenshot' },
-  { name: 'debug game over', action: 'click', ...at(180, 222) },
+  { name: 'debug game over', action: 'click', ...at(180, 182) },
   waitActive('GameOver'),
   { name: 'game-over', action: 'screenshot' },
   { name: 'retry', action: 'click', ...at(180, 268) },
@@ -75,7 +75,7 @@ export default [
   // Exit condition: clear -> Result -> StageSelect with unlock, saved
   { name: 'open debug menu again', action: 'click', ...at(15, 55) },
   waitActive('Debug'),
-  { name: 'debug clear', action: 'click', ...at(180, 166) },
+  { name: 'debug clear', action: 'click', ...at(180, 137) },
   waitActive('Result'),
   { name: 'result', action: 'screenshot' },
   { name: 'next', action: 'click', ...at(180, 504) },

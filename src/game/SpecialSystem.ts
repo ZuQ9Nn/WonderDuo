@@ -22,6 +22,7 @@ export type SpecialHooks = {
   damage(id: number, amount: number, dir: Vec2, push: number): void;
   fireBeam(origin: Vec2, dir: Vec2, damage: number): void;
   teleport(at: Vec2): void;
+  hero(): { texture: string; frame: number; flip: boolean; x: number; y: number; scale: number };
 };
 
 type Strike = { at: number; pos: Vec2; done: boolean };
@@ -41,19 +42,21 @@ type Active =
 const S = BALANCE.special;
 const END_FADE = 0.12; // s the last frame of an effect stays visible
 
-/** Draws and resolves the eight special moves with placeholder shapes (stage 7 adds effects and sound). */
+/** Draws and resolves the eight special moves (art: Assets/imags/temp/items.html). */
 export class SpecialSystem {
   private active: Active | null = null;
   private mul = 1;
   private readonly g: Phaser.GameObjects.Graphics;
-  private readonly cloneViews: Phaser.GameObjects.Rectangle[];
+  private readonly cloneViews: Phaser.GameObjects.Image[];
+  private readonly stamps: Phaser.GameObjects.Image[] = []; // effect pictures, placed anew every frame
+  private used = 0;
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     private readonly hooks: SpecialHooks,
   ) {
     this.g = scene.add.graphics().setDepth(6);
-    this.cloneViews = [0, 1].map(() => scene.add.rectangle(0, 0, 24, 32, 0xffffff, 0.55).setDepth(4).setVisible(false));
+    this.cloneViews = [0, 1].map(() => scene.add.image(0, 0, 'hero_tiger').setAlpha(0.55).setTint(0x9ac8ff).setDepth(4).setVisible(false));
   }
 
   get playing(): boolean {
@@ -115,7 +118,7 @@ export class SpecialSystem {
   }
 
   update(ctx: SpecialCtx): void {
-    this.g.clear();
+    this.clearDrawing();
     const a = this.active;
     if (!a) return;
     a.t += ctx.dt;
@@ -135,8 +138,22 @@ export class SpecialSystem {
 
   private finish(): void {
     this.active = null;
-    this.g.clear();
+    this.clearDrawing();
     for (const v of this.cloneViews) v.setVisible(false);
+  }
+
+  private clearDrawing(): void {
+    this.g.clear();
+    for (const s of this.stamps) s.setVisible(false);
+    this.used = 0;
+  }
+
+  /** One effect picture for this frame only (images are reused). */
+  private stamp(key: string, frame: number, x: number, y: number): Phaser.GameObjects.Image {
+    let s = this.stamps[this.used];
+    if (!s) this.stamps.push((s = this.scene.add.image(0, 0, key).setDepth(6)));
+    this.used++;
+    return s.setTexture(key, frame).setPosition(x, y).setOrigin(0.5).setRotation(0).setScale(1).setAlpha(1).setFlip(false, false).setVisible(true);
   }
 
   private ring(a: Extract<Active, { id: 'ring' }>, ctx: SpecialCtx): boolean {
@@ -152,7 +169,14 @@ export class SpecialSystem {
       this.hooks.damage(e.id, S.ring.damage * this.mul, dir, S.ring.push);
     }
     const alpha = 1 - Math.min(1, a.t / (S.ring.time + END_FADE)) * 0.6;
-    this.g.lineStyle(3, 0x4fd8ff, alpha).strokeCircle(a.origin.x, a.origin.y - 8, r);
+    const cy = a.origin.y - 8;
+    this.g.lineStyle(7, 0x2a7ad8, alpha * 0.5).strokeCircle(a.origin.x, cy, r);
+    this.g.lineStyle(3, 0x4fd8ff, alpha).strokeCircle(a.origin.x, cy, r);
+    this.g.lineStyle(1, 0xffffff, alpha).strokeCircle(a.origin.x, cy, r * 0.82);
+    for (let k = 0; k < 12; k++) {
+      const ang = (k / 12) * Math.PI * 2 + a.t * 6;
+      this.g.fillStyle(0xe8f8ff, alpha).fillRect(a.origin.x + Math.cos(ang) * (r + 5) - 1, cy + Math.sin(ang) * (r + 5) - 1, 3, 3);
+    }
     return a.t >= S.ring.time + END_FADE;
   }
 
@@ -168,10 +192,13 @@ export class SpecialSystem {
         this.hooks.damage(e.id, sp.damage * this.mul, a.dir, 0);
         for (let k = 1; k <= sp.strikes; k++) a.strikes.push({ at: a.t + sp.strikeGap * k, pos: { ...e.pos }, done: false });
       }
-      this.g.lineStyle(5, 0xffe066, 1).lineBetween(a.pos.x - a.dir.x * 20, a.pos.y - a.dir.y * 20 - 8, a.pos.x, a.pos.y - 8);
+      this.stamp('fx_spear', 0, a.pos.x - a.dir.x * 12, a.pos.y - a.dir.y * 12 - 8).setRotation(Math.atan2(a.dir.y, a.dir.x));
     }
     for (const s of a.strikes) {
-      if (s.done && a.t - s.at < END_FADE) this.g.fillStyle(0xffe066, 0.6).fillCircle(s.pos.x, s.pos.y, sp.strikeRadius);
+      if (s.done && a.t - s.at < END_FADE) {
+        this.g.fillStyle(0xffe066, 0.3).fillCircle(s.pos.x, s.pos.y, sp.strikeRadius);
+        this.stamp('fx_bolt', Math.min(2, Math.floor(((a.t - s.at) / END_FADE) * 3)), s.pos.x, s.pos.y + 4).setOrigin(0.5, 1);
+      }
       if (s.done || a.t < s.at) continue;
       s.done = true;
       for (const e of ctx.enemies) {
@@ -191,13 +218,14 @@ export class SpecialSystem {
       this.hooks.damage(e.id, S.tsunami.damage * this.mul, { x: 0, y: -1 }, 0);
     }
     const bottom = a.camTop + a.viewHeight;
-    this.g.fillStyle(0x3aa0ff, 0.45).fillRect(0, front, 480, bottom - front);
-    this.g.fillStyle(0xbfe6ff, 0.8).fillRect(0, front, 480, 6);
+    this.g.fillStyle(0x3aa0ff, 0.45).fillRect(0, front + 12, 480, Math.max(0, bottom - front - 12));
+    for (let x = 0; x < 480; x += 32) this.stamp('fx_wave', Math.floor(a.t * 8) % 2, x, front - 12).setOrigin(0, 0).setAlpha(0.85);
     return a.t >= S.tsunami.time + END_FADE;
   }
 
   private clones(a: Extract<Active, { id: 'clones' }>, ctx: SpecialCtx): boolean {
-    this.clonePositions(ctx.player).forEach((p, i) => this.cloneViews[i]?.setPosition(p.x, p.y - 12).setVisible(true));
+    const hero = this.hooks.hero();
+    this.clonePositions(ctx.player).forEach((p, i) => this.cloneViews[i]?.setTexture(hero.texture, hero.frame).setFlipX(hero.flip).setScale(hero.scale).setPosition(p.x, hero.y + p.y - ctx.player.y).setVisible(true));
     return a.t >= S.clones.time;
   }
 
@@ -211,7 +239,12 @@ export class SpecialSystem {
       a.flashes.push({ from: { x: e.pos.x, y: e.pos.y - 90 }, to: { x: e.pos.x, y: e.pos.y }, t: a.t });
     }
     for (const f of a.flashes) {
-      if (a.t - f.t < 0.18) this.g.lineStyle(3, 0xfff1a8, 1).lineBetween(f.from.x, f.from.y, f.to.x, f.to.y);
+      const k = (a.t - f.t) / 0.18; // a sword of light drops onto the spot
+      if (k < 1) {
+        const y = f.from.y + (f.to.y - f.from.y) * Math.min(1, k * 1.6);
+        this.stamp('fx_sword', 0, f.to.x, y).setOrigin(0.5, 1).setFlipY(true);
+        if (k > 0.6) this.g.fillStyle(0xfff1a8, 0.6).fillEllipse(f.to.x, f.to.y, 26, 9);
+      }
     }
     return a.t >= S.rain.time + 0.2;
   }
@@ -227,7 +260,9 @@ export class SpecialSystem {
       }
     }
     const angle = Math.atan2(a.dir.y, a.dir.x);
-    this.g.fillStyle(0xff8a2a, 0.55).slice(a.origin.x, a.origin.y - 8, b.length, angle - b.halfAngle, angle + b.halfAngle).fillPath();
+    // The faint sector is what burns; the flame picture is stretched over it
+    this.g.fillStyle(0xff8a2a, 0.2).slice(a.origin.x, a.origin.y - 8, b.length, angle - b.halfAngle, angle + b.halfAngle).fillPath();
+    this.stamp('fx_flame', Math.floor(a.t * 14) % 3, a.origin.x, a.origin.y - 8).setOrigin(0, 0.5).setRotation(angle).setScale(b.length / 96, (Math.tan(b.halfAngle) * b.length) / 30);
     return a.t >= b.time;
   }
 
@@ -252,9 +287,8 @@ export class SpecialSystem {
       a.hitsDone++;
     }
     if (a.at) {
-      const x = a.at.x;
-      const y = a.at.y - 8;
-      this.g.lineStyle(2, 0xffffff, 1).lineBetween(x - 10, y - 10, x + 10, y + 10).lineBetween(x + 10, y - 10, x - 10, y + 10);
+      const swipe = (into * c.hitsPerEnemy) % 1; // one slash per hit, from alternating sides
+      this.stamp('fx_claw', Math.min(2, Math.floor(swipe * 3)), a.at.x, a.at.y - 8).setScale(1.4).setFlipX(a.hitsDone % 2 === 0);
     }
     return false;
   }

@@ -100,6 +100,7 @@ export class CombatDirector {
       damage: (id, amount, dir, push) => this.damageEnemy(id, amount, dir, push, false),
       fireBeam: (origin, dir, dmg) => this.beams.fireSpecial(origin, dir, dmg),
       teleport: (at) => this.hooks.teleport(at),
+      hero: () => this.player.appearance,
     });
 
     this.boss = new BossSystem(scene, this.bullets, cfg.bus, {
@@ -217,6 +218,21 @@ export class CombatDirector {
       this.shownStock = key;
       this.bus.emit('slash-stock-changed', { stock: this.slash.stock, max });
     }
+  }
+
+  // --- debug menu (dev only) ---
+
+  debugFillGauge(): void {
+    this.gauges = { ...this.gauges, special: BALANCE.gauge.specialMax };
+    this.emitGauge();
+  }
+
+  debugTransform(): void {
+    for (let i = 0; i < BALANCE.gauge.crystalsToTransform && !this.transformed; i++) this.onCrystal();
+  }
+
+  debugNextTier(): void {
+    this.applyShop(this.run.coins, this.tier === 1 ? 2 : this.tier === 2 ? 3 : 1, this.armorBought);
   }
 
   // --- special gauge, moves ---

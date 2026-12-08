@@ -111,6 +111,22 @@
     "rows": 3,
     "count": 12
   },
+  "hero_tiger_beast": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 32,
+    "cols": 4,
+    "rows": 3,
+    "count": 12
+  },
+  "hero_dragon_beast": {
+    "category": "characters",
+    "frameW": 40,
+    "frameH": 32,
+    "cols": 4,
+    "rows": 3,
+    "count": 12
+  },
   "slime": {
     "category": "characters",
     "frameW": 16,
@@ -582,6 +598,54 @@
     "cols": 2,
     "rows": 1,
     "count": 2
+  },
+  "fx_spear": {
+    "category": "items",
+    "frameW": 32,
+    "frameH": 12,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "fx_bolt": {
+    "category": "items",
+    "frameW": 24,
+    "frameH": 48,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "fx_wave": {
+    "category": "items",
+    "frameW": 32,
+    "frameH": 24,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "fx_sword": {
+    "category": "items",
+    "frameW": 8,
+    "frameH": 24,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "fx_flame": {
+    "category": "items",
+    "frameW": 96,
+    "frameH": 64,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "fx_claw": {
+    "category": "items",
+    "frameW": 32,
+    "frameH": 32,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
   },
   "face_tiger": {
     "category": "ui",

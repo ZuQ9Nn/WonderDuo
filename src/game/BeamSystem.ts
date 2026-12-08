@@ -106,7 +106,8 @@ export class BeamSystem {
     if (!view) return;
     const state = newBeam(origin, dir, targetId);
     if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(scale);
-    else view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(1);
+    else if (fromWeapon) view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(1);
+    else view.setTexture('fx_sword').setScale(1); // the sword fan
     this.place(view, state);
     this.live.push({ state, view, damage, radius: this.baseRadius, pierce, fromWeapon, crescent: crescent * scale, hitIds: new Set() });
   }
