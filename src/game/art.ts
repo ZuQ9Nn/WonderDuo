@@ -7,6 +7,8 @@ export const SHEET_SIZES = {
   hero_dragon: { w: 24, h: 32 },
   hero_tiger_beast: { w: 24, h: 32 }, // transformed
   hero_dragon_beast: { w: 40, h: 32 }, // transformed: wider for the wings
+  cutin_tiger: { w: 96, h: 112 }, // the transformation cut-in (cutin.html)
+  cutin_dragon: { w: 96, h: 112 },
   fx_spear: { w: 32, h: 12 }, // special moves (items.html)
   fx_bolt: { w: 24, h: 48 },
   fx_wave: { w: 32, h: 24 },

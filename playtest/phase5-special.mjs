@@ -82,7 +82,7 @@ export default [
   { name: 'rain', action: 'screenshot' },
   { name: 'wait', action: 'wait', ms: 500 },
 
-  // --- Transformation: 3 crystals, time stops 0.6 s, 20 s, stored crystals extend it, otherwise it ends ---
+  // --- Transformation: 3 crystals, time stops 1.8 s (cut-in), 20 s, stored crystals extend it, otherwise it ends ---
   { name: 'clear 3', action: 'eval', code: clear },
   { name: 'goblin near, to prove time stops', action: 'eval', code: `${enemy('goblin', 240, 2184)}; window.__x0 = ${last}.pos.x; window.__y0 = ${last}.pos.y;` },
   { name: 'crystal 1', action: 'eval', code: `${D}.onCrystal()` },

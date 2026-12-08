@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WonderDuo temp art: transformation cut-in</title>
+<body style="background:#222;margin:0"><div id="preview"></div>
+<script src="pixel-lib.js"></script>
+<script>
+// Faces for the transformation cut-in: 96x112, three stages (0 human, 1 half, 2 beast). Original designs.
+const { Pix, defineSheet, showPreview, mix } = PixLib;
+const W = 96, H = 112, CX = 48;
+const both = (fn) => { fn(-1); fn(1); }; // mirrored features
+const eyeX = (s, d) => CX + s * d;
+
+function eyes(p, y, d, stage, iris, glow) {
+  both((s) => {
+    const x = eyeX(s, d);
+    if (stage === 0) { p.line(x - 6, y, x - 2, y + 2, '#3a2230'); p.line(x - 2, y + 2, x + 6, y, '#3a2230'); return; } // shut
+    p.tri(x - 8 * s, y - 1, x + 8 * s, y - 6, x + 3 * s, y + 5, '#1a1428');
+    p.tri(x - 6 * s, y - 1, x + 6 * s, y - 4, x + 2 * s, y + 3, iris);
+    p.rect(x - 1, y - 3, 2, 6, '#1a1428'); p.px(x + 2, y - 2, glow);
+  });
+}
+function fangs(p, y, half, depth) {
+  p.ellipse(CX, y, half, depth, '#5a0f1e'); p.ellipse(CX, y + depth * 0.45, half * 0.55, depth * 0.45, '#c0405a');
+  both((s) => { p.tri(CX + s * (half - 3), y - depth * 0.7, CX + s * (half - 9), y - depth * 0.8, CX + s * (half - 6), y + 3, '#ffffff'); p.tri(CX + s * (half - 5), y + depth * 0.7, CX + s * (half - 10), y + depth * 0.8, CX + s * (half - 8), y - 1, '#f2ead8'); });
+  for (let x = CX - 5; x <= CX + 5; x += 3) p.rect(x, y - depth + 1, 2, 3, '#ffffff');
+}
+
+// ---------- the white tiger woman ----------
+function tiger(stage) {
+  const p = new Pix(W, H);
+  const fur = '#f4f1ea', furD = '#c9c2c8', skin = '#f0c8a0', skinD = '#d09a7a', stripe = '#2a2a35';
+  // shoulders and collar
+  p.tri(CX, 74, 4, 112, 92, 112, '#8f2227'); p.tri(CX, 82, 16, 112, 80, 112, '#c8383c'); p.rect(CX - 9, 78, 18, 14, stage === 2 ? fur : skinD);
+  if (stage < 2) {
+    // long hair behind, ears, face
+    p.ellipse(CX, 46, 33 + stage * 3, 34, fur); both((s) => p.tri(CX + s * 34, 46, CX + s * (40 + stage * 5), 98, CX + s * 14, 82, fur));
+    both((s) => { p.tri(CX + s * 32, 30, CX + s * (34 + stage * 3), 2, CX + s * 10, 16, fur); p.tri(CX + s * 28, 24, CX + s * (30 + stage * 3), 10, CX + s * 16, 18, '#e88a8a'); });
+    p.ellipse(CX, 54, 24, 27, skin); p.tri(CX - 21, 66, CX + 21, 66, CX, 87, skin);
+    both((s) => { p.tri(CX + s * 28, 28, CX + s * 2, 24, CX + s * 24, 56, fur); p.tri(CX + s * 12, 26, CX, 40, CX + s * 2, 24, fur); p.line(CX + s * 25, 34, CX + s * 18, 46, furD); });
+    for (const dx of [-14, 0, 14]) p.tri(CX + dx - 3, 14, CX + dx + 3, 14, CX + dx, 26, stripe);
+    if (stage === 1) {
+      both((s) => { p.tri(CX + s * 24, 56, CX + s * 38, 70, CX + s * 18, 74, fur); for (const y of [58, 65, 72]) p.tri(CX + s * 26, y - 2, CX + s * 26, y + 2, CX + s * 12, y + 1, stripe); });
+    }
+    eyes(p, 53, 12, stage, '#ffd21a', '#ffffff');
+    both((s) => p.line(CX + s * 20, 44 - (stage ? 4 : 0), CX + s * 5, 47 + (stage ? 2 : 0), stripe)); // brows
+    p.line(CX - 1, 60, CX - 2, 65, skinD); p.line(CX - 2, 65, CX + 2, 65, skinD);
+    if (stage === 0) { p.rect(CX - 5, 73, 10, 1, '#a04a52'); p.rect(CX - 3, 74, 6, 1, '#d07a7a'); }
+    else fangs(p, 75, 11, 6);
+  } else {
+    // the full beast: cheek ruffs, ears, a heavy muzzle, a roar
+    both((s) => { p.tri(CX + s * 20, 34, CX + s * 47, 62, CX + s * 18, 66, fur); p.tri(CX + s * 20, 56, CX + s * 45, 84, CX + s * 12, 82, fur); p.tri(CX + s * 14, 70, CX + s * 28, 98, CX + s * 2, 88, furD); });
+    both((s) => { p.tri(CX + s * 36, 34, CX + s * 36, 2, CX + s * 10, 18, fur); p.tri(CX + s * 31, 27, CX + s * 31, 10, CX + s * 17, 20, '#e88a8a'); });
+    p.ellipse(CX, 48, 33, 33, fur);
+    for (const dx of [-10, 0, 10]) p.tri(CX + dx - 3, 15, CX + dx + 3, 15, CX + dx * 0.6, 34, stripe);
+    both((s) => { for (const [y, len] of [[34, 15], [52, 18], [64, 20]]) p.tri(CX + s * 36, y - 3, CX + s * 36, y + 4, CX + s * (36 - len), y + 3, stripe); });
+    eyes(p, 46, 14, 2, '#ffd21a', '#ffffff');
+    both((s) => p.tri(CX + s * 28, 32, CX + s * 4, 44, CX + s * 6, 37, stripe));
+    p.ellipse(CX, 66, 19, 13, '#ffffff'); p.tri(CX - 7, 56, CX + 7, 56, CX, 64, '#e8707a'); p.rect(CX - 1, 63, 2, 5, stripe);
+    fangs(p, 80, 15, 11);
+    both((s) => { for (const [x, y] of [[9, 66], [13, 69], [10, 71]]) p.px(CX + s * x, y, stripe); p.line(CX + s * 14, 66, CX + s * 40, 60, furD); p.line(CX + s * 14, 70, CX + s * 40, 72, furD); });
+  }
+  return p.shade().outline();
+}
+
+// ---------- the dragon man ----------
+function dragon(stage) {
+  const p = new Pix(W, H);
+  const teal = '#2a9d8f', tealL = '#6fd3c4', tealD = '#1c6a64', skin = '#e8b890', skinD = '#c08a68', horn = '#f3d36b', hornD = '#b8943a';
+  p.tri(CX, 70, 0, 112, 96, 112, '#b9c0cc'); p.tri(CX, 80, 14, 112, 82, 112, '#f2f2f2'); p.rect(CX - 11, 74, 22, 18, stage === 2 ? tealD : stage ? mix(skinD, teal, 0.5) : skinD);
+  const hornPair = (baseX, baseY, tipX, tipY, wide) => both((s) => {
+    p.tri(CX + s * baseX, baseY, CX + s * tipX, tipY, CX + s * (baseX - wide), baseY - 6, horn);
+    p.line(CX + s * (baseX - 2), baseY - 2, CX + s * tipX, tipY, hornD);
+  });
+  if (stage < 2) {
+    hornPair(24, 32, 34 + stage * 8, 12 - stage * 8, 12 + stage * 2);
+    p.ellipse(CX, 40, 28, 27, teal); both((s) => p.tri(CX + s * 28, 36, CX + s * 34, 66, CX + s * 18, 52, teal));
+    const face = stage ? mix(skin, tealL, 0.35) : skin;
+    p.ellipse(CX, 53, 23, 27, face); p.tri(CX - 20, 66, CX + 20, 66, CX, 88, face); p.rect(CX - 11, 78, 22, 6, face);
+    both((s) => p.tri(CX + s * 25, 30, CX + s * 2, 26, CX + s * 22, 44, teal)); p.tri(CX - 12, 26, CX + 6, 24, CX - 2, 42, teal); p.line(CX - 8, 20, CX - 2, 36, tealL);
+    if (stage === 1) {
+      both((s) => { for (const [x, y] of [[19, 58], [15, 63], [20, 66], [12, 68], [16, 72], [19, 50]]) p.tri(CX + s * x - 3, y, CX + s * x + 3, y, CX + s * x, y + 4, teal); });
+      both((s) => p.tri(CX + s * 24, 52, CX + s * 36, 48, CX + s * 24, 64, tealL));
+    }
+    eyes(p, 53, 12, stage, '#ff5a2a', '#ffe066');
+    both((s) => p.line(CX + s * 21, 44 - (stage ? 4 : 0), CX + s * 5, 47 + (stage ? 2 : 0), tealD));
+    p.line(CX - 1, 58, CX - 3, 66, skinD); p.line(CX - 3, 66, CX + 3, 66, skinD);
+    if (stage === 0) { p.rect(CX - 6, 74, 12, 1, '#8a4a42'); }
+    else fangs(p, 76, 11, 6);
+  } else {
+    hornPair(22, 28, 47, 0, 14); hornPair(30, 46, 47, 30, 8);
+    both((s) => { for (const [y, tip] of [[48, 58], [62, 76]]) { p.tri(CX + s * 20, y - 8, CX + s * 46, tip - 6, CX + s * 20, y + 8, tealL); p.line(CX + s * 22, y, CX + s * 44, tip - 7, hornD); } });
+    p.ellipse(CX, 40, 29, 27, teal); p.tri(CX - 9, 18, CX + 9, 18, CX, 0, tealL);
+    p.tri(CX - 28, 44, CX + 28, 44, CX, 82, teal); p.rect(CX - 17, 56, 34, 32, teal); p.ellipse(CX, 84, 21, 11, teal); // the long muzzle
+    p.rect(CX - 6, 30, 12, 40, tealL); for (let y = 32; y < 68; y += 7) p.tri(CX - 6, y, CX + 6, y, CX, y + 6, teal);
+    eyes(p, 42, 16, 2, '#ff5a2a', '#ffe066');
+    both((s) => { p.tri(CX + s * 30, 24, CX + s * 5, 40, CX + s * 8, 30, tealD); p.ellipse(CX + s * 9, 72, 3, 2, '#1a1428'); });
+    fangs(p, 90, 17, 11);
+    p.ellipse(CX, 104, 15, 6, teal); for (let x = CX - 9; x <= CX + 9; x += 6) p.tri(x - 3, 104, x + 3, 104, x, 112, tealD);
+    both((s) => { for (const [x, y] of [[20, 46], [22, 54], [16, 60], [14, 80], [22, 34]]) p.rect(CX + s * x - 1, y, 3, 2, tealD); });
+  }
+  return p.shade().outline();
+}
+defineSheet('cutin_tiger', 'characters', [tiger(0), tiger(1), tiger(2)]);
+defineSheet('cutin_dragon', 'characters', [dragon(0), dragon(1), dragon(2)]);
+showPreview(4);
+</script>

@@ -479,6 +479,22 @@
     "rows": 1,
     "count": 2
   },
+  "cutin_tiger": {
+    "category": "characters",
+    "frameW": 96,
+    "frameH": 112,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "cutin_dragon": {
+    "category": "characters",
+    "frameW": 96,
+    "frameH": 112,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
   "end_bg": {
     "category": "backgrounds",
     "frameW": 180,

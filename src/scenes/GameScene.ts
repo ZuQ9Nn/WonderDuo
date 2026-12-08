@@ -225,11 +225,12 @@ export class GameScene extends Phaser.Scene {
     // Subscriptions in one place, released on shutdown
     this.bus.on('jump-requested', () => (this.pendingJump = { fromMouse: false })); // live stick direction; cleared with the bus
     this.bus.on('special-requested', () => (this.pendingSpecial = true));
-    this.bus.on('transform-started', () => this.cameras.main.flash(300, 255, 255, 255)); // the white flash of the transformation
+    this.bus.on('transform-started', () => this.scene.launch(SceneKey.Cutin, { character: this.session.character, left: () => this.gameTime.freezeLeft }));
     const offPause = this.bus.on('pause-requested', () => this.openOverlay(SceneKey.Pause, this.session));
     const onHidden = () => this.openOverlay(SceneKey.Pause, this.session); // GDD 2: auto pause
     this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scene.stop(SceneKey.Cutin);
       offPause();
       this.game.events.off(Phaser.Core.Events.HIDDEN, onHidden);
       this.bus.clear();

@@ -161,6 +161,7 @@
 | ui | `thumb_cyber` | ステージ5のサムネイル |
 | backgrounds | `end_bg` `end_plan`(`ending.html`) | エンディング。180×200 が6枚と、設計図の台紙 96×56 |
 | characters | `people` `beasts` | エンディング。研究者と元の人間2人 / 虎と竜 |
+| characters | `cutin_tiger` `cutin_dragon`(`cutin.html`) | 変身のカットインの顔。96×112 × 3コマ(人・半獣・獣) |
 | characters | `hero_tiger_beast` `hero_dragon_beast` | 変身後の主人公。24×32 / 40×32(羽のぶん横長)。人の姿と同じ並び(下・上・横 × 4コマ) |
 | items | `fx_spear` `fx_bolt` `fx_wave` | 必殺技。雷の槍 32×12(右向き)、落雷 24×48 ×3コマ、波頭 32×24 ×2コマ(横に繰り返す) |
 | items | `fx_sword` `fx_flame` `fx_claw` | 必殺技。光の剣 8×24(上向き)、ブレスの炎 96×64 ×3コマ(左端の中央が口)、爪跡 32×32 ×3コマ |

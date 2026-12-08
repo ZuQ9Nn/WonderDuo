@@ -136,7 +136,7 @@ export const BALANCE = {
     perKill: 4,
     crystalsToTransform: 3,
     transformTime: 20, // s
-    transformFreeze: 0.6, // s, time stops during the transformation scene
+    transformFreeze: 1.8, // s, time stops during the transformation cut-in
     blinkWarning: 3, // s: the form blinks before it ends
     maleSpeedFactor: 1.35,
     femaleDamageFactor: 1.5,

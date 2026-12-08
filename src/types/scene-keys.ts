@@ -6,6 +6,7 @@ export const SceneKey = {
   CharacterSelect: 'CharacterSelect',
   Game: 'Game',
   Hud: 'Hud',
+  Cutin: 'Cutin',
   Pause: 'Pause',
   Shop: 'Shop',
   Debug: 'Debug',
