@@ -55,6 +55,22 @@
     "rows": 1,
     "count": 1
   },
+  "tiles_city": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 6,
+    "rows": 3,
+    "count": 15
+  },
+  "far_city": {
+    "category": "backgrounds",
+    "frameW": 128,
+    "frameH": 128,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
   "hero_tiger": {
     "category": "characters",
     "frameW": 24,
@@ -271,6 +287,78 @@
     "rows": 1,
     "count": 2
   },
+  "clerk": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "crow": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "gargoyle": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "poisonSlime": {
+    "category": "characters",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "stitched": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 24,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_giant": {
+    "category": "characters",
+    "frameW": 48,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "boss_reaper": {
+    "category": "characters",
+    "frameW": 32,
+    "frameH": 48,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
+  "scythe": {
+    "category": "characters",
+    "frameW": 24,
+    "frameH": 24,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "car": {
+    "category": "characters",
+    "frameW": 40,
+    "frameH": 24,
+    "cols": 2,
+    "rows": 1,
+    "count": 2
+  },
   "shop_pad": {
     "category": "items",
     "frameW": 32,
@@ -424,6 +512,14 @@
     "count": 1
   },
   "thumb_town": {
+    "category": "ui",
+    "frameW": 72,
+    "frameH": 56,
+    "cols": 1,
+    "rows": 1,
+    "count": 1
+  },
+  "thumb_city": {
     "category": "ui",
     "frameW": 72,
     "frameH": 56,

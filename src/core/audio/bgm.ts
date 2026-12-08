@@ -3,7 +3,7 @@ import { Biquad, Reverb, SAMPLE_RATE, decay, env, fm, midiToHz, noise, saw, sine
 // BGM: a modern-sounding sequencer. Instruments are small synth models (FM e-piano and bells, flute, detuned-saw strings,
 // brass, plucked bass), drums are filtered noise and sine thumps, and the mix goes through a stereo reverb.
 // Notes are text, one token per 8th note: "e5" a note, "c4+e4+g4" a chord, "." a rest, "-" keep going.
-export type BgmId = 'title' | 'select' | 'stage1' | 'stage2' | 'stage3' | 'boss' | 'result';
+export type BgmId = 'title' | 'select' | 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'boss' | 'result';
 export type Stereo = { left: Float32Array; right: Float32Array };
 
 type Inst = 'lead' | 'flute' | 'epiano' | 'bell' | 'pad' | 'strings' | 'brass' | 'bass' | 'pizz';
@@ -75,6 +75,8 @@ const RUINS_MELODY = bars(['a4 - - e5 - - d5 -', 'c5 - - - - b4 - -', 'a4 - - c5
 // Stage 3 (the night town): E minor, a waltz-like lilt with the raised leading tone
 const TOWN: Chord[] = [['e', 'min'], ['e', 'min'], ['c', 'maj'], ['b', 'maj'], ['e', 'min'], ['a', 'min'], ['f#', 'min'], ['b', 'maj'], ['c', 'maj'], ['d', 'maj'], ['g', 'maj'], ['e', 'min'], ['a', 'min'], ['c', 'maj'], ['b', 'maj'], ['b', 'maj']];
 const TOWN_MELODY = bars(['e5 - - g5 f#5 - e5 -', 'b4 - - - - e5 - -', 'g5 - - e5 - - c5 -', 'd#5 - - - - - f#5 -', 'g5 - - b5 a5 - g5 -', 'e5 - - - - c5 - -', 'a5 - - f#5 - - c#5 -', 'b4 - - - - - . .', 'c5 - e5 - g5 - c6 -', 'a5 - - - f#5 - d5 -', 'b5 - - g5 - - d5 -', 'e5 - - - - - g5 -', 'c6 - - a5 - - e5 -', 'g5 - - e5 - - c5 -', 'f#5 - - d#5 - - b4 -', 'b4 - - - - - . .']);
+const CITY: Chord[] = [['a', 'min'], ['f', 'maj'], ['g', 'maj'], ['a', 'min'], ['a', 'min'], ['f', 'maj'], ['d', 'min'], ['e', 'maj'], ['f', 'maj'], ['g', 'maj'], ['e', 'min'], ['a', 'min'], ['d', 'min'], ['f', 'maj'], ['e', 'maj'], ['e', 'maj']];
+const CITY_MELODY = bars(['a4 . e5 - d5 c5 - a4', 'c5 - - a4 f5 - e5 -', 'd5 . d5 - g5 - f5 d5', 'e5 - - - - . a4 .', 'a5 - g5 e5 - - c5 -', 'f5 - - e5 c5 - a4 -', 'd5 - f5 - a5 - g5 f5', 'e5 - - - g#4 - b4 -', 'c6 - - a5 f5 - - a5', 'b5 - - g5 d5 - - g5', 'g5 - e5 - b4 - e5 g5', 'a5 - - - - e5 - -', 'f5 - d5 - a4 - d5 f5', 'a5 - f5 - c5 - f5 a5', 'g#5 - - e5 b4 - e5 -', 'e5 - - - - - . .']);
 const BOSS: Chord[] = [['d', 'min'], ['d', 'min'], ['a#', 'maj'], ['a', 'maj'], ['d', 'min'], ['g', 'min'], ['a#', 'maj'], ['a', 'maj'], ['d', 'min'], ['d', 'min'], ['f', 'maj'], ['c', 'maj'], ['a#', 'maj'], ['g', 'min'], ['a', 'maj'], ['a', 'maj']];
 // Title harmony: over a C pedal the inner voice walks down G-F#-F-E (C, D/C, F/C, C), then F G Em Am F G Bb C
 const TITLE: Chord[] = [['c', 'maj'], ['d', 'maj'], ['f', 'maj'], ['c', 'maj'], ['c', 'maj'], ['d', 'maj'], ['f', 'maj'], ['c', 'maj'], ['f', 'maj'], ['g', 'maj'], ['e', 'min'], ['a', 'min'], ['f', 'maj'], ['g', 'maj'], ['a#', 'maj'], ['c', 'maj']];
@@ -126,6 +128,20 @@ export const TRACKS: Record<BgmId, Track> = {
       { inst: 'bass', vol: 0.34, pan: 0, notes: bars(each(TOWN, (c) => bassBar(c, 2, 'r . . f . r f .'))) },
     ],
     drums: loop('k h h s h h k+h s', 16),
+  },
+  // Stage 4 (the broken city): faster, a square lead over a driving bass and straight drums
+  stage4: {
+    bpm: 150,
+    reverb: 0.22,
+    drumVol: 0.85,
+    lines: [
+      { inst: 'lead', vol: 0.22, pan: 0, notes: CITY_MELODY },
+      { inst: 'brass', vol: 0.14, pan: 0.2, notes: shift(CITY_MELODY, -12) },
+      { inst: 'pad', vol: 0.14, pan: -0.15, notes: bars(each(CITY, (c) => padBar(c, 3))) },
+      { inst: 'pizz', vol: 0.13, pan: -0.35, notes: bars(each(CITY, (c) => arpBar(c, 4, [0, 1, 2, 1, 0, 1, 2, 1]))) },
+      { inst: 'bass', vol: 0.34, pan: 0, notes: bars(each(CITY, (c) => bassBar(c, 2, 'r r f r r r f r'))) },
+    ],
+    drums: loop('k h s h k k s h', 16),
   },
   // Boss: D minor, about 122 BPM; low strings and brass, taiko-like drums
   boss: {

@@ -259,5 +259,66 @@ function farTown() {
   return p;
 }
 defineSheet('far_town', 'backgrounds', [farTown()]);
+// --- Stage 4 tiles (broken city): same order as tiles_forest, plus 13-14 = the two rows of a road ---
+function pavement(variant) {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#6c6e72');
+  seed = 4100 + variant * 37;
+  for (let i = 0; i < 16; i++) p.px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), rnd() < 0.5 ? '#75777c' : '#626468');
+  p.rect(0, 15, 16, 1, '#54565c'); p.rect(15, 0, 1, 16, '#54565c');
+  if (variant === 2) { p.line(2, 3, 7, 8, '#45474e'); p.line(7, 8, 6, 13, '#45474e'); }
+  if (variant === 3) { p.rect(9, 9, 4, 2, '#8a5a3a'); p.px(4, 4, '#9ad8e8'); p.px(5, 5, '#9ad8e8'); }
+  return p;
+}
+function cityWall(variant) {
+  const p = pavement(0);
+  if (variant === 0) { // a building: broken windows
+    p.rect(0, 0, 16, 16, '#4a4c58'); p.rect(0, 0, 16, 2, '#8a8c90');
+    for (const x of [2, 9]) for (const y of [4, 10]) { p.rect(x, y, 5, 4, '#1c2434'); p.rect(x, y, 5, 1, '#5a8ab0'); }
+    p.line(10, 11, 13, 13, '#9ad8e8');
+  } else { // rubble with rusty bars
+    p.ellipse(8, 11, 7, 4.5, '#4a4c58'); p.rect(3, 7, 6, 5, '#8a8c90'); p.rect(9, 9, 5, 5, '#5c5e64'); p.line(5, 8, 3, 1, '#a8603a'); p.line(11, 10, 13, 3, '#a8603a');
+  }
+  return p;
+}
+function cityLedge() { const p = pavement(1); p.rect(0, 12, 16, 4, '#8a8c90'); p.rect(0, 15, 16, 1, '#2a2c32'); p.line(4, 12, 5, 15, '#5c5e64'); p.line(11, 12, 10, 15, '#5c5e64'); return p; }
+function cityCliff(n, cracked = false) {
+  const p = new Pix(16, 16); const base = n === 1 ? '#5c5e64' : '#44464e';
+  p.rect(0, 0, 16, 16, base); p.rect(2, 4, 4, 7, dark(base, 0.45)); p.rect(10, 4, 4, 7, dark(base, 0.45)); p.rect(2, 4, 4, 1, '#5a8ab0'); p.rect(0, 13, 16, 1, dark(base, 0.3));
+  if (cracked) { p.line(8, 0, 9, 7, dark(base, 0.55)); p.line(9, 7, 7, 15, dark(base, 0.55)); }
+  if (n === 1) p.rect(0, 0, 16, 2, '#8a8c90');
+  return p;
+}
+function cityBottom() {
+  const p = cityCliff(2), img = p.data(), d = img.data;
+  seed = 7777; let edge = 11;
+  for (let x = 0; x < 16; x++) { edge = Math.max(9, Math.min(13, edge + (rnd() < 0.5 ? -1 : 1))); for (let y = edge; y < 16; y++) d[(y * 16 + x) * 4 + 3] = 0; }
+  p.ctx.putImageData(img, 0, 0);
+  return p;
+}
+function girder() { const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#8a5238'); for (const x of [0, 13]) p.rect(x, 0, 3, 16, '#5a3428'); for (let y = 0; y < 16; y += 8) { p.line(3, y, 12, y + 7, '#a8683a'); p.rect(3, y, 10, 1, '#a8683a'); } return p; }
+function road(row) {
+  const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#34363e'); seed = 4800 + row;
+  for (let i = 0; i < 10; i++) p.px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), '#3e404a');
+  if (row === 0) { p.rect(0, 0, 16, 1, '#c8c8b0'); p.rect(2, 15, 9, 1, '#d8b83a'); } else p.rect(0, 15, 16, 1, '#c8c8b0');
+  return p;
+}
+defineSheet('tiles_city', 'backgrounds', [pavement(0), pavement(1), pavement(2), pavement(3), cityWall(0), cityWall(1), cityLedge(), cityCliff(1), cityCliff(2), pitFar(), cityCliff(1, true), girder(), cityBottom(), road(0), road(1)], { cols: 6 });
+
+// The city far below: flat roofs of high-rises and wide empty avenues, in grey haze.
+function farCity() {
+  const W = 128, H = 128, p = wrapPix(W, H);
+  const haze = (c) => mix(c, '#1a1c24', 0.5);
+  p.rect(0, 0, W, H, haze('#2a2c32'));
+  const box = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p.wpx(x + i, y + j, c); };
+  box(0, 58, W, 9, haze('#44464e')); box(90, 0, 9, H, haze('#44464e'));
+  seed = 8181;
+  for (let i = 0; i < 22; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H), w = 11 + Math.floor(rnd() * 9), h = 11 + Math.floor(rnd() * 9), roof = rnd() < 0.5 ? '#6c6e72' : '#5a6878';
+    box(x + 3, y + 3, w, h, haze('#0c0e14')); box(x, y, w, h, haze(roof)); box(x, y, w, 1, haze(light(roof, 0.25))); box(x + 2, y + 2, 3, 3, haze(dark(roof, 0.3)));
+    if (rnd() < 0.4) box(x + w - 5, y + h - 5, 3, 2, haze('#9ad8e8'));
+  }
+  return p;
+}
+defineSheet('far_city', 'backgrounds', [farCity()]);
 showPreview(4);
 </script>

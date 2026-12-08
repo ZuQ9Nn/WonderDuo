@@ -30,6 +30,7 @@ export type DirectorHooks = {
   freeze(seconds: number): void;
   teleport(at: Vec2): void;
   slowPlayer(seconds: number): void;
+  grounded(): boolean; // not jumping: shock waves only reach the ground
   slowTime(seconds: number, scale: number): void;
   shake(px: number, seconds: number): void;
   bossDefeated(kind: ArenaKind): void;
@@ -104,6 +105,7 @@ export class CombatDirector {
     this.boss = new BossSystem(scene, this.bullets, cfg.bus, {
       hurt: (halves, cause, from) => this.hooks.hurt(halves, cause, from),
       slowPlayer: (seconds) => this.hooks.slowPlayer(seconds),
+      grounded: () => this.hooks.grounded(),
       freeze: (seconds) => this.hooks.freeze(seconds),
       slowTime: (seconds, scale) => this.hooks.slowTime(seconds, scale),
       shake: (px, seconds) => this.hooks.shake(px, seconds),
@@ -175,7 +177,7 @@ export class CombatDirector {
     if (input.specialPressed) this.tryStartSpecial(ctx);
     if (this.specials.playing) this.specials.update(ctx);
 
-    this.enemies.update(dt, feet, input.camTop, input.viewHeight, (def, from) => this.hooks.hurt(def.contactDamage, 'contact', from));
+    this.enemies.update(dt, feet, input.camTop, input.viewHeight, (def, from) => this.hooks.hurt(def.contactDamage, 'contact', from), () => this.hooks.slowPlayer(BALANCE.poison.slow));
     this.bullets.update(dt, feet, (halves) => this.hooks.hurt(halves, 'stone', null));
     this.boss.update(dt, feet);
 

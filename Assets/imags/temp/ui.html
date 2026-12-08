@@ -54,5 +54,15 @@ function thumbTown() {
   return p;
 }
 defineSheet('thumb_town', 'ui', [thumbTown()]);
+function thumbCity() {
+  const p = new PixLib.Pix(72, 56);
+  p.rect(0, 0, 72, 56, '#3a4050');
+  for (const [x, w, h] of [[3, 13, 36], [18, 15, 46], [36, 11, 28], [50, 18, 40]]) { p.rect(x, 52 - h, w, h, '#5c5e64'); for (let y = 56 - h; y < 48; y += 7) for (let i = x + 2; i < x + w - 3; i += 5) p.rect(i, y, 3, 4, '#1c2434'); }
+  p.tri(18, 6, 33, 6, 33, 15, '#3a4050'); // a broken top
+  p.rect(0, 50, 72, 6, '#34363e'); for (let x = 4; x < 72; x += 14) p.rect(x, 53, 7, 1, '#d8b83a');
+  p.rect(0, 0, 72, 1, '#1a1428'); p.rect(0, 55, 72, 1, '#1a1428'); p.rect(0, 0, 1, 56, '#1a1428'); p.rect(71, 0, 1, 56, '#1a1428');
+  return p;
+}
+defineSheet('thumb_city', 'ui', [thumbCity()]);
 showPreview(4);
 </script>

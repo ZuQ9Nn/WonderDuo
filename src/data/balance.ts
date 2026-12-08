@@ -92,8 +92,14 @@ export const BALANCE = {
     bat: { swayHz: 7, swaySpeed: 70 },
     ghost: { shown: 2.4, hidden: 1.4, hiddenSpeedFactor: 1.4 },
     pumpkin: { moveTime: 2.8, windup: 0.6, keepMin: 90, keepMax: 140 },
+    crow: { stalkSpeed: 75, chargeRange: 130, windup: 0.5, chargeTime: 0.6, retreatTime: 0.8, retreatSpeed: 90 },
+    gargoyle: { wakeRange: 130, wake: 0.4, awake: 3.5, rest: 1.8 }, // stone (cannot be hurt) until the player comes near
+    stitched: { range: 44, windup: 0.8, recover: 1.1, reach: 26, radius: 30 },
     spreadStep: 0.35, // rad between the shots of a spread
   },
+  poison: { radius: 9, life: 4, slow: 0.3 }, // the poison slime's puddles
+  // Runaway cars on '-' roads: quiet -> the road blinks -> a car crosses. A jump clears it
+  cars: { idle: 2.4, warn: 0.9, speed: 260, length: 40, damage: 2, stagger: 1.3 },
   pickup: {
     coinLife: 8, // s
     coinBlinkFrom: 6, // s: the last 2 seconds blink
@@ -164,6 +170,8 @@ export const BALANCE = {
     leap: { landRadius: 18, flightFraction: 0.35 },
     thorn: { radius: 12, activeTime: 0.3 },
     head: { time: 0.9, range: 150, radius: 7 }, // the knight's head: s each way, px
+    quake: { speed: 120, range: 190, width: 7 }, // the giant's shock wave: px/s, px, half thickness
+    thrownSpread: 0.6, // rad between two scythes
     fanStep: 0.24, // rad between the bullets of a fan
     scatter: { bats: 8, spread: 70, spin: 3.5, batRadius: 6, reformGlow: 0.9 }, // the count as bats
     dive: { aim: 0.65, dash: 0.45, radius: 20, damage: 3 }, // the giant bat's slam: s, px, half hearts

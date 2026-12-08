@@ -1,9 +1,9 @@
 import type { EnemyId } from './enemies';
 import { SIZE } from './sizes';
 
-// Mid-bosses and bosses of stages 1 to 3 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
-export type BossId = 'spider' | 'witch' | 'golem' | 'king' | 'knight' | 'count';
-export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call' | 'charge' | 'throw' | 'fan' | 'scatter' | 'dive';
+// Mid-bosses and bosses of stages 1 to 4 (GDD 7.2-7.5, GAME_FEEL 4.3). Times in seconds; HP is in damage points.
+export type BossId = 'spider' | 'witch' | 'golem' | 'king' | 'knight' | 'count' | 'giant' | 'reaper';
+export type BossAttackId = 'thread' | 'leap' | 'brood' | 'blink' | 'ring' | 'aimed' | 'thorns' | 'call' | 'charge' | 'throw' | 'fan' | 'scatter' | 'dive' | 'quake';
 
 export type AttackDef = {
   windup: number; // telegraph (GAME_FEEL: boss >= 0.6 s, except where GDD gives a longer or shorter one)
@@ -31,6 +31,7 @@ export type BossDef = {
   zones?: readonly [number, number]; // floor marks of 'thorns' [normal, enraged]
   zoneColor?: number; // what comes out of the marks
   fanBullets?: readonly [number, number];
+  thrown?: { sheet: string; radius: number; range: number; count: readonly [number, number] }; // 'throw' (default: the knight's head)
 };
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -144,6 +145,42 @@ export const BOSSES: Record<BossId, BossDef> = {
     enragedAttacks: { blink: { windup: 0.6 }, fan: { repeats: 3 } },
     minion: { kind: 'bat', count: 3 },
     fanBullets: [5, 7],
+  },
+  // Stage 4 mid-boss: charges, and pounds the ground so a ring runs outward (jump over it)
+  giant: {
+    id: 'giant',
+    hp: 850,
+    radius: 18 * SIZE.giant,
+    speed: 25,
+    idle: 1.0,
+    color: 0x6a9a7a,
+    sequence: ['charge', 'quake', 'quake'],
+    enragedSequence: ['charge', 'quake', 'charge', 'quake'],
+    attacks: {
+      charge: { windup: 1.1, recover: 1.8, repeats: 1, gap: 0 },
+      quake: { windup: 1.0, recover: 1.4, repeats: 1, gap: 0 },
+    },
+    enragedAttacks: { charge: { windup: 0.9 }, quake: { repeats: 2, gap: 0.8 } },
+  },
+  // Stage 4 boss: blinks, throws a scythe that comes back, and raises shadow hands from marks on the floor
+  reaper: {
+    id: 'reaper',
+    hp: 1400,
+    radius: 12 * SIZE.reaper,
+    speed: 0,
+    idle: 0.8,
+    color: 0x2a1a3a,
+    sequence: ['blink', 'throw', 'thorns', 'blink', 'throw', 'throw', 'thorns'],
+    enragedSequence: ['blink', 'throw', 'thorns', 'blink', 'throw', 'throw', 'thorns'],
+    attacks: {
+      blink: { windup: 0.8, recover: 0.8, repeats: 1, gap: 0 },
+      throw: { windup: 0.8, recover: 1.2, repeats: 1, gap: 0 },
+      thorns: { windup: 0.8, recover: 1.0, repeats: 1, gap: 0 },
+    },
+    enragedAttacks: { blink: { windup: 0.6 } },
+    thrown: { sheet: 'scythe', radius: 10, range: 180, count: [1, 2] },
+    zones: [6, 8],
+    zoneColor: 0x6a2a8a,
   },
 };
 

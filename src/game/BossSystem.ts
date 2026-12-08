@@ -17,6 +17,7 @@ export const BOSS_TARGET_ID = 1_000_000; // ids of grunts count up from 1
 export type BossHooks = {
   hurt(halves: number, cause: 'contact' | 'stone', from: Vec2 | null): void;
   slowPlayer(seconds: number): void;
+  grounded(): boolean;
   freeze(seconds: number): void;
   slowTime(seconds: number, scale: number): void;
   shake(px: number, seconds: number): void;
@@ -29,7 +30,7 @@ export type BossHooks = {
 
 type Thread = { pos: Vec2; vel: Vec2; travelled: number; view: Phaser.GameObjects.Arc };
 type Web = { pos: Vec2; life: number; view: Phaser.GameObjects.Arc };
-type Head = { from: Vec2; to: Vec2; pos: Vec2; t: number; view: Phaser.GameObjects.Image };
+type Head = { from: Vec2; to: Vec2; pos: Vec2; t: number; view: Phaser.GameObjects.Image; radius: number };
 
 const BLINK_HZ = 8;
 const VANISH_TIME = 0.4; // GDD 7.4: the witch fades for 0.4 s, the arrival spot glows for 0.5 s
@@ -60,6 +61,7 @@ export class BossSystem {
   private readonly threads: Thread[] = [];
   private readonly webs: Web[] = [];
   private readonly heads: Head[] = []; // the knight's thrown head
+  private readonly waves: { at: Vec2; r: number; view: Phaser.GameObjects.Arc }[] = []; // the giant's shock waves
   private readonly bats: Phaser.GameObjects.Sprite[] = []; // the count, scattered
   private slam: { from: Vec2; to: Vec2; t: number } | null = null; // the giant bat's body slam
   private dying = false;
@@ -122,6 +124,7 @@ export class BossSystem {
     this.updateScatter(player);
     const dashing = this.updateSlam(dt);
     this.updateHeads(dt, player);
+    this.updateWaves(dt, player);
 
     this.updateThorns(dt, player);
     this.updateThreads(dt, player);
@@ -242,6 +245,8 @@ export class BossSystem {
       this.hidden = progress >= vanish;
       this.lift = 0;
       if (progress >= vanish) this.mark.setVisible(true).setPosition(this.blinkTo.x, this.blinkTo.y).setRadius(14).setFillStyle(0xfff1a8, 0.5);
+    } else if (attack === 'quake') {
+      this.mark.setVisible(true).setPosition(this.pos.x, this.pos.y).setRadius(def.radius + 22 * progress).setFillStyle(0xff8a4a, 0.25 + 0.35 * progress);
     } else if (attack === 'thorns') {
       this.showMarks(0xff3030, 0.35);
     }
@@ -279,12 +284,21 @@ export class BossSystem {
         break;
       }
       case 'throw': {
-        const d = normalize({ x: player.x - this.pos.x, y: player.y - this.pos.y });
-        const r = BALANCE.boss.head.range;
-        const from = { ...this.pos };
-        this.heads.push({ from, to: { x: from.x + d.x * r, y: from.y + d.y * r }, pos: from, t: 0, view: this.scene.add.image(from.x, from.y, 'knight_head').setDepth(5) });
+        const w = this.def?.thrown ?? { sheet: 'knight_head', radius: BALANCE.boss.head.radius, range: BALANCE.boss.head.range, count: [1, 1] as const };
+        const n = w.count[i] ?? 1;
+        const base = Math.atan2(player.y - this.pos.y, player.x - this.pos.x);
+        for (let k = 0; k < n; k++) {
+          const ang = base + (k - (n - 1) / 2) * BALANCE.boss.thrownSpread;
+          const from = { ...this.pos };
+          const to = { x: from.x + Math.cos(ang) * w.range, y: from.y + Math.sin(ang) * w.range };
+          this.heads.push({ from, to, pos: from, t: 0, radius: w.radius, view: this.scene.add.image(from.x, from.y, w.sheet).setDepth(5) });
+        }
         break;
       }
+      case 'quake':
+        this.waves.push({ at: { ...this.pos }, r: this.def?.radius ?? 0, view: this.scene.add.circle(this.pos.x, this.pos.y, 1).setStrokeStyle(BALANCE.boss.quake.width, 0xff8a4a, 0.9).setDepth(2) });
+        this.hooks.shake(BALANCE.boss.leapShake.px, BALANCE.boss.leapShake.time);
+        break;
       case 'fan': {
         const n = this.def?.fanBullets?.[i] ?? 5;
         const base = Math.atan2(player.y - this.pos.y, player.x - this.pos.x);
@@ -388,7 +402,7 @@ export class BossSystem {
       const k = back > 0 ? Math.min(1, back) : Math.sin((out * Math.PI) / 2); // slows at the far end
       s.pos = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
       s.view.setPosition(s.pos.x, s.pos.y - 8).setRotation(s.t * 12);
-      if (circlesOverlap(s.pos, h.radius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', s.pos);
+      if (circlesOverlap(s.pos, s.radius, player, BALANCE.enemy.playerRadius)) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', s.pos);
       if (back >= 1) {
         s.view.destroy();
         this.heads.splice(i, 1);
@@ -439,7 +453,26 @@ export class BossSystem {
     return true;
   }
 
+  /** A ring running outward: it only reaches a player who is on the ground. */
+  private updateWaves(dt: number, player: Vec2): void {
+    const q = BALANCE.boss.quake;
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      if (!w) continue;
+      w.r += q.speed * dt;
+      w.view.setRadius(w.r);
+      const off = Math.abs(Math.hypot(player.x - w.at.x, player.y - w.at.y) - w.r);
+      if (off < q.width && this.hooks.grounded()) this.hooks.hurt(BALANCE.boss.contactDamage, 'contact', w.at);
+      if (w.r >= q.range) {
+        w.view.destroy();
+        this.waves.splice(i, 1);
+      }
+    }
+  }
+
   private clearFlyers(): void {
+    for (const w of this.waves) w.view.destroy();
+    this.waves.length = 0;
     this.slam = null;
     for (const h of this.heads) h.view.destroy();
     this.heads.length = 0;

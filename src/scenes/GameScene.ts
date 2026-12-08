@@ -32,6 +32,7 @@ import { RightClickSource } from '../game/input/RightClickSource';
 import { setJumpButtonShown, setPullAnchor } from '../game/input/zones';
 import { CrumbleSystem } from '../game/CrumbleSystem';
 import { SpikeSystem } from '../game/SpikeSystem';
+import { CarSystem } from '../game/CarSystem';
 import { PlayerView } from '../game/PlayerView';
 import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
@@ -51,6 +52,7 @@ export class GameScene extends Phaser.Scene {
   private def!: StageDef;
   private crumble!: CrumbleSystem;
   private spikes!: SpikeSystem;
+  private cars!: CarSystem;
   private player!: PlayerView;
   private keyboard!: KeyboardSource;
   private stick!: DragStickSource;
@@ -124,6 +126,7 @@ export class GameScene extends Phaser.Scene {
     buildStageView(this, this.stage, def);
     this.crumble = new CrumbleSystem(this, this.stage, def.tiles);
     this.spikes = new SpikeSystem(this, this.stage, def.tiles);
+    this.cars = new CarSystem(this, this.stage, def.tiles);
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     this.player = new PlayerView(this, this.session.character, this.stage.playerStart);
@@ -162,6 +165,7 @@ export class GameScene extends Phaser.Scene {
         freeze: (seconds) => (this.gameTime = freeze(this.gameTime, seconds)),
         teleport: (at) => this.player.place(at),
         slowPlayer: (seconds) => (this.slowLeft = Math.max(this.slowLeft, seconds)),
+        grounded: () => this.jump.mode === 'ground',
         slowTime: (seconds, scale) => (this.gameTime = slow(this.gameTime, seconds, scale)),
         shake: (px, seconds) => this.cameras.main.shake(seconds * 1000, px / VIEW_W),
         bossDefeated: (kind) => this.onBossDefeated(kind),
@@ -247,6 +251,8 @@ export class GameScene extends Phaser.Scene {
     this.spikes.update(dt);
     // Spears only reach a player on the ground: a jump clears them
     if (this.jump.mode === 'ground' && this.spikes.isUp(feet)) this.hurt(BALANCE.spikes.damage, 'contact', null);
+    this.cars.update(dt);
+    if (this.jump.mode === 'ground' && this.cars.hits(feet)) this.hurt(BALANCE.cars.damage, 'contact', null);
     const jumpRequest = this.consumeJumpRequest(intent);
     if (locked) {
       // The player holds still; any jump in progress is cancelled so nothing carries over the move

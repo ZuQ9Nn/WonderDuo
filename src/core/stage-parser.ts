@@ -17,6 +17,7 @@ export type ParsedStage = {
   pits: Rect[]; // horizontal runs of pit cells
   crumbles: Vec2[]; // tile coordinates of '=' (floor that falls away when stepped on)
   spikes: Vec2[]; // tile coordinates of '^' (spears that come out of the floor)
+  roads: Vec2[]; // tile coordinates of '-' (road that runaway cars cross)
 };
 
 const MAX_TEXTURE_HEIGHT = 4096; // see docs/tech/R4-R5-pointers-and-cliffs.md
@@ -54,6 +55,7 @@ export function parseStage(map: readonly string[], tileSize = 16): ParsedStage {
   const starts: Vec2[] = [];
   const crumbles: Vec2[] = [];
   const spikes: Vec2[] = [];
+  const roads: Vec2[] = [];
 
   map.forEach((line, row) => {
     if (line.length !== cols) throw new Error(`row ${row} has ${line.length} columns, expected ${cols}`);
@@ -61,6 +63,10 @@ export function parseStage(map: readonly string[], tileSize = 16): ParsedStage {
       const at = { x: col * tileSize + tileSize / 2, y: row * tileSize + tileSize / 2 };
       if (char === '#' || char === 'T') cells.push('wall');
       else if (char === '~') cells.push('pit');
+      else if (char === '-') {
+        cells.push('floor');
+        roads.push({ x: col, y: row });
+      }
       else if (char === '=') {
         cells.push('floor');
         crumbles.push({ x: col, y: row });
@@ -90,5 +96,6 @@ export function parseStage(map: readonly string[], tileSize = 16): ParsedStage {
     pits: runs(cells, cols, rows, 'pit', tileSize),
     crumbles,
     spikes,
+    roads,
   };
 }

@@ -3,10 +3,11 @@ import type { ArenaKind } from '../../core/arena';
 import type { ChestContent } from '../../core/chest';
 import type { StageId } from '../../core/types';
 import type { BossId } from '../bosses';
-import { STAGE1_LEGEND, STAGE2_LEGEND, STAGE3_LEGEND, type EnemyId } from '../enemies';
+import { STAGE1_LEGEND, STAGE2_LEGEND, STAGE3_LEGEND, STAGE4_LEGEND, type EnemyId } from '../enemies';
 import { STAGE1_ARENAS, STAGE1_CHESTS, STAGE1_GATE, stage1Map } from './stage1';
 import { stage2Map } from './stage2';
 import { stage3Map } from './stage3';
+import { stage4Map } from './stage4';
 
 /** Everything that differs between stages (docs/tech/R10-stage2.md). A stage without an entry cannot be played yet. */
 export type StageDef = {
@@ -38,5 +39,11 @@ export const STAGES: Partial<Record<StageId, StageDef>> = {
     arenas: [{ marker: 'M', kind: 'mid', boss: 'knight' }, { marker: 'B', kind: 'boss', boss: 'count' }],
     gate: STAGE1_GATE, chests: STAGE1_CHESTS,
     tiles: 'tiles_town', far: 'far_town', thumb: 'thumb_town', rim: ['#7a7488', '#524e64', '#26222f'], music: 'stage3',
+  },
+  4: {
+    map: stage4Map, legend: STAGE4_LEGEND,
+    arenas: [{ marker: 'M', kind: 'mid', boss: 'giant' }, { marker: 'B', kind: 'boss', boss: 'reaper' }],
+    gate: STAGE1_GATE, chests: STAGE1_CHESTS,
+    tiles: 'tiles_city', far: 'far_city', thumb: 'thumb_city', rim: ['#8a8c90', '#5c5e64', '#2a2c32'], music: 'stage4',
   },
 };

@@ -151,6 +151,10 @@
 | characters | `boss_knight` `knight_head` `boss_count` `boss_countBat` | ステージ3。48×48 / 16×16(1コマ)/ 32×48 / 64×48 |
 | backgrounds | `tiles_town` `far_town` | ステージ3。タイルは `tiles_forest` と同じ並び + 13〜15番 = 床の槍(引っ込み・予告・出た状態) |
 | ui | `thumb_town` | ステージ3のサムネイル |
+| characters | `clerk` `crow` `gargoyle` `poisonSlime` / `stitched` | ステージ4。16×16 / 24×24、2コマ |
+| characters | `boss_giant` `boss_reaper` `scythe` `car` | ステージ4。48×48 / 32×48 / 24×24(1コマ)/ 40×24(色違い2コマ) |
+| backgrounds | `tiles_city` `far_city` | ステージ4。タイルは `tiles_forest` と同じ並び + 13・14番 = 道路の2行 |
+| ui | `thumb_city` | ステージ4のサムネイル |
 | backgrounds | `tiles_forest` | 16×16、13種(草4・木2・崖の縁・崖の面2種・谷の底・ひび割れ・橋・崖の下端) |
 | backgrounds | `far_forest` `clouds` | 視差の層。遠景 128×128、雲 128×192。上下左右に繰り返せる |
 | items | `coin` `crystal` `pickup_heart` `chests` `beams` `crescents` `bullet` `web` | コイン8×8(回転4コマ)、結晶・ハート12px、宝箱16×16(閉・開・金の閉・金の開)、三日月の波動48×16(虎16/36/36・龍16/36/48) |

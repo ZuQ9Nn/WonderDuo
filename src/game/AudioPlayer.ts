@@ -19,7 +19,7 @@ const fileKey = (file: string) => `file:${file}`; // by file name: slots sharing
 
 /** Generated track used while a slot has no file. null: the screen has no music of its own. */
 const GENERATED: Record<MusicSlot, BgmId | null> = {
-  title: 'title', stageSelect: 'select', characterSelect: 'select', settings: null, stage1: 'stage1', stage2: 'stage2', stage3: 'stage3', boss: 'boss', result: 'result',
+  title: 'title', stageSelect: 'select', characterSelect: 'select', settings: null, stage1: 'stage1', stage2: 'stage2', stage3: 'stage3', stage4: 'stage4', boss: 'boss', result: 'result',
 };
 
 type Track = { key: string; volume: number; generated: BgmId | null };

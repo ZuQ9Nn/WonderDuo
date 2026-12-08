@@ -35,6 +35,7 @@ export class EnemySystem {
   private readonly ground: Phaser.Physics.Arcade.Group;
   private readonly air: Phaser.Physics.Arcade.Group;
   private nextId = 1;
+  private readonly puddles: { pos: Vec2; life: number; view: Phaser.GameObjects.Arc }[] = [];
   private readonly marks: Phaser.GameObjects.Graphics; // shields and slam warnings, redrawn every frame
 
   constructor(
@@ -58,7 +59,8 @@ export class EnemySystem {
   }
 
   /** `onContact(def)` fires every frame an enemy overlaps the player; the scene decides about invincibility. */
-  update(dt: number, player: Vec2, camTop: number, viewHeight: number, onContact: (def: EnemyDef, from: Vec2) => void): void {
+  update(dt: number, player: Vec2, camTop: number, viewHeight: number, onContact: (def: EnemyDef, from: Vec2) => void, onPoison: () => void): void {
+    this.updatePuddles(dt, player, onPoison);
     for (const sp of this.spawns) {
       if (sp.spawned || this.list.length >= BALANCE.enemy.maxActive) continue;
       if (shouldSpawn(sp.at.y, camTop, viewHeight)) {
@@ -84,7 +86,10 @@ export class EnemySystem {
       e.ai = state;
       body.setVelocity(out.velocity.x, out.velocity.y);
       e.intangible = out.intangible;
-      e.visual.setAlpha(out.intangible ? 0.35 : 1);
+      e.visual.setAlpha(out.intangible && !out.stone ? 0.35 : 1);
+      if (out.stone) e.visual.anims.pause();
+      else if (e.visual.anims.isPaused) e.visual.anims.resume();
+      if (out.drop) this.puddles.push({ pos: { ...e.pos }, life: BALANCE.poison.life, view: this.scene.add.circle(e.pos.x, e.pos.y, BALANCE.poison.radius, 0x9ad83a, 0.45).setDepth(0.5) });
       if (out.fire) this.fire(e, out.fire);
       e.guard = out.guard;
       if (out.guard) {
@@ -105,10 +110,24 @@ export class EnemySystem {
       const blinkRed = out.telegraph && Math.floor(this.scene.time.now / 1000 * TELEGRAPH_HZ * 2) % 2 === 0;
       if (e.flash > 0) e.visual.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       else if (blinkRed) e.visual.setTint(0xff2a2a).setTintMode(Phaser.TintModes.MULTIPLY);
+      else if (out.stone) e.visual.setTint(0x6c6c78).setTintMode(Phaser.TintModes.MULTIPLY);
       else e.visual.clearTint();
       if (Math.abs(out.velocity.x) > 4) e.facingLeft = out.velocity.x < 0; // the art looks right
       e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
+    }
+  }
+
+  private updatePuddles(dt: number, player: Vec2, onPoison: () => void): void {
+    for (let i = this.puddles.length - 1; i >= 0; i--) {
+      const p = this.puddles[i];
+      if (!p) continue;
+      p.life -= dt;
+      if (circlesOverlap(p.pos, BALANCE.poison.radius, player, BALANCE.enemy.playerRadius)) onPoison();
+      if (p.life <= 0) {
+        p.view.destroy();
+        this.puddles.splice(i, 1);
+      }
     }
   }
 
@@ -166,7 +185,7 @@ export class EnemySystem {
     const sheet = def.sheet ?? def.id;
     const visual = this.scene.add.sprite(sp.at.x, sp.at.y, sheet, 0).setDepth(3).setScale(SIZE[def.id]).play(`${sheet}-move`);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
-    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, guard: null, intangible: def.id === 'risen', shadow });
+    this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, guard: null, intangible: def.id === 'risen' || def.id === 'clerkRisen' || def.id === 'gargoyle', shadow });
   }
 
   private remove(e: Enemy, index: number, killed = false): void {
