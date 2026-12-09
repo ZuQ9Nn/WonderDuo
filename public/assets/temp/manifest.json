@@ -7,6 +7,22 @@
     "rows": 3,
     "count": 13
   },
+  "props_forest": {
+    "category": "backgrounds",
+    "frameW": 24,
+    "frameH": 40,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "decor_forest": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
   "far_forest": {
     "category": "backgrounds",
     "frameW": 128,
@@ -31,6 +47,22 @@
     "rows": 3,
     "count": 14
   },
+  "props_ruins": {
+    "category": "backgrounds",
+    "frameW": 24,
+    "frameH": 40,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "decor_ruins": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
   "far_ruins": {
     "category": "backgrounds",
     "frameW": 128,
@@ -46,6 +78,22 @@
     "cols": 6,
     "rows": 3,
     "count": 16
+  },
+  "props_town": {
+    "category": "backgrounds",
+    "frameW": 24,
+    "frameH": 40,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "decor_town": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
   },
   "far_town": {
     "category": "backgrounds",
@@ -63,6 +111,22 @@
     "rows": 3,
     "count": 15
   },
+  "props_city": {
+    "category": "backgrounds",
+    "frameW": 24,
+    "frameH": 40,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "decor_city": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
+  },
   "far_city": {
     "category": "backgrounds",
     "frameW": 128,
@@ -78,6 +142,22 @@
     "cols": 6,
     "rows": 3,
     "count": 13
+  },
+  "props_cyber": {
+    "category": "backgrounds",
+    "frameW": 24,
+    "frameH": 40,
+    "cols": 3,
+    "rows": 1,
+    "count": 3
+  },
+  "decor_cyber": {
+    "category": "backgrounds",
+    "frameW": 16,
+    "frameH": 16,
+    "cols": 4,
+    "rows": 1,
+    "count": 4
   },
   "far_cyber": {
     "category": "backgrounds",

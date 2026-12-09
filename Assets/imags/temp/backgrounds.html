@@ -74,6 +74,39 @@ function cliffBottom() {
 }
 defineSheet('tiles_forest', 'backgrounds', [grass(0), grass(1), grass(2), grass(3), tree(0), tree(1), ledge(), cliff(1), cliff(2), pitFar(), cliff(1, true), bridge(), cliffBottom()], { cols: 6 });
 
+// --- Standing trees for the wall cells (docs/tech/R15-depth.md): 24x40, the base on the bottom row, no cast shadow ---
+function standingTree(variant) {
+  const p = new Pix(24, 40);
+  p.rect(10, 26, 5, 13, '#5a3b22'); p.rect(10, 26, 2, 13, '#7a5232'); p.rect(14, 26, 1, 13, '#3f2a18'); // trunk
+  p.rect(8, 37, 9, 2, '#5a3b22'); p.px(7, 38, '#3f2a18'); p.px(17, 38, '#3f2a18'); // roots
+  if (variant === 2) { // conifer
+    for (const [top, bottom, half] of [[1, 15, 8], [8, 23, 10], [15, 31, 11]]) {
+      p.tri(12, top, 12 - half, bottom, 12 + half, bottom, '#2f5d3a');
+      p.tri(12, top, 12 - half, bottom, 11, bottom - 3, '#3f7a47');
+      p.rect(12, bottom - 1, half - 1, 1, '#1f3f2a');
+    }
+  } else { // round crown
+    p.ellipse(12, 20, 11, 10, '#27502f'); p.ellipse(12, 14, 10.5, 11, '#2f5d3a');
+    p.ellipse(10, 10, 7, 6.5, '#3f7a47'); p.ellipse(8, 18, 5, 4, '#3f7a47'); p.ellipse(9, 8, 4, 3, '#5a9a52');
+    p.ellipse(17, 22, 5, 4, '#1f3f2a');
+  }
+  seed = 70 + variant; for (let i = 0; i < 34; i++) { const x = 3 + Math.floor(rnd() * 18), y = 3 + Math.floor(rnd() * 26); if (p.get(x, y)[1] > p.get(x, y)[0]) p.px(x, y, rnd() < 0.55 ? '#4f8f52' : '#1f3f2a'); }
+  if (variant === 1) for (const [x, y] of [[7, 13], [15, 9], [17, 18], [10, 22]]) { p.rect(x, y, 2, 2, '#d8584a'); p.px(x, y, '#f29a8a'); }
+  return p.shade(0.2).outline();
+}
+defineSheet('props_forest', 'backgrounds', [standingTree(0), standingTree(1), standingTree(2)]);
+
+// Low decoration baked into the ground (no collision): 16x16, muted and without outlines so it never reads as an item or an enemy
+function decor(draw) { const p = new Pix(16, 16); p.ellipse(9, 12, 6, 2.5, 'rgba(10,10,30,0.28)'); draw(p); return p; }
+function pebbles(p, c) { for (const [x, y, w] of [[3, 9, 4], [8, 11, 5], [10, 7, 3]]) { p.rect(x, y, w, 3, c); p.rect(x, y, w - 1, 1, light(c, 0.25)); p.rect(x + 1, y + 2, w - 1, 1, dark(c, 0.3)); } }
+function tuft(p, c) { for (const [x, h] of [[3, 4], [5, 7], [7, 5], [9, 8], [11, 5], [13, 3]]) { p.line(x, 12, x + (x < 8 ? -1 : 1), 12 - h, c); p.px(x + (x < 8 ? -1 : 1), 12 - h, light(c, 0.3)); } }
+defineSheet('decor_forest', 'backgrounds', [
+  decor((p) => tuft(p, '#5a8a4a')),
+  decor((p) => pebbles(p, '#7b8a7a')),
+  decor((p) => { p.ellipse(8, 9, 6, 4, '#2f5d3a'); p.ellipse(6, 8, 3.5, 2.5, '#3f7a47'); p.px(5, 7, '#5a9a52'); p.px(10, 8, '#5a9a52'); }), // bush
+  decor((p) => { p.rect(5, 8, 7, 5, '#5a3b22'); p.ellipse(8.5, 8, 3.5, 2, '#a8743a'); p.ellipse(8.5, 8, 1.5, 1, '#7a5232'); p.px(4, 12, '#3f2a18'); p.px(12, 12, '#3f2a18'); }), // stump
+]);
+
 // --- Parallax layers (docs/tech/R9-parallax.md): seamless tiles that repeat in both directions ---
 // Drawing wraps around the edges so the tile has no seams.
 function wrapPix(w, h) {
@@ -171,6 +204,26 @@ function crumble() {
 }
 defineSheet('tiles_ruins', 'backgrounds', [paving(0), paving(1), paving(2), paving(3), ruin(0), ruin(1), stoneLedge(), stoneCliff(1), stoneCliff(2), pitFar(), stoneCliff(1, true), stoneBridge(), stoneBottom(), crumble()], { cols: 6 });
 
+// Standing ruins: broken pillar, wall of a house, whole column
+function standingRuin(variant) {
+  const p = new Pix(24, 40);
+  const column = (top) => { p.rect(7, top, 10, 36 - top, '#c0b8a4'); p.rect(7, top, 3, 36 - top, '#d8d0bc'); p.rect(14, top, 3, 36 - top, '#8a8272'); p.rect(11, top + 2, 1, 32 - top, '#a8a08c'); p.rect(5, 35, 14, 4, '#a8a08c'); p.rect(5, 35, 14, 1, '#d8d0bc'); };
+  if (variant === 0) { column(12); p.tri(7, 12, 11, 6, 12, 12, '#c0b8a4'); p.tri(13, 12, 15, 9, 17, 12, '#8a8272'); p.line(11, 16, 14, 26, '#6f685a'); }
+  else if (variant === 1) {
+    p.rect(2, 14, 20, 25, '#a8604a'); p.rect(3, 8, 8, 6, '#a8604a'); p.rect(15, 11, 4, 3, '#a8604a');
+    for (let y = 10; y < 39; y += 4) { p.rect(y < 14 ? 3 : 2, y, y < 14 ? 8 : 20, 1, '#6a3a2c'); for (let x = (y % 8 ? 5 : 9); x < 21; x += 8) if (y >= 14 || x < 10) p.rect(x, y, 1, 4, '#6a3a2c'); }
+    p.rect(8, 20, 8, 9, '#2a1c18'); p.rect(7, 29, 10, 2, '#bcae88'); // window
+  } else { column(9); p.rect(4, 4, 16, 3, '#d8d0bc'); p.rect(6, 7, 12, 3, '#a8a08c'); p.line(9, 14, 8, 22, '#6f685a'); }
+  return p.shade(0.18).outline();
+}
+defineSheet('props_ruins', 'backgrounds', [standingRuin(0), standingRuin(1), standingRuin(2)]);
+defineSheet('decor_ruins', 'backgrounds', [
+  decor((p) => pebbles(p, '#a8a08c')),
+  decor((p) => tuft(p, '#8a8a4a')),
+  decor((p) => { p.ellipse(8, 11, 6, 3, '#8a8272'); p.rect(2, 8, 12, 3, '#8a8272'); p.ellipse(8, 8, 6, 3, '#c0b8a4'); p.ellipse(8, 8, 3, 1.5, '#a8a08c'); }), // fallen column drum
+  decor((p) => { p.ellipse(7, 10, 4, 3, '#a8604a'); p.rect(5, 6, 4, 2, '#8a4a38'); p.rect(11, 11, 3, 2, '#a8604a'); p.px(6, 9, '#c88068'); }), // broken pot
+]);
+
 // The village far below: dry earth, roofless houses, fallen columns, a dry river. Hazed like far_forest.
 function farRuins() {
   const W = 128, H = 128, p = wrapPix(W, H);
@@ -242,6 +295,30 @@ function spears(stage) {
 }
 defineSheet('tiles_town', 'backgrounds', [cobble(0), cobble(1), cobble(2), cobble(3), townWall(0), townWall(1), townLedge(), townCliff(1), townCliff(2), pitFar(), townCliff(1, true), townBridge(), townBottom(), spears(0), spears(1), spears(2)], { cols: 6 });
 
+// Standing town: timber house, torch post, chimneyed house
+function standingTown(variant) {
+  const p = new Pix(24, 40);
+  if (variant === 1) {
+    p.rect(11, 14, 3, 23, '#26222f'); p.rect(8, 36, 9, 3, '#3c3a4c'); p.rect(8, 13, 9, 3, '#524e64');
+    p.ellipse(12.5, 8, 4.5, 5.5, '#ff8a2a'); p.ellipse(12.5, 9, 2.5, 3.5, '#ffe14d'); p.px(12, 2, '#ff8a2a'); p.px(15, 1, '#ffb24a');
+    return p.outline();
+  }
+  p.rect(3, 17, 18, 22, '#8a7a68'); for (const x of [3, 11, 19]) p.rect(x, 17, 2, 22, '#3a2418'); p.rect(3, 27, 18, 2, '#3a2418'); p.rect(3, 37, 18, 2, '#3a2418');
+  const roof = variant === 0 ? '#6a3a4c' : '#44406a';
+  p.tri(12, 2, 0, 18, 24, 18, roof); p.tri(12, 2, 0, 18, 11, 18, light(roof, 0.15)); for (const y of [8, 12, 16]) p.rect(12 - y / 2 - 2, y, y + 4, 1, dark(roof, 0.3));
+  if (variant === 2) { p.rect(16, 3, 4, 9, '#524e64'); p.rect(15, 2, 6, 2, '#7a7488'); }
+  p.rect(6, 20, 4, 5, '#1a1428'); p.rect(7, 21, 2, 3, '#ffb24a'); p.rect(14, 20, 4, 5, '#1a1428'); if (variant === 0) p.rect(15, 21, 2, 3, '#ffb24a');
+  p.rect(14, 30, 4, 7, '#3a2418');
+  return p.shade(0.15).outline();
+}
+defineSheet('props_town', 'backgrounds', [standingTown(0), standingTown(1), standingTown(2)]);
+defineSheet('decor_town', 'backgrounds', [
+  decor((p) => pebbles(p, '#6a6478')),
+  decor((p) => tuft(p, '#4f6a47')),
+  decor((p) => { p.line(3, 8, 12, 12, '#b8b0a0'); p.line(4, 12, 11, 7, '#9a9284'); for (const [x, y] of [[3, 8], [12, 12], [4, 12], [11, 7]]) p.rect(x, y, 2, 2, '#c8c0b0'); }), // old bones
+  decor((p) => { p.ellipse(8, 10, 6.5, 3.5, '#26243c'); p.ellipse(8, 10, 5, 2.5, '#34385c'); p.rect(5, 9, 4, 1, '#5a648c'); }), // puddle
+]);
+
 // The town far below at night: roofs with lit windows, dark streets, a canal.
 function farTown() {
   const W = 128, H = 128, p = wrapPix(W, H);
@@ -304,6 +381,29 @@ function road(row) {
 }
 defineSheet('tiles_city', 'backgrounds', [pavement(0), pavement(1), pavement(2), pavement(3), cityWall(0), cityWall(1), cityLedge(), cityCliff(1), cityCliff(2), pitFar(), cityCliff(1, true), girder(), cityBottom(), road(0), road(1)], { cols: 6 });
 
+// Standing city: broken building, rubble with rusty bars, dead street lamp
+function standingCity(variant) {
+  const p = new Pix(24, 40);
+  if (variant === 0) {
+    p.rect(2, 8, 20, 31, '#4a4c58'); p.rect(2, 8, 20, 3, '#8a8c90'); p.tri(2, 8, 2, 2, 9, 8, '#4a4c58'); p.rect(14, 5, 6, 3, '#4a4c58');
+    for (const x of [4, 14]) for (const y of [13, 21, 29]) { p.rect(x, y, 6, 6, '#1c2434'); p.rect(x, y, 6, 1, '#5a8ab0'); }
+    p.line(15, 23, 19, 26, '#9ad8e8');
+  } else if (variant === 1) {
+    p.ellipse(12, 33, 11, 6, '#4a4c58'); p.rect(4, 24, 10, 10, '#8a8c90'); p.rect(13, 28, 8, 9, '#5c5e64'); p.tri(4, 24, 9, 18, 14, 24, '#8a8c90');
+    p.line(7, 22, 4, 8, '#a8603a'); p.line(11, 20, 13, 6, '#a8603a'); p.line(17, 28, 21, 14, '#a8603a');
+  } else {
+    p.rect(8, 6, 3, 32, '#5c5e64'); p.rect(8, 6, 1, 32, '#8a8c90'); p.rect(6, 36, 7, 3, '#45474e'); p.line(10, 6, 17, 8, '#5c5e64'); p.rect(14, 8, 8, 4, '#45474e'); p.rect(15, 12, 6, 1, '#1c2434'); p.line(17, 13, 19, 18, '#9ad8e8');
+  }
+  return p.shade(0.18).outline();
+}
+defineSheet('props_city', 'backgrounds', [standingCity(0), standingCity(1), standingCity(2)]);
+defineSheet('decor_city', 'backgrounds', [
+  decor((p) => pebbles(p, '#8a8c90')),
+  decor((p) => tuft(p, '#6a7a4a')), // weeds through the cracks
+  decor((p) => { p.ellipse(8, 10, 5.5, 3.5, '#26282e'); p.ellipse(8, 10, 2.5, 1.5, '#6c6e72'); p.rect(5, 8, 4, 1, '#45474e'); }), // old tyre
+  decor((p) => { p.rect(3, 8, 6, 4, '#b8b4a8'); p.rect(4, 9, 4, 1, '#7a7870'); p.rect(9, 11, 5, 3, '#9a968a'); }), // litter
+]);
+
 // The city far below: flat roofs of high-rises and wide empty avenues, in grey haze.
 function farCity() {
   const W = 128, H = 128, p = wrapPix(W, H);
@@ -356,6 +456,28 @@ function cyberBottom() {
 }
 function catwalk() { const p = new Pix(16, 16); p.rect(0, 0, 16, 16, '#4a5268'); for (const x of [0, 13]) p.rect(x, 0, 3, 16, '#2a3048'); for (let y = 1; y < 16; y += 3) p.rect(4, y, 8, 1, '#8a94a8'); p.rect(1, 0, 1, 16, '#6ff0ff'); p.rect(14, 0, 1, 16, '#6ff0ff'); return p; }
 defineSheet('tiles_cyber', 'backgrounds', [plate(0), plate(1), plate(2), plate(3), cyberWall(0), cyberWall(1), cyberLedge(), cyberCliff(1), cyberCliff(2), pitFar(), cyberCliff(1, true), catwalk(), cyberBottom()], { cols: 6 });
+
+// Standing machines: neon tower, broken machine, antenna rack
+function standingCyber(variant) {
+  const p = new Pix(24, 40);
+  if (variant === 0) {
+    p.rect(4, 5, 16, 34, '#262c46'); p.rect(4, 5, 16, 3, '#5a6a9a'); p.rect(4, 5, 3, 34, '#33406a');
+    for (const y of [12, 18, 24, 30]) { p.rect(8, y, 4, 2, '#6ff0ff'); p.rect(14, y, 4, 2, y === 18 ? '#161a30' : '#ff4ad0'); }
+  } else if (variant === 1) {
+    p.rect(3, 22, 18, 17, '#5a6480'); p.rect(3, 22, 18, 3, '#8a94a8'); p.rect(6, 28, 7, 6, '#1a1428'); p.px(8, 30, '#ff3a3a'); p.line(17, 22, 20, 10, '#8a94a8'); p.line(7, 22, 5, 15, '#8a94a8'); p.line(14, 28, 19, 36, '#2ab8d8');
+  } else {
+    p.rect(6, 18, 12, 21, '#3a4260'); p.rect(6, 18, 12, 2, '#8a94a8'); for (const y of [23, 27, 31, 35]) { p.rect(8, y, 8, 2, '#161a30'); p.px(15, y, '#6ff0ff'); }
+    p.rect(11, 4, 2, 14, '#8a94a8'); for (const [y, w] of [[6, 10], [10, 14]]) p.rect(12 - w / 2, y, w, 1, '#8a94a8'); p.rect(11, 2, 2, 2, '#ff4ad0');
+  }
+  return p.shade(0.18).outline();
+}
+defineSheet('props_cyber', 'backgrounds', [standingCyber(0), standingCyber(1), standingCyber(2)]);
+defineSheet('decor_cyber', 'backgrounds', [
+  decor((p) => pebbles(p, '#5a6480')), // scrap
+  decor((p) => { p.line(2, 11, 6, 8, '#161a30'); p.line(6, 8, 10, 12, '#161a30'); p.line(10, 12, 14, 9, '#161a30'); p.rect(13, 8, 2, 2, '#8a94a8'); }), // loose cable
+  decor((p) => { p.rect(3, 7, 10, 7, '#262c46'); p.rect(3, 7, 10, 1, '#5a6490'); for (const x of [5, 8, 11]) p.rect(x, 9, 1, 4, '#161a30'); }), // floor vent
+  decor((p) => { p.tri(3, 12, 8, 6, 13, 11, '#47507a'); p.line(8, 6, 9, 11, '#8a94a8'); p.rect(4, 12, 9, 1, '#262c46'); }), // broken panel
+]);
 
 // Far below: dark blocks with lines of neon
 function farCyber() {

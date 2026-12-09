@@ -13,6 +13,17 @@ export function pickSpecial(character: CharacterId, tier: WeaponTier, transforme
   return (character === 'dragon' ? MALE : FEMALE)[tier - 1] ?? 'ring';
 }
 
+/** The tiger's claws (GDD 4.4): `slot` s on each of `n` enemies, `hits` hits of `damage` each. */
+export function clawPlan(n: number): { slot: number; hits: number; damage: number } {
+  const c = BALANCE.special.claws;
+  const count = Math.min(c.maxEnemies, Math.max(1, n));
+  const slot = c.time / count;
+  const hits = Math.max(1, Math.round(slot * c.hitRate));
+  const hitsAtMax = Math.round((c.time / c.maxEnemies) * c.hitRate);
+  const solo = 1 + (c.soloFactor - 1) * ((c.maxEnemies - count) / (c.maxEnemies - 1));
+  return { slot, hits, damage: (hitsAtMax * c.hitDamage * solo) / hits };
+}
+
 /** Seconds the player is untouchable while the move plays. */
 export function specialInvincible(id: SpecialId): number {
   return BALANCE.special[id].invincible;

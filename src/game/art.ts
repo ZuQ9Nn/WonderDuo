@@ -75,6 +75,17 @@ export const SHEET_SIZES = {
   people: { w: 16, h: 24 },
   beasts: { w: 16, h: 16 },
   tiles_forest: { w: 16, h: 16 },
+  // standing scenery over the wall cells and low decoration on the floor (R15)
+  props_forest: { w: 24, h: 40 },
+  decor_forest: { w: 16, h: 16 },
+  props_ruins: { w: 24, h: 40 },
+  decor_ruins: { w: 16, h: 16 },
+  props_town: { w: 24, h: 40 },
+  decor_town: { w: 16, h: 16 },
+  props_city: { w: 24, h: 40 },
+  decor_city: { w: 16, h: 16 },
+  props_cyber: { w: 24, h: 40 },
+  decor_cyber: { w: 16, h: 16 },
   far_forest: { w: 128, h: 128 }, // parallax: the land far below (R9)
   clouds: { w: 128, h: 192 }, // parallax: clouds between the ledges and the land
   shop_pad: { w: 32, h: 32 },
@@ -99,7 +110,7 @@ export const SHEET_SIZES = {
 export type SheetKey = keyof typeof SHEET_SIZES;
 
 /** Tile indices in tiles_forest (same order as Assets/imags/temp/backgrounds.html). */
-export const TILE = { grass: [0, 1, 2, 3], tree: [4, 5], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11, cliffBottom: 12, crumble: 13, spikes: [13, 14, 15], road: [13, 14] } as const; // 13+: the stage's own gimmick ('=' crumbling floor, '^' spears, '-' road)
+export const TILE = { grass: [0, 1, 2, 3], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11, cliffBottom: 12, crumble: 13, spikes: [13, 14, 15], road: [13, 14] } as const; // 13+: the stage's own gimmick ('=' crumbling floor, '^' spears, '-' road)
 /** Chest frames: closed, open, gold closed, gold open. */
 export const CHEST = { closed: 0, open: 1, goldClosed: 2, goldOpen: 3 } as const;
 export const HERO_DIR_FRAME = { down: 0, up: 4, side: 8 } as const; // first of the 4 walk frames of each direction

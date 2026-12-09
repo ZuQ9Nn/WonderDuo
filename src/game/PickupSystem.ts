@@ -4,6 +4,7 @@ import { coinPhase, magnetStep } from '../core/pickup';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
+import { ITEM_DEPTH } from './PropsView';
 
 export type PickupKind = 'coin' | 'heart' | 'crystal';
 type Pickup = { kind: PickupKind; value: number; pos: Vec2; age: number; view: Phaser.GameObjects.Sprite };
@@ -17,7 +18,7 @@ export class PickupSystem {
   private readonly live: Pickup[] = [];
 
   constructor(scene: Phaser.Scene) {
-    this.pool = new Pool(MAX_PICKUPS, () => scene.add.sprite(0, 0, 'coin', 0).setDepth(2));
+    this.pool = new Pool(MAX_PICKUPS, () => scene.add.sprite(0, 0, 'coin', 0).setDepth(ITEM_DEPTH));
   }
 
   /** Returns false when the pool is full; the caller then credits the value at once. */

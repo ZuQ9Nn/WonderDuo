@@ -76,6 +76,7 @@ export class CombatDirector {
   armorBought = false; // SHOP: one more heart, once per stage
   private arenaKind: ArenaKind = 'mid';
   gauges: Gauges = initialGauges();
+  private surging = false; // the next transformation also fills the special gauge
   tier: WeaponTier = 1;
   slash: SlashStock = fullStock(1);
   private shownStock = '';
@@ -120,6 +121,7 @@ export class CombatDirector {
       dropCrystal: (at) => {
         if (!this.pickups.spawn('crystal', at, 1)) this.onCrystal();
       },
+      surge: (at) => this.surge(at),
       defeated: () => this.hooks.bossDefeated(this.arenaKind),
     });
 
@@ -134,6 +136,11 @@ export class CombatDirector {
   }
 
   /** The player cannot move or jump while this is true (dragon breath, tiger claws). */
+  /** Where the enemies and the boss stand (for see-through scenery). */
+  get standing(): Vec2[] {
+    return [...this.enemies.targets, ...this.boss.targets].map((t) => t.pos);
+  }
+
   get immobilized(): boolean {
     return this.specials.immobilizesPlayer;
   }
@@ -189,6 +196,7 @@ export class CombatDirector {
     // Case A (docs/tech/R7): the beam only fires while an enemy is on screen
     const onScreen = (p: Vec2) => p.x >= input.camLeft && p.x <= input.camLeft + input.viewWidth && p.y >= input.camTop && p.y <= input.camTop + input.viewHeight;
     const armed = targets.some((t) => onScreen(t.pos));
+    this.beams.empowered = this.character === 'tiger' && this.transformed;
     const volley = this.beams.update(dt, origins, input.facing, targets, this.tier, dmg, armed, (id, amount, dir, fromWeapon, wave) => {
       if (fromWeapon && !wave && this.enemies.blocks(id, dir)) return; // the orc's shield: only a crescent or a special gets through
       if (fromWeapon) this.addGauge(BALANCE.gauge.perBeamHit);
@@ -223,8 +231,15 @@ export class CombatDirector {
   // --- debug menu (dev only) ---
 
   debugFillGauge(): void {
-    this.gauges = { ...this.gauges, special: BALANCE.gauge.specialMax };
-    this.emitGauge();
+    this.fillGauge();
+  }
+
+  /** Transforms and fills the gauge; with nothing to hit, puts some slimes in front of the player. */
+  debugSuper(): void {
+    const feet = this.player.feet;
+    if (this.standing.length === 0) for (const dx of [-40, -20, 0, 20, 40]) this.enemies.summon('slime', { x: feet.x + dx, y: feet.y - 70 - Math.abs(dx) / 2 });
+    this.debugTransform();
+    this.fillGauge();
   }
 
   debugTransform(): void {
@@ -238,7 +253,7 @@ export class CombatDirector {
   // --- special gauge, moves ---
 
   private addGauge(amount: number): void {
-    const next = addSpecial(this.gauges, amount, this.specials.playing);
+    const next = addSpecial(this.gauges, amount * (this.character === 'tiger' ? BALANCE.gauge.femaleGaugeFactor : 1), this.specials.playing);
     if (next === this.gauges) return;
     this.gauges = next;
     this.emitGauge();
@@ -270,6 +285,27 @@ export class CombatDirector {
     this.hooks.invincibleFor(BALANCE.gauge.transformFreeze + 0.2);
     this.applyForm();
     this.bus.emit('transform-started', undefined);
+    if (this.surging) this.fillGauge();
+  }
+
+  /**
+   * The late part of the stage 4 / 5 boss fight (GDD 4.3): the missing crystals come out of the boss, and the
+   * transformation they start (or the one already running) comes with a full special gauge.
+   */
+  private surge(at: Vec2): void {
+    const missing = BALANCE.gauge.crystalsToTransform - this.gauges.crystals;
+    if (this.transformed) this.fillGauge();
+    else this.surging = true;
+    for (let i = 0; i < missing; i++) {
+      const to = { x: at.x + (i - (missing - 1) / 2) * 20, y: at.y };
+      if (!this.pickups.spawn('crystal', to, 1)) this.onCrystal();
+    }
+  }
+
+  private fillGauge(): void {
+    this.surging = false;
+    this.gauges = { ...this.gauges, special: BALANCE.gauge.specialMax };
+    this.emitGauge();
   }
 
   private tickForm(dt: number): void {

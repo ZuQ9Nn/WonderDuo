@@ -34,6 +34,7 @@ export type BossDef = {
   thrown?: { sheet: string; radius: number; range: number; count: readonly [number, number] }; // 'throw' (default: the knight's head)
   then?: BossId; // on death this form appears on the spot; only the last form ends the fight
   eyeOnly?: boolean; // the eye is shut while idle: it can be hurt only while attacking
+  surge?: 'half' | 'appear'; // lets the hero use a super special: crystals come out at half HP / when this form appears
 };
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -167,6 +168,7 @@ export const BOSSES: Record<BossId, BossDef> = {
   // Stage 4 boss: blinks, throws a scythe that comes back, and raises shadow hands from marks on the floor
   reaper: {
     id: 'reaper',
+    surge: 'half',
     hp: 1400,
     radius: 12 * SIZE.reaper,
     speed: 0,
@@ -231,6 +233,7 @@ export const BOSSES: Record<BossId, BossDef> = {
   // Last boss, second form: a huge brain and eye
   brain: {
     id: 'brain',
+    surge: 'appear',
     hp: 900,
     radius: 24 * SIZE.brain,
     speed: 15,

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { dirToVector } from '../core/movement';
-import { clawOrder, fanAngles, inSector, rainDelays, ringRadius, tsunamiFrontY, type SpecialId } from '../core/special';
+import { clawOrder, clawPlan, fanAngles, inSector, rainDelays, ringRadius, tsunamiFrontY, type SpecialId } from '../core/special';
 import type { Dir8, Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 
@@ -37,7 +37,7 @@ type Active =
   | { id: 'clones'; t: number }
   | { id: 'rain'; t: number; list: Rain[]; flashes: { from: Vec2; to: Vec2; t: number }[] }
   | { id: 'breath'; t: number; tick: number; dir: Vec2; origin: Vec2 }
-  | { id: 'claws'; t: number; origin: Vec2; order: number[]; slot: number; hitsDone: number; at: Vec2 | null };
+  | { id: 'claws'; t: number; origin: Vec2; order: number[]; plan: ReturnType<typeof clawPlan>; slot: number; hitsDone: number; at: Vec2 | null };
 
 const S = BALANCE.special;
 const END_FADE = 0.12; // s the last frame of an effect stays visible
@@ -111,9 +111,11 @@ export class SpecialSystem {
       case 'breath':
         this.active = { id, t: 0, tick: 0, dir: ctx.facing, origin };
         break;
-      case 'claws':
-        this.active = { id, t: 0, origin, order: clawOrder(origin, ctx.enemies.filter((e) => e.pos.y >= ctx.camTop && e.pos.y <= ctx.camTop + ctx.viewHeight), S.claws.maxEnemies), slot: -1, hitsDone: 0, at: null };
+      case 'claws': {
+        const order = clawOrder(origin, ctx.enemies.filter((e) => e.pos.y >= ctx.camTop && e.pos.y <= ctx.camTop + ctx.viewHeight), S.claws.maxEnemies);
+        this.active = { id, t: 0, origin, order, plan: clawPlan(order.length), slot: -1, hitsDone: 0, at: null };
         break;
+      }
     }
   }
 
@@ -267,8 +269,8 @@ export class SpecialSystem {
   }
 
   private claws(a: Extract<Active, { id: 'claws' }>, ctx: SpecialCtx): boolean {
-    const c = S.claws;
-    const slot = Math.floor(a.t / c.perEnemy);
+    const { slot: slotTime, hits, damage } = a.plan;
+    const slot = Math.floor(a.t / slotTime);
     if (slot >= Math.max(1, a.order.length)) {
       this.hooks.teleport(a.origin); // back to where the move began
       return true;
@@ -280,14 +282,14 @@ export class SpecialSystem {
       a.at = e ? { ...e.pos } : null;
       if (a.at) this.hooks.teleport(a.at);
     }
-    const into = (a.t - slot * c.perEnemy) / c.perEnemy; // 0..1 within this enemy's slot
+    const into = (a.t - slot * slotTime) / slotTime; // 0..1 within this enemy's slot
     const target = a.order[slot];
-    while (a.at && target !== undefined && a.hitsDone < c.hitsPerEnemy && into >= a.hitsDone / c.hitsPerEnemy) {
-      this.hooks.damage(target, c.hitDamage * this.mul, { x: 0, y: -1 }, 0);
+    while (a.at && target !== undefined && a.hitsDone < hits && into >= a.hitsDone / hits) {
+      this.hooks.damage(target, damage * this.mul, { x: 0, y: -1 }, 0);
       a.hitsDone++;
     }
     if (a.at) {
-      const swipe = (into * c.hitsPerEnemy) % 1; // one slash per hit, from alternating sides
+      const swipe = (into * hits) % 1; // one slash per hit, from alternating sides
       this.stamp('fx_claw', Math.min(2, Math.floor(swipe * 3)), a.at.x, a.at.y - 8).setScale(1.4).setFlipX(a.hitsDone % 2 === 0);
     }
     return false;

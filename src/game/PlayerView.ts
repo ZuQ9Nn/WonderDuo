@@ -5,6 +5,7 @@ import { BALANCE } from '../data/balance';
 import { CHARACTER_SPEED } from '../data/characters';
 import { SIZE } from '../data/sizes';
 import { HERO_DIR_FRAME } from './art';
+import { depthAt } from './PropsView';
 
 const AURA: Record<CharacterId, number> = { dragon: 0x4fd8ff, tiger: 0xfff1a8 }; // same colors as the beams
 const BLINK_HZ = 15; // GAME_FEEL 2.6
@@ -147,11 +148,11 @@ export class PlayerView {
     this.updateLook();
     const size = SIZE[this.character];
     const centerY = y + bodyHeight / 2 - (h * size) / 2; // the soles stay on the same spot at any size
-    this.visual.setPosition(x, centerY - z + drop).setScale(scale * size);
+    this.visual.setPosition(x, centerY - z + drop).setScale(scale * size).setDepth(depthAt(y));
     this.shadow.setPosition(x, y).setScale(1 - 0.35 * Math.min(1, z / BALANCE.jump.height)).setAlpha(fall > 0 ? 0 : 1);
     const blinkOff = invincibleLeft > 0 && Math.floor(invincibleLeft * BLINK_HZ * 2) % 2 === 0;
     this.visual.setAlpha(blinkOff ? 0.25 : 1);
     const auraBlinkOff = this.form.blink && Math.floor(performance.now() / 120) % 2 === 0; // warning: the form is ending
-    this.aura.setVisible(this.form.on && !auraBlinkOff).setPosition(x, centerY - z + drop);
+    this.aura.setVisible(this.form.on && !auraBlinkOff).setPosition(x, centerY - z + drop).setDepth(depthAt(y - 1));
   }
 }

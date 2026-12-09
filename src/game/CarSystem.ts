@@ -4,6 +4,7 @@ import type { ParsedStage } from '../core/stage-parser';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { TILE } from './art';
+import { depthAt } from './PropsView';
 
 type Lane = {
   left: number;
@@ -40,7 +41,7 @@ export class CarSystem {
       this.lanes.push({
         left, right, top, bottom, dir,
         shift: i * BALANCE.cars.stagger,
-        car: scene.add.image(left, (top + bottom) / 2 - 4, 'car', i % 2).setDepth(4).setFlipX(dir < 0).setVisible(false),
+        car: scene.add.image(left, (top + bottom) / 2 - 4, 'car', i % 2).setDepth(depthAt(bottom)).setFlipX(dir < 0).setVisible(false),
         warn: scene.add.rectangle(left, top, right - left, bottom - top, 0xff2a2a, 0.3).setOrigin(0, 0).setDepth(-8).setVisible(false),
       });
     }

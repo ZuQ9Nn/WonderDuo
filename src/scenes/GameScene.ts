@@ -36,7 +36,6 @@ import { SpikeSystem } from '../game/SpikeSystem';
 import { CarSystem } from '../game/CarSystem';
 import { LaserSystem } from '../game/LaserSystem';
 import { PlayerView } from '../game/PlayerView';
-import { TILE } from '../game/art';
 import { setupWorldCamera, VIEW_H, VIEW_W, WORLD_ZOOM } from '../game/render-scale';
 import { getSave, setSave } from '../game/save-store';
 import { buildStageView } from '../game/StageView';
@@ -45,6 +44,7 @@ import { addButton } from '../ui/button';
 import type { DebugData, GameData, HudData, ResultData, ShopData } from '../types/scene-data';
 import { addLabel } from '../ui/text';
 import { SceneKey } from '../types/scene-keys';
+import { addProp, PropsView } from '../game/PropsView';
 
 /** Stage play. Phase 2: movement, camera, walls. Enemies, jump and combat come in later phases. */
 export class GameScene extends Phaser.Scene {
@@ -76,11 +76,12 @@ export class GameScene extends Phaser.Scene {
   private pull!: PullSource;
   private aimView!: AimView;
   private parallax!: ParallaxView;
+  private props!: PropsView; // standing scenery (R15)
   private slowAim = false; // settings: slow motion while pulling (R8)
   private arenas: { def: ArenaDef; phase: ArenaPhase }[] = [];
   private slowLeft = 0; // spider thread: the player is slowed
   private shopAt: Vec2[] = [];
-  private gate: { zone: Phaser.GameObjects.Zone; trees: Phaser.GameObjects.Image[] } | null = null; // tree gate over the mid-boss arena
+  private gate: { zone: Phaser.GameObjects.Zone; trees: (Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse)[] } | null = null; // tree gate over the mid-boss arena
   private walls!: Phaser.Physics.Arcade.StaticGroup;
   private shopArmed = true;
   private shopVisited = false;
@@ -127,6 +128,7 @@ export class GameScene extends Phaser.Scene {
 
     this.parallax = new ParallaxView(this, def.far); // the land far below, seen through the pits (R9)
     buildStageView(this, this.stage, def);
+    this.props = new PropsView(this, this.stage, def.props);
     this.crumble = new CrumbleSystem(this, this.stage, def.tiles);
     this.spikes = new SpikeSystem(this, this.stage, def.tiles);
     this.cars = new CarSystem(this, this.stage, def.tiles);
@@ -318,6 +320,8 @@ export class GameScene extends Phaser.Scene {
 
     const fall = this.jump.mode === 'fall' ? this.jump.t / BALANCE.jump.fallTime : 0;
     this.player.syncFromBody(this.jump.z, fall, 1 - 0.7 * fall, this.health.invincibleLeft);
+    const { scrollX, scrollY } = this.cameras.main;
+    this.props.update([this.player.feet, ...this.director.standing], new Phaser.Geom.Rectangle(scrollX, scrollY, VIEW_W, VIEW_H));
   }
 
   /** The middle of the player's sprite in world px (the feet are at the bottom). */
@@ -348,7 +352,10 @@ export class GameScene extends Phaser.Scene {
     const t = this.stage.tileSize;
     const zone = this.add.zone((first.at.x + last.at.x) / 2, first.at.y, last.at.x - first.at.x + t, t); // one run on one row
     this.walls.add(zone);
-    const trees = cells.map((m, i) => this.add.image(m.at.x, m.at.y, this.def.tiles, TILE.tree[i % 2] ?? 4).setDepth(1));
+    const trees: (Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse)[] = cells.flatMap((m, i) => [
+      addProp(this, this.def.props, m.at, t, i),
+      this.add.ellipse(m.at.x + 6, m.at.y + t / 2 - 2, 24, 12, 0x0a0a1e, 0.38).setDepth(1),
+    ]);
     this.gate = { zone, trees };
   }
 
@@ -421,6 +428,13 @@ export class GameScene extends Phaser.Scene {
       { label: tr(this, 'debug_boss_hp'), run: () => this.director.boss.debugWeaken() },
       { label: tr(this, 'debug_gauge'), run: () => this.director.debugFillGauge() },
       { label: tr(this, 'debug_transform'), run: () => this.director.debugTransform() },
+      {
+        label: tr(this, 'debug_super'),
+        run: () => {
+          this.director.debugSuper();
+          this.pendingSpecial = true; // consumed on the first frame after the cut-in
+        },
+      },
       { label: tr(this, 'debug_weapon'), run: () => this.director.debugNextTier() },
       { label: tr(this, 'debug_ending'), run: () => this.openOverlay(SceneKey.Ending, { preview: true }) },
     ];

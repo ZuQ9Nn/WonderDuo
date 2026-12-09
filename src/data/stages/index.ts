@@ -22,35 +22,37 @@ export type StageDef = {
   thumb: string; // stage select picture
   rim: readonly [lit: string, body: string, edge: string]; // the rocky side of a ledge
   music: MusicSlot;
+  props: string; // texture of the standing scenery on the wall cells (docs/tech/R15-depth.md)
+  decor: string; // texture of the low decoration on the floor (no collision)
 };
 
 export const STAGES: Partial<Record<StageId, StageDef>> = {
   1: {
     map: stage1Map, legend: STAGE1_LEGEND, arenas: STAGE1_ARENAS, gate: STAGE1_GATE, chests: STAGE1_CHESTS,
-    tiles: 'tiles_forest', far: 'far_forest', thumb: 'thumb_forest', rim: ['#6b4a2e', '#4d351f', '#2a1c10'], music: 'stage1',
+    tiles: 'tiles_forest', far: 'far_forest', thumb: 'thumb_forest', rim: ['#6b4a2e', '#4d351f', '#2a1c10'], music: 'stage1', props: 'props_forest', decor: 'decor_forest',
   },
   2: {
     map: stage2Map, legend: STAGE2_LEGEND,
     arenas: [{ marker: 'M', kind: 'mid', boss: 'golem' }, { marker: 'B', kind: 'boss', boss: 'king' }],
     gate: STAGE1_GATE, chests: STAGE1_CHESTS, // same chest letters and contents
-    tiles: 'tiles_ruins', far: 'far_ruins', thumb: 'thumb_ruins', rim: ['#8a8070', '#625a4e', '#332e28'], music: 'stage2',
+    tiles: 'tiles_ruins', far: 'far_ruins', thumb: 'thumb_ruins', rim: ['#8a8070', '#625a4e', '#332e28'], music: 'stage2', props: 'props_ruins', decor: 'decor_ruins',
   },
   3: {
     map: stage3Map, legend: STAGE3_LEGEND,
     arenas: [{ marker: 'M', kind: 'mid', boss: 'knight' }, { marker: 'B', kind: 'boss', boss: 'count' }],
     gate: STAGE1_GATE, chests: STAGE1_CHESTS,
-    tiles: 'tiles_town', far: 'far_town', thumb: 'thumb_town', rim: ['#7a7488', '#524e64', '#26222f'], music: 'stage3',
+    tiles: 'tiles_town', far: 'far_town', thumb: 'thumb_town', rim: ['#7a7488', '#524e64', '#26222f'], music: 'stage3', props: 'props_town', decor: 'decor_town',
   },
   4: {
     map: stage4Map, legend: STAGE4_LEGEND,
     arenas: [{ marker: 'M', kind: 'mid', boss: 'giant' }, { marker: 'B', kind: 'boss', boss: 'reaper' }],
     gate: STAGE1_GATE, chests: STAGE1_CHESTS,
-    tiles: 'tiles_city', far: 'far_city', thumb: 'thumb_city', rim: ['#8a8c90', '#5c5e64', '#2a2c32'], music: 'stage4',
+    tiles: 'tiles_city', far: 'far_city', thumb: 'thumb_city', rim: ['#8a8c90', '#5c5e64', '#2a2c32'], music: 'stage4', props: 'props_city', decor: 'decor_city',
   },
   5: {
     map: stage5Map, legend: STAGE5_LEGEND,
     arenas: [{ marker: 'M', kind: 'mid', boss: 'tank' }, { marker: 'B', kind: 'boss', boss: 'mecha' }],
     gate: STAGE1_GATE, chests: STAGE1_CHESTS,
-    tiles: 'tiles_cyber', far: 'far_cyber', thumb: 'thumb_cyber', rim: ['#5a6a9a', '#33406a', '#161a30'], music: 'stage5',
+    tiles: 'tiles_cyber', far: 'far_cyber', thumb: 'thumb_cyber', rim: ['#5a6a9a', '#33406a', '#161a30'], music: 'stage5', props: 'props_cyber', decor: 'decor_cyber',
   },
 };

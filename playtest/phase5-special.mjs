@@ -116,7 +116,8 @@ export default [
   { name: 'the player stands still for the move', action: 'expect', expect: { expression: `${D}.immobilized`, equals: true } },
   { name: 'claws', action: 'screenshot' },
   { name: 'claws finish', action: 'waitFor', expression: `!${D}.specials.playing`, timeout: 4000, poll: 50 },
-  { name: 'every enemy got 4 x 15 x 1.5 = 90', action: 'expect', expect: { expression: `window.__a.hp === 910 && window.__b.hp === 910 && window.__c.hp === 910`, equals: true } },
+  // 3 enemies: 2 s / 3 each, 60 x (1 + 5/7) x 1.5 = 154 per enemy (8 enemies would get 90 each)
+  { name: 'every enemy got about 154', action: 'expect', expect: { expression: `[window.__a, window.__b, window.__c].every((e) => Math.abs(1000 - e.hp - 154) <= 1)`, equals: true } },
   { name: 'back at the starting spot', action: 'expect', expect: { expression: `Math.hypot(${g}.player.feet.x - window.__o.x, ${g}.player.feet.y - window.__o.y) < 2`, equals: true } },
   { name: 'back to human form for the next part', action: 'eval', code: `${D}.gauges = { ...${D}.gauges, transformLeft: 0.01 }; ${clear}` },
   { name: 'human', action: 'waitFor', expression: `!${D}.transformed`, timeout: 1500, poll: 30 },

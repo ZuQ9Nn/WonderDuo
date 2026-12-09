@@ -140,6 +140,7 @@ export const BALANCE = {
     blinkWarning: 3, // s: the form blinks before it ends
     maleSpeedFactor: 1.35,
     femaleDamageFactor: 1.5,
+    femaleGaugeFactor: 1.3, // the tiger fills the special gauge faster: her line is more specials
   },
   special: {
     // GAME_FEEL 3.3. `invincible` = seconds the player cannot be hurt while the move plays
@@ -150,7 +151,9 @@ export const BALANCE = {
     clones: { time: 5, offset: 24, invincible: 1 },
     rain: { damage: 70, time: 0.6, invincible: 1 },
     breath: { tickDamage: 8, tick: 0.1, time: 2, halfAngle: (30 * Math.PI) / 180, length: 160, invincible: 2 },
-    claws: { hitsPerEnemy: 4, hitDamage: 15, perEnemy: 0.25, maxEnemies: 8, invincible: 2 },
+    // The move always lasts `time` s: the fewer enemies, the longer each is clawed. Damage per enemy rises from
+    // hitsAtMax x hitDamage (maxEnemies targets) to soloFactor x that (one target, e.g. a boss).
+    claws: { time: 2, maxEnemies: 8, hitRate: 16, hitDamage: 15, soloFactor: 2, invincible: 2 },
   },
   shop: { weapon: 110, armor: 80, heal: 40, healHalves: 4, armorHalves: 2, rearm: 40 }, // GDD 5.5; rearm = px to walk away before the shop can open again
   boss: {

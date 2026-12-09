@@ -81,6 +81,7 @@ const ja = {
   debug_boss_hp: '[DEBUG] ボスHPほぼ0',
   debug_gauge: '[DEBUG] 必殺技ゲージ満タン',
   debug_transform: '[DEBUG] 変身',
+  debug_super: '[DEBUG] 超必殺技を出す',
   debug_weapon: '[DEBUG] 武器の段階を切替',
   debug_ending: '[DEBUG] エンディング',
 } as const;
@@ -167,6 +168,7 @@ const en: Record<TextKey, string> = {
   debug_boss_hp: '[DEBUG] Boss HP 5',
   debug_gauge: '[DEBUG] Special gauge full',
   debug_transform: '[DEBUG] Transform',
+  debug_super: '[DEBUG] Super special',
   debug_weapon: '[DEBUG] Next weapon tier',
   debug_ending: '[DEBUG] Ending',
 };

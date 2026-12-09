@@ -23,6 +23,7 @@ type Live = {
   hitIds: Set<number>; // piercing beams hit each enemy once
 };
 
+const GOLD = 0xffd84a;
 const MAX_STEP = 6; // px per collision check
 
 /** Frame of the `crescents` sheet: row 0 = tiger, row 1 = dragon; columns = widths 16 / 36 / 48 (BALANCE.slash). */
@@ -40,6 +41,8 @@ export class BeamSystem {
   private readonly live: Live[] = [];
   private timer = 0;
   private readonly baseRadius: number;
+  /** The transformed tiger's beams are thicker and golden (looks only: the damage bonus is in weaponDamage). */
+  empowered = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -105,9 +108,14 @@ export class BeamSystem {
     const view = this.pool.acquire();
     if (!view) return;
     const state = newBeam(origin, dir, targetId);
+    view.clearTint();
     if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(scale);
     else if (fromWeapon) view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(1);
     else view.setTexture('fx_sword').setScale(1); // the sword fan
+    if (this.empowered && fromWeapon) {
+      view.setTint(GOLD);
+      if (crescent === 0) view.setScale(1.6, 1.15);
+    }
     this.place(view, state);
     this.live.push({ state, view, damage, radius: this.baseRadius, pierce, fromWeapon, crescent: crescent * scale, hitIds: new Set() });
   }

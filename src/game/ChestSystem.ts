@@ -4,6 +4,7 @@ import type { ChestContent } from '../core/chest';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { CHEST } from './art';
+import { depthAt } from './PropsView';
 
 type Chest = { at: Vec2; content: ChestContent; opened: boolean; view: Phaser.GameObjects.Image };
 export type ChestSpawn = { at: Vec2; content: ChestContent };
@@ -18,7 +19,7 @@ export class ChestSystem {
     this.chests = spawns.map((s) => ({
       ...s,
       opened: false,
-      view: scene.add.image(s.at.x, s.at.y, 'chests', s.content === 'weapon' ? CHEST.goldClosed : CHEST.closed).setDepth(2),
+      view: scene.add.image(s.at.x, s.at.y, 'chests', s.content === 'weapon' ? CHEST.goldClosed : CHEST.closed).setDepth(depthAt(s.at.y + 8)),
     }));
   }
 

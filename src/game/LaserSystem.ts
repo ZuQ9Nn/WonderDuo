@@ -3,6 +3,7 @@ import { spikePhase } from '../core/spikes';
 import type { ParsedStage } from '../core/stage-parser';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
+import { depthAt } from './PropsView';
 
 const COLOR = 0xff3ad8;
 
@@ -20,7 +21,7 @@ export class LaserSystem {
       const left = Math.min(...xs) * t;
       const right = (Math.max(...xs) + 1) * t;
       const y = row * t + t / 2;
-      for (const x of [left + 3, right - 3]) scene.add.rectangle(x, y - 5, 6, 16, 0x3a4058).setStrokeStyle(1, 0x1a1428).setDepth(2);
+      for (const x of [left + 3, right - 3]) scene.add.rectangle(x, y - 5, 6, 16, 0x3a4058).setStrokeStyle(1, 0x1a1428).setDepth(depthAt(y + 3));
       this.fences.push({
         left, right, y, shift: this.fences.length * BALANCE.lasers.stagger, on: false,
         glow: scene.add.rectangle(left, y - 8, right - left, 6, COLOR).setOrigin(0, 0.5).setDepth(5).setVisible(false),

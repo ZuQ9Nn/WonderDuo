@@ -8,6 +8,7 @@ import { ENEMIES, type EnemyDef, type EnemyId } from '../data/enemies';
 import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
+import { depthAt } from './PropsView';
 
 export type SpawnPoint = { kind: EnemyId; at: Vec2; spawned: boolean };
 export type Enemy = {
@@ -117,6 +118,7 @@ export class EnemySystem {
       if (Math.abs(out.velocity.x) > 4) e.facingLeft = out.velocity.x < 0; // the art looks right
       e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
+      e.visual.setDepth(depthAt(e.pos.y));
     }
   }
 

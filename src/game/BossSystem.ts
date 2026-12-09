@@ -10,6 +10,7 @@ import type { EnemyId } from '../data/enemies';
 import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
+import { depthAt } from './PropsView';
 
 export const BOSS_TARGET_ID = 1_000_000; // ids of grunts count up from 1
 
@@ -25,6 +26,7 @@ export type BossHooks = {
   summon(kind: EnemyId, at: Vec2): void;
   clearMinions(): void;
   dropCrystal(at: Vec2): void;
+  surge(at: Vec2): void; // beast souls come out so the hero can transform and use a super special
   defeated(): void; // the death sequence is over
 };
 
@@ -100,6 +102,7 @@ export class BossSystem {
     this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, `boss_${def.id}`, 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-idle`);
     this.shadow = this.scene.add.ellipse(this.pos.x, this.pos.y, d + 6, 8, 0x000000, 0.3).setDepth(1);
     this.bus.emit('boss-intro', { id: def.id });
+    if (def.surge === 'appear') this.surge();
     this.bus.emit('boss-hp-changed', { hp: def.hp, max: def.hp });
     this.hooks.shake(2, 0.6); // GAME_FEEL 4.3
   }
@@ -154,9 +157,17 @@ export class BossSystem {
       this.enrageFlash = BALANCE.boss.enrageFlash; // GAME_FEEL 4.3: a hit stop and the body glows red
       this.hooks.freeze(BALANCE.boss.enrageHitStop);
       this.bus.emit('boss-enraged', undefined);
+      if (this.def.surge === 'half') this.surge();
     }
     if (r.died) this.die();
     return r.died;
+  }
+
+  /** Just below the boss, kept inside the arena. */
+  private surge(): void {
+    if (!this.def || !this.arena) return;
+    const y = Math.min(this.arena.top + this.arena.height - 24, this.pos.y + this.def.radius + 28);
+    this.hooks.surge({ x: this.pos.x, y });
   }
 
   // --- attacks ---
@@ -513,7 +524,7 @@ export class BossSystem {
     else this.visual.clearTint();
     if (def.eyeOnly) this.visual.play(this.state?.phase === 'idle' || intro ? 'brain-idle' : 'brain-open', true);
     if (def.id === 'count') this.visual.play(this.state?.attack === 'dive' ? 'countBat-idle' : 'count-idle', true);
-    this.visual.setFlipX(this.dir < 0).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha);
+    this.visual.setFlipX(this.dir < 0).setPosition(this.pos.x, this.pos.y - def.radius - this.lift).setAlpha(alpha).setDepth(depthAt(this.pos.y));
     this.shadow.setPosition(this.pos.x, this.pos.y).setAlpha(this.hidden ? 0 : 1);
   }
 

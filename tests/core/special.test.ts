@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveChest } from '../../src/core/chest';
-import { clawOrder, fanAngles, inSector, pickSpecial, rainDelays, ringRadius, tsunamiFrontY } from '../../src/core/special';
+import { clawOrder, clawPlan, fanAngles, inSector, pickSpecial, rainDelays, ringRadius, tsunamiFrontY } from '../../src/core/special';
 import { freeze, initialTime, stepTime } from '../../src/core/time-scale';
 import { crescentCircles, fullStock, maxStock, slashWidth, tickStock, useStock } from '../../src/core/slash';
 import { nextTier, pierces, weaponDamage } from '../../src/core/weapon';
@@ -120,5 +120,16 @@ describe('time scale', () => {
   });
   it('keeps the longer of overlapping freezes', () => {
     expect(freeze({ ...initialTime(), freezeLeft: 0.5 }, 0.2).freezeLeft).toBe(0.5);
+  });
+});
+
+describe('claws plan', () => {
+  it('always fills the move time and gives a lone target about twice the damage', () => {
+    const total = (n: number) => { const p = clawPlan(n); return { time: p.slot * Math.min(8, Math.max(1, n)), dmg: p.hits * p.damage }; };
+    for (const n of [1, 2, 4, 8, 12]) expect(total(n).time).toBeCloseTo(2, 5);
+    expect(total(8).dmg).toBeCloseTo(60, 5); // x1.5 for the transformed tiger = 90
+    expect(total(1).dmg).toBeCloseTo(120, 5); // 180
+    expect(total(4).dmg).toBeGreaterThan(total(8).dmg);
+    expect(total(4).dmg).toBeLessThan(total(1).dmg);
   });
 });

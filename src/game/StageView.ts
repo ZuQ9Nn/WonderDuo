@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isBridge, placeDecor } from '../core/decor';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
 import type { StageDef } from '../data/stages';
 import { TILE } from './art';
@@ -6,21 +7,11 @@ import { TILE } from './art';
 /** Same cell hash everywhere, so a tile keeps its look when the map is rebuilt (no random flicker between runs). */
 const hash = (col: number, row: number): number => ((col * 73856093) ^ (row * 19349663)) >>> 0;
 
-const BRIDGE_MAX = 4; // a floor strip this narrow, with void on both sides, is drawn as a bridge
-
-function isBridge(stage: ParsedStage, col: number, row: number): boolean {
-  let left = col;
-  let right = col;
-  while (right - left < BRIDGE_MAX && cellAt(stage, left - 1, row) === 'floor') left--;
-  while (right - left < BRIDGE_MAX && cellAt(stage, right + 1, row) === 'floor') right++;
-  return right - left < BRIDGE_MAX && cellAt(stage, left - 1, row) === 'pit' && cellAt(stage, right + 1, row) === 'pit';
-}
-
 /**
  * Bakes the whole stage into one texture (docs/tech/R4-R5-pointers-and-cliffs.md) from the tile art
  * (Assets/imags/temp/backgrounds.html): a single image per frame instead of thousands of tile objects.
  */
-export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pick<StageDef, 'tiles' | 'rim'>, key = 'stage-bg'): Phaser.GameObjects.Image {
+export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pick<StageDef, 'tiles' | 'rim' | 'decor'>, key = 'stage-bg'): Phaser.GameObjects.Image {
   const t = stage.tileSize;
   const src = scene.textures.get(look.tiles).getSourceImage() as CanvasImageSource;
   const cols = 6; // tiles per row in the sheet
@@ -72,7 +63,21 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pi
       const n = h % 20;
       const grass = TILE.grass[n < 9 ? 0 : n < 17 ? 1 : n < 19 ? 2 : 3] ?? 0;
       draw(cell === 'floor' && isBridge(stage, col, row) ? TILE.bridge : cellAt(stage, col, row + 1) === 'pit' ? TILE.ledge : grass, col, row);
-      if (cell === 'wall') draw(TILE.tree[h % 2] ?? 4, col, row);
+    }
+  }
+
+  // Low decoration lies on the ground: baked in, so it costs nothing per frame
+  const decor = scene.textures.get(look.decor).getSourceImage() as CanvasImageSource;
+  for (const d of placeDecor(stage)) ctx.drawImage(decor, d.variant * t, 0, t, t, d.col * t, d.row * t, t, t);
+  // Standing props (PropsView) cast a shadow to the lower right, only onto ground that is there
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = 'rgba(10, 10, 30, 0.38)';
+  for (let row = 0; row < stage.rows; row++) {
+    for (let col = 0; col < stage.cols; col++) {
+      if (cellAt(stage, col, row) !== 'wall') continue;
+      ctx.beginPath();
+      ctx.ellipse(col * t + t / 2 + 6, (row + 1) * t - 2, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
