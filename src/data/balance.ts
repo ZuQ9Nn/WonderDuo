@@ -172,6 +172,9 @@ export const BALANCE = {
     deathSlow: { scale: 0.3, time: 0.6 },
     explosions: { count: 5, gap: 0.18 },
     resultDelay: 1,
+    // The floor boss's death (R16): grey with cracks, then it breaks into cols x rows cells that fly apart
+    // shake = px while it dies; crumbleTime = s from the first piece (bottom) to the last (top); flyTime = s one piece falls
+    shatter: { greyTime: 0.9, crumbleTime: 1.2, flyTime: 0.9, fadeTime: 0.5, cols: 4, rows: 4, minPixels: 8, drift: 18, gravity: 220, spin: 1.2, shake: 1.2 },
     leapShake: { px: 4, time: 0.3 },
     bullet: { ringSpeed: 70, aimedSpeed: 60, radius: 3 },
     thread: { speed: 140, range: 140, radius: 5, slowTime: 2, webLife: 5, webRadius: 10 },

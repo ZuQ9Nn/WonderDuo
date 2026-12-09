@@ -10,6 +10,7 @@ import type { EnemyId } from '../data/enemies';
 import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
+import { BossShatter } from './BossShatter';
 import { depthAt } from './PropsView';
 
 export const BOSS_TARGET_ID = 1_000_000; // ids of grunts count up from 1
@@ -67,6 +68,11 @@ export class BossSystem {
   private readonly bats: Phaser.GameObjects.Sprite[] = []; // the count, scattered
   private slam: { from: Vec2; to: Vec2; t: number } | null = null; // the giant bat's body slam
   private dying = false;
+
+  /** For tests. */
+  get dyingNow(): boolean {
+    return this.dying;
+  }
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -538,7 +544,8 @@ export class BossSystem {
     this.bullets.clear();
     this.hooks.clearMinions();
     this.hooks.invincibleFor(4);
-    this.hooks.shake(BALANCE.boss.deathShake.px, BALANCE.boss.deathShake.time);
+    const floor = !next && this.arena?.kind === 'boss'; // the floor boss crumbles: only a light tremble (R16)
+    this.hooks.shake(floor ? BALANCE.boss.shatter.shake : BALANCE.boss.deathShake.px, BALANCE.boss.deathShake.time);
     if (!next) this.hooks.slowTime(BALANCE.boss.deathSlow.time, BALANCE.boss.deathSlow.scale);
     for (const th of this.threads) th.view.destroy();
     this.threads.length = 0;
@@ -548,6 +555,22 @@ export class BossSystem {
     this.mark.setVisible(false);
     this.lane.setVisible(false);
     this.bus.emit('boss-hp-changed', { hp: 0, max: this.def?.hp ?? 0 });
+    if (!next && this.arena?.kind === 'boss' && this.visual) {
+      // The floor boss grey-and-shatter death; the mid-bosses and the armour keep the explosions
+      this.shadow?.setAlpha(0.5);
+      BossShatter.play(
+        this.scene,
+        this.visual,
+        () => {
+          this.visual = null; // the shards own the pieces now
+          this.shadow?.destroy();
+          this.shadow = null;
+          this.bus.emit('boss-shatter', undefined);
+        },
+        () => this.scene.time.delayedCall(BALANCE.boss.resultDelay * 400, () => this.finish()),
+      );
+      return;
+    }
     const ex = BALANCE.boss.explosions;
     for (let i = 0; i < ex.count; i++) this.scene.time.delayedCall(i * ex.gap * 1000, () => this.explode());
     this.scene.time.delayedCall((ex.count * ex.gap + BALANCE.boss.resultDelay) * 1000, () => (next ? this.transform(next) : this.finish()));

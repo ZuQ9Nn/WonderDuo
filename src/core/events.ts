@@ -65,4 +65,5 @@ export type GameEvents = {
   'boss-enraged': undefined;
   'boss-dying': undefined;
   'boss-explosion': { pos: Vec2 };
+  'boss-shatter': undefined; // the floor boss breaks into pieces
 };

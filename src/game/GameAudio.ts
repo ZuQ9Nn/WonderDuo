@@ -42,6 +42,7 @@ export class GameAudio {
     bus.on('boss-enraged', sfx('bossEnrage'));
     bus.on('boss-dying', () => audio.stopBgm());
     bus.on('boss-explosion', sfx('explosion'));
+    bus.on('boss-shatter', sfx('kill')); // a crackle, not a blast: the body crumbles away
     bus.on('boss-ended', () => audio.playBgm(music));
     bus.on('revive-warn', sfx('bossWarn'));
     bus.on('boss-warn', sfx('bossWarn')); // GAME_FEEL 8: a high warning before a boss attack
