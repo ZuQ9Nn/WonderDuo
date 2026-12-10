@@ -9,6 +9,7 @@ import { SIZE } from '../data/sizes';
 import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
 import { depthAt } from './PropsView';
+import { artScale } from './art';
 
 export type SpawnPoint = { kind: EnemyId; at: Vec2; spawned: boolean };
 export type Enemy = {
@@ -116,7 +117,8 @@ export class EnemySystem {
       else if (out.stone) e.visual.setTint(0x6c6c78).setTintMode(Phaser.TintModes.MULTIPLY);
       else e.visual.clearTint();
       if (Math.abs(out.velocity.x) > 4) e.facingLeft = out.velocity.x < 0; // the art looks right
-      e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * (1 + out.squish * 0.3), SIZE[e.def.id] * (1 - out.squish));
+      const art = artScale(e.visual.texture.key);
+      e.visual.setFlipX(e.facingLeft).setPosition(e.pos.x, e.pos.y - e.def.radius).setScale(SIZE[e.def.id] * art * (1 + out.squish * 0.3), SIZE[e.def.id] * art * (1 - out.squish));
       e.shadow.setPosition(e.pos.x, e.pos.y);
       e.visual.setDepth(depthAt(e.pos.y));
     }
@@ -193,7 +195,7 @@ export class EnemySystem {
     const body = host.body as Phaser.Physics.Arcade.Body;
     body.setSize(d, d);
     const sheet = def.sheet ?? def.id;
-    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, sheet, 0).setDepth(3).setScale(SIZE[def.id]).play(`${sheet}-move`);
+    const visual = this.scene.add.sprite(sp.at.x, sp.at.y, sheet, 0).setDepth(3).setScale(SIZE[def.id] * artScale(sheet)).play(`${sheet}-move`);
     const shadow = this.scene.add.ellipse(sp.at.x, sp.at.y, d + 4, 6, 0x000000, 0.3).setDepth(1);
     this.list.push({ id, def, ai: initialAi(def.id, id), pos: { ...sp.at }, hp: def.hp, summoned, flash: 0, host, visual, facingLeft: false, guard: null, intangible: def.id === 'risen' || def.id === 'clerkRisen' || def.id === 'gargoyle', shadow });
   }

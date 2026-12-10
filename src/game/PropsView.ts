@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
 import type { Vec2 } from '../core/types';
+import { artScale } from './art';
 
 // Standing scenery and front-to-back sorting (docs/tech/R15-depth.md).
 
@@ -14,7 +15,7 @@ const FADE_ALPHA = 0.45;
 /** One standing prop with its base on the bottom edge of the wall cell. */
 export function addProp(scene: Phaser.Scene, key: string, at: Vec2, tileSize: number, variant: number): Phaser.GameObjects.Image {
   const base = at.y + tileSize / 2;
-  return scene.add.image(at.x, base, key, variant % 3).setOrigin(0.5, 1).setDepth(depthAt(base));
+  return scene.add.image(at.x, base, key, variant % 3).setOrigin(0.5, 1).setScale(artScale(key)).setDepth(depthAt(base));
 }
 
 export class PropsView {
@@ -36,10 +37,10 @@ export class PropsView {
    */
   update(actors: readonly Vec2[], view: Phaser.Geom.Rectangle): void {
     for (const p of this.props) {
-      const seen = p.y > view.top && p.y - p.height < view.bottom && p.x > view.left - p.width && p.x < view.right + p.width;
+      const seen = p.y > view.top && p.y - p.displayHeight < view.bottom && p.x > view.left - p.displayWidth && p.x < view.right + p.displayWidth;
       p.setVisible(seen);
       if (!seen) continue;
-      const hides = actors.some((a) => Math.abs(a.x - p.x) < 13 && a.y < p.y - 8 && a.y > p.y - p.height);
+      const hides = actors.some((a) => Math.abs(a.x - p.x) < 13 && a.y < p.y - 8 && a.y > p.y - p.displayHeight);
       p.setAlpha(hides ? FADE_ALPHA : 1);
     }
   }

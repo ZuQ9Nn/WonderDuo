@@ -4,6 +4,7 @@ import { BASE_HEIGHT, BASE_WIDTH, setupWorldCamera } from '../game/render-scale'
 import { BALANCE } from '../data/balance';
 import type { CutinData } from '../types/scene-data';
 import { SceneKey } from '../types/scene-keys';
+import { artScale } from '../game/art';
 
 // The transformation cut-in (docs/tech/R14-transform-cutin.md): human -> half -> beast in a pulsing aura,
 // then black. It follows the clock of the frozen Game, so pausing holds it too.
@@ -64,7 +65,7 @@ export class CutinScene extends Phaser.Scene {
     this.black.setAlpha(Phaser.Math.Clamp((t - FADE_AT) / 0.15, 0, 1));
     // The face jolts forward with each change, then keeps creeping closer
     const shake = stage > 0 && since < 0.2 ? Math.sin(t * 90) * 6 * (1 - since / 0.2) : 0;
-    this.face.setScale(3 + Math.max(0, 0.5 - since * 4) + since * 0.15).setPosition(CX + shake, CY);
+    this.face.setScale((3 + Math.max(0, 0.5 - since * 4) + since * 0.15) * artScale(`cutin_${this.session.character}`)).setPosition(CX + shake, CY);
     this.bolts.forEach((b, i) => b.setVisible(stage === 2 && Math.floor(t * 18 + i) % 3 !== 0).setFrame(Math.floor(t * 12 + i) % 2).setFlipX(i === 1));
     this.drawBack(t, stage);
   }

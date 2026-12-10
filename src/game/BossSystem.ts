@@ -12,6 +12,7 @@ import type { BeamTarget } from './BeamSystem';
 import type { EnemyBullets } from './EnemyBullets';
 import { BossShatter } from './BossShatter';
 import { depthAt } from './PropsView';
+import { artScale } from './art';
 
 export const BOSS_TARGET_ID = 1_000_000; // ids of grunts count up from 1
 
@@ -105,7 +106,7 @@ export class BossSystem {
     this.dying = false;
     this.hidden = false;
     const d = def.radius * 2;
-    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, `boss_${def.id}`, 0).setDepth(3).setScale(SIZE[def.id]).play(`${def.id}-idle`);
+    this.visual = this.scene.add.sprite(this.pos.x, this.pos.y, `boss_${def.id}`, 0).setDepth(3).setScale(SIZE[def.id] * artScale(`boss_${def.id}`)).play(`${def.id}-idle`);
     this.shadow = this.scene.add.ellipse(this.pos.x, this.pos.y, d + 6, 8, 0x000000, 0.3).setDepth(1);
     this.bus.emit('boss-intro', { id: def.id });
     if (def.surge === 'appear') this.surge();
@@ -308,7 +309,7 @@ export class BossSystem {
           const ang = base + (k - (n - 1) / 2) * BALANCE.boss.thrownSpread;
           const from = { ...this.pos };
           const to = { x: from.x + Math.cos(ang) * w.range, y: from.y + Math.sin(ang) * w.range };
-          this.heads.push({ from, to, pos: from, t: 0, radius: w.radius, view: this.scene.add.image(from.x, from.y, w.sheet).setDepth(5) });
+          this.heads.push({ from, to, pos: from, t: 0, radius: w.radius, view: this.scene.add.image(from.x, from.y, w.sheet).setScale(artScale(w.sheet)).setDepth(5) });
         }
         break;
       }

@@ -3,7 +3,7 @@ import { circlesOverlap } from '../core/combat';
 import type { ChestContent } from '../core/chest';
 import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
-import { CHEST } from './art';
+import { CHEST, artScale } from './art';
 import { depthAt } from './PropsView';
 
 type Chest = { at: Vec2; content: ChestContent; opened: boolean; view: Phaser.GameObjects.Image };
@@ -19,7 +19,7 @@ export class ChestSystem {
     this.chests = spawns.map((s) => ({
       ...s,
       opened: false,
-      view: scene.add.image(s.at.x, s.at.y, 'chests', s.content === 'weapon' ? CHEST.goldClosed : CHEST.closed).setDepth(depthAt(s.at.y + 8)),
+      view: scene.add.image(s.at.x, s.at.y, 'chests', s.content === 'weapon' ? CHEST.goldClosed : CHEST.closed).setScale(artScale('chests')).setDepth(depthAt(s.at.y + 8)),
     }));
   }
 

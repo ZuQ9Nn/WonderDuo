@@ -5,6 +5,7 @@ import type { Vec2 } from '../core/types';
 import { BALANCE } from '../data/balance';
 import { Pool } from './Pool';
 import { ITEM_DEPTH } from './PropsView';
+import { artScale } from './art';
 
 export type PickupKind = 'coin' | 'heart' | 'crystal';
 type Pickup = { kind: PickupKind; value: number; pos: Vec2; age: number; view: Phaser.GameObjects.Sprite };
@@ -25,7 +26,7 @@ export class PickupSystem {
   spawn(kind: PickupKind, at: Vec2, value: number): boolean {
     const view = this.pool.acquire();
     if (!view) return false;
-    view.setTexture(TEXTURE[kind], 0).setAlpha(1).setScale(kind === 'coin' ? 1 + Math.min(0.5, value / 60) : 1); // a bigger coin for a bigger value
+    view.setTexture(TEXTURE[kind], 0).setAlpha(1).setScale((kind === 'coin' ? 1 + Math.min(0.5, value / 60) : 1) * artScale(TEXTURE[kind])); // a bigger coin for a bigger value
     if (kind === 'coin') view.play('coin-spin');
     else if (kind === 'crystal') view.play('crystal-glint');
     else view.stop();

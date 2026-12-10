@@ -68,7 +68,10 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pi
 
   // Low decoration lies on the ground: baked in, so it costs nothing per frame
   const decor = scene.textures.get(look.decor).getSourceImage() as CanvasImageSource;
-  for (const d of placeDecor(stage)) ctx.drawImage(decor, d.variant * t, 0, t, t, d.col * t, d.row * t, t, t);
+  const f = (decor as HTMLImageElement).width / 4; // frame size in texture pixels (4 variants; larger for the illustrated art)
+  ctx.globalAlpha = 0.6; // sunk into the floor, never louder than the items and enemies
+  for (const d of placeDecor(stage)) ctx.drawImage(decor, d.variant * f, 0, f, f, d.col * t, d.row * t, t, t);
+  ctx.globalAlpha = 1;
   // Standing props (PropsView) cast a shadow to the lower right, only onto ground that is there
   ctx.globalCompositeOperation = 'source-atop';
   ctx.fillStyle = 'rgba(10, 10, 30, 0.38)';

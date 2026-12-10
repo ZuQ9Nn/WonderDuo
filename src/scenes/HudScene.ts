@@ -10,6 +10,7 @@ import { tr } from '../game/i18n';
 import { addLabel } from '../ui/text';
 import type { HudData } from '../types/scene-data';
 import { SceneKey } from '../types/scene-keys';
+import { artScale } from '../game/art';
 
 /** Runs on top of Game. Phase 2: HUD band, pause button, stick display. */
 export class HudScene extends Phaser.Scene {
@@ -225,7 +226,7 @@ export class HudScene extends Phaser.Scene {
   private createFaceIcon(): void {
     this.faceGlow = this.add.circle(FACE_ICON.x, FACE_ICON.y, 33, 0xfff1a8, 0.5).setVisible(false);
     const face = this.add.image(FACE_ICON.x, FACE_ICON.y, this.character === 'dragon' ? 'face_dragon' : 'face_tiger');
-    face.setInteractive({ useHandCursor: true });
+    face.setScale(artScale(face.texture.key)).setInteractive({ useHandCursor: true });
     face.on('pointerdown', () => this.bus.emit('special-requested', undefined));
   }
 

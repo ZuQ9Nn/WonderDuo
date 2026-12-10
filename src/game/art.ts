@@ -3,10 +3,10 @@ import Phaser from 'phaser';
 // The temporary pixel art (Assets/imags/temp/*.html -> npm run art -> public/assets/temp/*.png).
 // Frame sizes here must match the pages; `tests/art.test.ts`-style checks read manifest.json in the playtest.
 export const SHEET_SIZES = {
-  hero_tiger: { w: 24, h: 32 },
-  hero_dragon: { w: 24, h: 32 },
-  hero_tiger_beast: { w: 24, h: 32 }, // transformed
-  hero_dragon_beast: { w: 40, h: 32 }, // transformed: wider for the wings
+  hero_tiger: { w: 48, h: 32 },
+  hero_dragon: { w: 48, h: 32 },
+  hero_tiger_beast: { w: 48, h: 32 }, // transformed
+  hero_dragon_beast: { w: 48, h: 32 }, // transformed: wider for the wings
   cutin_tiger: { w: 96, h: 112 }, // the transformation cut-in (cutin.html)
   cutin_dragon: { w: 96, h: 112 },
   fx_spear: { w: 32, h: 12 }, // special moves (items.html)
@@ -22,7 +22,7 @@ export const SHEET_SIZES = {
   wolf: { w: 32, h: 20 },
   spiderling: { w: 12, h: 12 },
   boss_spider: { w: 48, h: 40 },
-  boss_witch: { w: 32, h: 48 },
+  boss_witch: { w: 40, h: 56 },
   redSlime: { w: 16, h: 16 },
   archer: { w: 16, h: 16 },
   blackWolf: { w: 32, h: 20 },
@@ -76,7 +76,7 @@ export const SHEET_SIZES = {
   beasts: { w: 16, h: 16 },
   tiles_forest: { w: 16, h: 16 },
   // standing scenery over the wall cells and low decoration on the floor (R15)
-  props_forest: { w: 24, h: 40 },
+  props_forest: { w: 40, h: 48 },
   decor_forest: { w: 16, h: 16 },
   props_ruins: { w: 24, h: 40 },
   decor_ruins: { w: 16, h: 16 },
@@ -93,7 +93,7 @@ export const SHEET_SIZES = {
   coin: { w: 8, h: 8 },
   pickup_heart: { w: 12, h: 11 },
   crystal: { w: 12, h: 12 },
-  chests: { w: 16, h: 16 },
+  chests: { w: 20, h: 20 },
   beams: { w: 6, h: 12 },
   crescents: { w: 48, h: 16 },
   bullet: { w: 8, h: 8 },
@@ -109,6 +109,19 @@ export const SHEET_SIZES = {
 } as const;
 export type SheetKey = keyof typeof SHEET_SIZES;
 
+/**
+ * Illustrated sheets (public/assets/art/): texture pixels per game pixel. SHEET_SIZES stays in game pixels, the
+ * texture frame is that times k, and every sprite is drawn at `artScale(key)` (= 1/k) so sizes in the game don't change.
+ * Remove a key here to fall back to the temporary pixel art of the same name.
+ */
+export const HIRES: Partial<Record<SheetKey, number>> = {
+  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 2, cutin_dragon: 2, face_tiger: 2, face_dragon: 2,
+  slime: 8, goblin: 8, kobold: 8, bee: 8, wolf: 8, spiderling: 8, boss_spider: 6, boss_witch: 6,
+  coin: 8, crystal: 8, pickup_heart: 8, chests: 8, bullet: 8, web: 8, props_forest: 8, decor_forest: 8,
+};
+/** Scale that turns a hi-res texture back into game pixels (1 for the temporary pixel art). */
+export const artScale = (key: string): number => 1 / ((HIRES as Record<string, number | undefined>)[key] ?? 1);
+
 /** Tile indices in tiles_forest (same order as Assets/imags/temp/backgrounds.html). */
 export const TILE = { grass: [0, 1, 2, 3], ledge: 6, cliff1: 7, cliff2: 8, pitFar: 9, cliff1Cracked: 10, bridge: 11, cliffBottom: 12, crumble: 13, spikes: [13, 14, 15], road: [13, 14] } as const; // 13+: the stage's own gimmick ('=' crumbling floor, '^' spears, '-' road)
 /** Chest frames: closed, open, gold closed, gold open. */
@@ -116,8 +129,11 @@ export const CHEST = { closed: 0, open: 1, goldClosed: 2, goldOpen: 3 } as const
 export const HERO_DIR_FRAME = { down: 0, up: 4, side: 8 } as const; // first of the 4 walk frames of each direction
 
 export function preloadArt(scene: Phaser.Scene): void {
-  scene.load.setPath('assets/temp/');
-  for (const [key, s] of Object.entries(SHEET_SIZES)) scene.load.spritesheet(key, `${key}.png`, { frameWidth: s.w, frameHeight: s.h });
+  for (const [key, s] of Object.entries(SHEET_SIZES)) {
+    const k = HIRES[key as SheetKey] ?? 1;
+    scene.load.setPath(k > 1 ? 'assets/art/' : 'assets/temp/');
+    scene.load.spritesheet(key, `${key}.png`, { frameWidth: s.w * k, frameHeight: s.h * k });
+  }
   scene.load.setPath('');
 }
 
