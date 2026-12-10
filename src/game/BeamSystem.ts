@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { artScale } from './art';
 import { newBeam, stepBeam, type BeamState } from '../core/beam';
 import { circlesOverlap, pickTarget } from '../core/combat';
 import { cellAt, type ParsedStage } from '../core/stage-parser';
@@ -109,12 +110,12 @@ export class BeamSystem {
     if (!view) return;
     const state = newBeam(origin, dir, targetId);
     view.clearTint();
-    if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(scale);
-    else if (fromWeapon) view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(1);
-    else view.setTexture('fx_sword').setScale(1); // the sword fan
+    if (crescent > 0) view.setTexture('crescents', crescentFrame(this.character, crescent)).setScale(scale * artScale('crescents'));
+    else if (fromWeapon) view.setTexture('beams', this.character === 'dragon' ? 1 : 0).setScale(artScale('beams'));
+    else view.setTexture('fx_sword').setScale(artScale('fx_sword')); // the sword fan
     if (this.empowered && fromWeapon) {
       view.setTint(GOLD);
-      if (crescent === 0) view.setScale(1.6, 1.15);
+      if (crescent === 0) view.setScale(1.6 * artScale('beams'), 1.15 * artScale('beams'));
     }
     this.place(view, state);
     this.live.push({ state, view, damage, radius: this.baseRadius, pierce, fromWeapon, crescent: crescent * scale, hitIds: new Set() });

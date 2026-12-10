@@ -9,12 +9,13 @@ export const SHEET_SIZES = {
   hero_dragon_beast: { w: 48, h: 32 }, // transformed: wider for the wings
   cutin_tiger: { w: 96, h: 112 }, // the transformation cut-in (cutin.html)
   cutin_dragon: { w: 96, h: 112 },
-  fx_spear: { w: 32, h: 12 }, // special moves (items.html)
-  fx_bolt: { w: 24, h: 48 },
+  fx_spear: { w: 48, h: 16 }, // special moves (items.html)
+  fx_bolt: { w: 32, h: 56 },
   fx_wave: { w: 32, h: 24 },
-  fx_sword: { w: 8, h: 24 },
+  fx_sword: { w: 16, h: 40 },
   fx_flame: { w: 96, h: 64 },
   fx_claw: { w: 32, h: 32 },
+  fx_focus: { w: 64, h: 64 }, // radial focus lines for the pull charge (not used yet)
   slime: { w: 16, h: 16 },
   goblin: { w: 16, h: 16 },
   kobold: { w: 16, h: 16 },
@@ -94,8 +95,8 @@ export const SHEET_SIZES = {
   pickup_heart: { w: 12, h: 11 },
   crystal: { w: 12, h: 12 },
   chests: { w: 20, h: 20 },
-  beams: { w: 6, h: 12 },
-  crescents: { w: 48, h: 16 },
+  beams: { w: 12, h: 12 },
+  crescents: { w: 48, h: 48 },
   bullet: { w: 8, h: 8 },
   web: { w: 12, h: 12 },
   hud_hearts: { w: 12, h: 11 },
@@ -117,7 +118,7 @@ export type SheetKey = keyof typeof SHEET_SIZES;
  * Remove a key here to fall back to the temporary pixel art of the same name.
  */
 export const HIRES: Partial<Record<SheetKey, number>> = {
-  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 3, cutin_dragon: 3, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4, far_forest: 2, clouds: 4,
+  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 3, cutin_dragon: 3, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4, crescents: 4, beams: 4, fx_spear: 6, fx_bolt: 6, fx_wave: 6, fx_sword: 6, fx_flame: 4, fx_claw: 6, fx_focus: 2, far_forest: 2, clouds: 4,
   slime: 8, goblin: 8, kobold: 8, bee: 8, wolf: 8, spiderling: 8, boss_spider: 6, boss_witch: 6,
   coin: 8, crystal: 8, pickup_heart: 8, chests: 8, bullet: 8, web: 8, props_forest: 8, decor_forest: 8,
 };
@@ -137,6 +138,8 @@ export function preloadArt(scene: Phaser.Scene): void {
     scene.load.spritesheet(key, `${key}.png`, { frameWidth: s.w * k, frameHeight: s.h * k });
   }
   scene.load.setPath('');
+  scene.load.image('title_bg', 'assets/art/title_bg.jpg'); // title screen: key art (720x1280) and logo
+  scene.load.image('title_logo', 'assets/art/title_logo.png');
 }
 
 /** Global animations (the animation manager is shared by every scene). */

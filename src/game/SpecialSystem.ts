@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { artScale } from './art';
 import { dirToVector } from '../core/movement';
 import { clawOrder, clawPlan, fanAngles, inSector, rainDelays, ringRadius, tsunamiFrontY, type SpecialId } from '../core/special';
 import type { Dir8, Vec2 } from '../core/types';
@@ -155,7 +156,7 @@ export class SpecialSystem {
     let s = this.stamps[this.used];
     if (!s) this.stamps.push((s = this.scene.add.image(0, 0, key).setDepth(6)));
     this.used++;
-    return s.setTexture(key, frame).setPosition(x, y).setOrigin(0.5).setRotation(0).setScale(1).setAlpha(1).setFlip(false, false).setVisible(true);
+    return s.setTexture(key, frame).setPosition(x, y).setOrigin(0.5).setRotation(0).setScale(artScale(key)).setAlpha(1).setFlip(false, false).setVisible(true);
   }
 
   private ring(a: Extract<Active, { id: 'ring' }>, ctx: SpecialCtx): boolean {
@@ -264,7 +265,7 @@ export class SpecialSystem {
     const angle = Math.atan2(a.dir.y, a.dir.x);
     // The faint sector is what burns; the flame picture is stretched over it
     this.g.fillStyle(0xff8a2a, 0.2).slice(a.origin.x, a.origin.y - 8, b.length, angle - b.halfAngle, angle + b.halfAngle).fillPath();
-    this.stamp('fx_flame', Math.floor(a.t * 14) % 3, a.origin.x, a.origin.y - 8).setOrigin(0, 0.5).setRotation(angle).setScale(b.length / 96, (Math.tan(b.halfAngle) * b.length) / 30);
+    this.stamp('fx_flame', Math.floor(a.t * 14) % 3, a.origin.x, a.origin.y - 8).setOrigin(0, 0.5).setRotation(angle).setScale((b.length / 96) * artScale('fx_flame'), ((Math.tan(b.halfAngle) * b.length) / 30) * artScale('fx_flame'));
     return a.t >= b.time;
   }
 
@@ -290,7 +291,7 @@ export class SpecialSystem {
     }
     if (a.at) {
       const swipe = (into * hits) % 1; // one slash per hit, from alternating sides
-      this.stamp('fx_claw', Math.min(2, Math.floor(swipe * 3)), a.at.x, a.at.y - 8).setScale(1.4).setFlipX(a.hitsDone % 2 === 0);
+      this.stamp('fx_claw', Math.min(2, Math.floor(swipe * 3)), a.at.x, a.at.y - 8).setScale(1.4 * artScale('fx_claw')).setFlipX(a.hitsDone % 2 === 0);
     }
     return false;
   }
