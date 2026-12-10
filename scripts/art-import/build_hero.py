@@ -48,6 +48,8 @@ report['cutin_dragon'] = sheet_png(faces, 3, 'cutin_dragon', CUT)
 c, _ = m.crop(fb[3]); ic = cell_img(c, 112 / max(c.shape[:2]), (112, 112), 'center')
 report['face_dragon'] = sheet_png([ic], 1, 'face_dragon', (112, 112))
 
+c0, _ = m.crop(sorted(m.in_box(100, 20, 800, 220), key=lambda b: b['x0'])[0])
+report['portrait_dragon'] = sheet_png([portrait(c0, (208, 272), False)], 1, 'portrait_dragon', (208, 272))
 # ---- tiger (woman) ----
 w = Sheet('player_woman.jpeg', 'green')
 def W_(x0, y0, x1, y1): return w.in_box(x0, y0, x1, y1)
@@ -75,4 +77,6 @@ for b in wf[:3]:
 report['cutin_tiger'] = sheet_png(faces, 3, 'cutin_tiger', CUT)
 c, _ = w.crop(wf[3]); ic = cell_img(c, 112 / max(c.shape[:2]), (112, 112), 'center')
 report['face_tiger'] = sheet_png([ic], 1, 'face_tiger', (112, 112))
+c0, _ = w.crop(sorted(w.in_box(0, 20, 640, 380), key=lambda b: b['x0'])[0])
+report['portrait_tiger'] = sheet_png([portrait(c0, (208, 272), False)], 1, 'portrait_tiger', (208, 272))
 print(json.dumps(report, indent=1))

@@ -39,13 +39,16 @@ def centroid_x(c):
     s = a.sum()
     return float((a.sum(0) * np.arange(a.shape[1])).sum() / s) if s else c.shape[1] / 2
 
+CRISP = False  # pixel-art sources: enlarge with nearest neighbour so the blocks stay sharp
+
 def resized(c, s):
     im = Image.fromarray(c)
     # premultiply to avoid dark/bright fringes
     p = np.asarray(im).astype(np.float32)
     p[..., :3] *= p[..., 3:4] / 255.0
     w, h = max(1, round(c.shape[1] * s)), max(1, round(c.shape[0] * s))
-    chans = [Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS) for i in range(4)]
+    method = Image.NEAREST if (CRISP and s > 1.3) else Image.LANCZOS
+    chans = [Image.fromarray(p[..., i]).resize((w, h), method) for i in range(4)]
     q = np.dstack([np.asarray(ch) for ch in chans]).astype(np.float32)
     al = q[..., 3:4].clip(0, 255)
     q[..., :3] = np.where(al > 0, q[..., :3] * 255.0 / np.maximum(al, 1), 0)
@@ -93,3 +96,13 @@ def sheet_png(frames, cols, name, cell):
     paste(bg, sh, 0, 0)
     Image.fromarray(bg).save(PREV + name + '.png')
     return dict(w=W, h=H, cols=cols, count=len(frames))
+
+
+def portrait(c, size, crisp):
+    """Front-facing full-body portrait for the character select card. Pixel art: enlarge x4 with nearest, then shrink smoothly (sharp blocks, no jaggies)."""
+    W, H = size
+    s = min(W * 0.92 / c.shape[1], H * 0.92 / c.shape[0])
+    if crisp:
+        big = np.asarray(Image.fromarray(c).resize((c.shape[1] * 4, c.shape[0] * 4), Image.NEAREST))
+        c, s = big, s / 4
+    return cell_img(c, s, size, 'bottom', m=round(H * 0.04))

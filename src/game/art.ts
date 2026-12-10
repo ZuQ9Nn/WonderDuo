@@ -103,6 +103,8 @@ export const SHEET_SIZES = {
   hud_crystals: { w: 12, h: 12 },
   face_tiger: { w: 56, h: 56 },
   face_dragon: { w: 56, h: 56 },
+  portrait_tiger: { w: 104, h: 136 }, // character select card
+  portrait_dragon: { w: 104, h: 136 },
   shop_icons: { w: 32, h: 40 },
   lock: { w: 24, h: 28 },
   thumb_forest: { w: 72, h: 56 },
@@ -115,7 +117,7 @@ export type SheetKey = keyof typeof SHEET_SIZES;
  * Remove a key here to fall back to the temporary pixel art of the same name.
  */
 export const HIRES: Partial<Record<SheetKey, number>> = {
-  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 2, cutin_dragon: 2, face_tiger: 2, face_dragon: 2,
+  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 2, cutin_dragon: 2, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4,
   slime: 8, goblin: 8, kobold: 8, bee: 8, wolf: 8, spiderling: 8, boss_spider: 6, boss_witch: 6,
   coin: 8, crystal: 8, pickup_heart: 8, chests: 8, bullet: 8, web: 8, props_forest: 8, decor_forest: 8,
 };

@@ -59,3 +59,5 @@ Desktop.ini
 
 # 参考資料 — 絶対にコミットしない（著作物を含む）
 reference/
+
+__pycache__/

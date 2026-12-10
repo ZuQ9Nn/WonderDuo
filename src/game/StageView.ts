@@ -4,6 +4,11 @@ import { cellAt, type ParsedStage } from '../core/stage-parser';
 import type { StageDef } from '../data/stages';
 import { TILE } from './art';
 
+/** The baked map has this many texture pixels per game pixel (sharper under the 2x camera zoom). */
+const BAKE_SCALE = 2;
+/** Tallest strip of the baked map, in texture pixels. */
+const STRIP = 2048;
+
 /** Same cell hash everywhere, so a tile keeps its look when the map is rebuilt (no random flicker between runs). */
 const hash = (col: number, row: number): number => ((col * 73856093) ^ (row * 19349663)) >>> 0;
 
@@ -11,18 +16,22 @@ const hash = (col: number, row: number): number => ((col * 73856093) ^ (row * 19
  * Bakes the whole stage into one texture (docs/tech/R4-R5-pointers-and-cliffs.md) from the tile art
  * (Assets/imags/temp/backgrounds.html): a single image per frame instead of thousands of tile objects.
  */
-export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pick<StageDef, 'tiles' | 'rim' | 'decor'>, key = 'stage-bg'): Phaser.GameObjects.Image {
+export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pick<StageDef, 'tiles' | 'rim' | 'decor'>, key = 'stage-bg'): Phaser.GameObjects.Image[] {
   const t = stage.tileSize;
   const src = scene.textures.get(look.tiles).getSourceImage() as CanvasImageSource;
   const cols = 6; // tiles per row in the sheet
+  const ft = (src as HTMLImageElement).width / cols; // one tile in texture pixels (16 for the temporary art, more for the illustrated art)
+  const K = BAKE_SCALE;
   const canvas = document.createElement('canvas');
-  canvas.width = stage.cols * t;
-  canvas.height = stage.rows * t;
+  canvas.width = stage.cols * t * K;
+  canvas.height = stage.rows * t * K;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas is not available');
-  ctx.imageSmoothingEnabled = false;
+  ctx.scale(K, K); // everything below is in game pixels
+  ctx.imageSmoothingEnabled = ft > t; // big tiles are shrunk smoothly; the small pixel tiles stay sharp
+  ctx.imageSmoothingQuality = 'high';
   const draw = (tile: number, col: number, row: number): void => {
-    ctx.drawImage(src, (tile % cols) * t, Math.floor(tile / cols) * t, t, t, col * t, row * t, t, t);
+    ctx.drawImage(src, (tile % cols) * ft, Math.floor(tile / cols) * ft, ft, ft, col * t, row * t, t, t);
   };
 
   // Crumbling floor is drawn by CrumbleSystem: for the baked picture it is void without a cliff of its own
@@ -68,6 +77,7 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pi
 
   // Low decoration lies on the ground: baked in, so it costs nothing per frame
   const decor = scene.textures.get(look.decor).getSourceImage() as CanvasImageSource;
+  ctx.imageSmoothingEnabled = (decor as HTMLImageElement).width / 4 > t;
   const f = (decor as HTMLImageElement).width / 4; // frame size in texture pixels (4 variants; larger for the illustrated art)
   ctx.globalAlpha = 0.6; // sunk into the floor, never louder than the items and enemies
   for (const d of placeDecor(stage)) ctx.drawImage(decor, d.variant * f, 0, f, f, d.col * t, d.row * t, t, t);
@@ -84,7 +94,18 @@ export function buildStageView(scene: Phaser.Scene, stage: ParsedStage, look: Pi
     }
   }
 
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  scene.textures.addCanvas(key, canvas);
-  return scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(-10); // above the parallax layers
+  // Cut into strips: one very tall texture would be refused by older phones
+  const strips: Phaser.GameObjects.Image[] = [];
+  for (let y0 = 0, i = 0; y0 < canvas.height; y0 += STRIP, i++) {
+    const h = Math.min(STRIP, canvas.height - y0);
+    const part = document.createElement('canvas');
+    part.width = canvas.width;
+    part.height = h;
+    part.getContext('2d')?.drawImage(canvas, 0, y0, canvas.width, h, 0, 0, canvas.width, h);
+    const name = `${key}-${i}`;
+    if (scene.textures.exists(name)) scene.textures.remove(name);
+    scene.textures.addCanvas(name, part);
+    strips.push(scene.add.image(0, y0 / K, name).setOrigin(0, 0).setScale(1 / K).setDepth(-10)); // above the parallax layers
+  }
+  return strips;
 }
