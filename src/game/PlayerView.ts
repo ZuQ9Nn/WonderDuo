@@ -27,6 +27,7 @@ export class PlayerView {
   private slowed = false;
   private readonly aura: Phaser.GameObjects.Ellipse;
   private form = { on: false, blink: false };
+  private pose: { frame: number; flip: boolean; look: keyof typeof HERO_DIR_FRAME } | null = null; // an attack frame that replaces the walk art (human form only)
 
   constructor(scene: Phaser.Scene, private readonly character: CharacterId, at: Vec2) {
     const { spriteWidth: w, spriteHeight: h, bodyWidth, bodyHeight } = BALANCE.player;
@@ -48,6 +49,11 @@ export class PlayerView {
   /** Spider thread: movement is halved while true (GDD 7.3). */
   setSlowed(on: boolean): void {
     this.slowed = on;
+  }
+
+  /** An attack pose (see core/pose.ts) or null for the normal art. */
+  setPose(frame: number | null, flip: boolean, look: keyof typeof HERO_DIR_FRAME): void {
+    this.pose = frame === null ? null : { frame, flip, look };
   }
 
   /** What the sprite shows right now (the clones copy it). */
@@ -118,6 +124,14 @@ export class PlayerView {
 
   /** Picks the sprite direction from the velocity (down / up / side, side flipped for left) and walks only while moving. */
   private updateLook(): void {
+    const poseTexture = `hero_${this.character}${this.form.on ? '_beast' : ''}`;
+    if (this.pose && this.visual.scene.textures.get(poseTexture).has(String(this.pose.frame))) {
+      this.visual.stop();
+      this.visual.setTexture(poseTexture, this.pose.frame).setFlipX(this.pose.look === 'side' && this.pose.flip);
+      this.look = this.pose.look;
+      this.flip = this.pose.flip;
+      return;
+    }
     const v = this.body.velocity;
     const moving = Math.hypot(v.x, v.y) > 12;
     if (moving) {

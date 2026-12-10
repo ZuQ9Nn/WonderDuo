@@ -27,6 +27,8 @@ import { tr } from '../game/i18n';
 import { DragStickSource } from '../game/input/DragStickSource';
 import { DoubleTapSource } from '../game/input/DoubleTapSource';
 import { PullSource, type PullAim } from '../game/input/PullSource';
+import { FocusView } from '../game/FocusView';
+import { initialPose, stepPose } from '../core/pose';
 import { AimView } from '../game/AimView';
 import { KeyboardSource } from '../game/input/KeyboardSource';
 import { RightClickSource } from '../game/input/RightClickSource';
@@ -75,6 +77,9 @@ export class GameScene extends Phaser.Scene {
   private pendingSlash: PullAim | null = null;
   private pull!: PullSource;
   private aimView!: AimView;
+  private focusView!: FocusView;
+  private pose = initialPose();
+  private volleyFired = false; // the auto beam left this frame (set by the bus, read after the director)
   private parallax!: ParallaxView;
   private props!: PropsView; // standing scenery (R15)
   private slowAim = false; // settings: slow motion while pulling (R8)
@@ -209,6 +214,8 @@ export class GameScene extends Phaser.Scene {
     // The crescent slash: pull from the player and release (docs/tech/R8-pull-slash.md)
     this.pull = new PullSource(this, (aim) => (this.pendingSlash = aim));
     this.aimView = new AimView(this, this.session.character);
+    this.focusView = new FocusView(this, this.session.character);
+    this.bus.on('beam-fired', () => (this.volleyFired = true));
     this.slowAim = getSave(this).settings.slowAim;
     setPullAnchor(() => {
       const c = this.playerCentre();
@@ -298,7 +305,19 @@ export class GameScene extends Phaser.Scene {
     const slash = this.pendingSlash ?? (intent.slashLevel > 0 ? { dir: this.facing, level: intent.slashLevel } : null);
     this.pendingSlash = null;
     const camLeft = this.cameras.main.scrollX;
+    const stockBefore = this.director.slash.stock;
     this.director.update({ dt, facing: this.facing, move: intent.move, specialPressed, slash, camTop: this.camState.y, camLeft, viewHeight: VIEW_H, viewWidth: VIEW_W });
+    // Attack poses and focus lines (core/pose.ts): pull = charging, a spent slash = release, a standing volley = a small swing
+    const slashFired = slash !== null && this.director.slash.stock < stockBefore;
+    const poseOut = stepPose(
+      this.pose,
+      locked ? { pull: null, slashDir: null, volley: false, moving: false, facing: this.facing } : { pull: this.pull.aim, slashDir: slashFired ? slash.dir : null, volley: this.volleyFired && !slashFired, moving: intent.move !== null, facing: this.facing },
+      dt,
+    );
+    this.pose = poseOut.state;
+    this.volleyFired = false;
+    this.player.setPose(poseOut.frame, poseOut.flip, poseOut.state.look);
+    this.focusView.update(this.playerCentre(), poseOut.focus, this.time.now / 1000);
     this.aimView.draw(this.playerCentre(), this.pull.aim, this.director.slash.stock > 0);
 
     this.updateArenas();
