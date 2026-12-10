@@ -86,8 +86,8 @@ export const SHEET_SIZES = {
   decor_city: { w: 16, h: 16 },
   props_cyber: { w: 24, h: 40 },
   decor_cyber: { w: 16, h: 16 },
-  far_forest: { w: 128, h: 128 }, // parallax: the land far below (R9)
-  clouds: { w: 128, h: 192 }, // parallax: clouds between the ledges and the land
+  far_forest: { w: 256, h: 256 }, // parallax: the land far below (R9)
+  clouds: { w: 352, h: 352 }, // parallax: clouds between the ledges and the land
   shop_pad: { w: 32, h: 32 },
   hint_arrow: { w: 16, h: 16 },
   coin: { w: 8, h: 8 },
@@ -117,7 +117,7 @@ export type SheetKey = keyof typeof SHEET_SIZES;
  * Remove a key here to fall back to the temporary pixel art of the same name.
  */
 export const HIRES: Partial<Record<SheetKey, number>> = {
-  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 2, cutin_dragon: 2, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4,
+  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 3, cutin_dragon: 3, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4, far_forest: 2, clouds: 4,
   slime: 8, goblin: 8, kobold: 8, bee: 8, wolf: 8, spiderling: 8, boss_spider: 6, boss_witch: 6,
   coin: 8, crystal: 8, pickup_heart: 8, chests: 8, bullet: 8, web: 8, props_forest: 8, decor_forest: 8,
 };

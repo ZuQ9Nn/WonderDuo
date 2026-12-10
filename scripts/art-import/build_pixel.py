@@ -44,13 +44,8 @@ def hero(name, mode, key_name, beast_merged_row):
         rest = sum([frames_of(sh, R[i], S) for i in (7, 8)], [])
         faces_row = R[9]
     report[key_name + '_beast'] = sheet_png(front + rest, 4, key_name + '_beast', CELL)
-    c, _ = sh.crop(R[0][0]); pn = key_name.replace('hero_', 'portrait_')
+    c, _ = sh.crop(R[0][0]); pn = key_name.replace('hero_', 'portrait_')  # select card: the front design pose, x4 nearest then smooth shrink
     report[pn] = sheet_png([portrait(c, (208, 272), True)], 1, pn, (208, 272))
-    faces = []
-    for b in faces_row[:3]:
-        c, _ = sh.crop(b); faces.append(cell_img(c, 190 / max(c.shape[1], 1) * 0.9, CUT, 'bottom', m=0))
-    cut = key_name.replace('hero_', 'cutin_')
-    report[cut] = sheet_png(faces, 3, cut, CUT)
     c, _ = sh.crop(faces_row[3]); ic = cell_img(c, 112 / max(c.shape[:2]), (112, 112), 'center')
     report[key_name.replace('hero_', 'face_')] = sheet_png([ic], 1, key_name.replace('hero_', 'face_'), (112, 112))
 
@@ -107,3 +102,22 @@ report['props_forest'] = sheet_png([cell_img(pr.crop(b)[0], 0.9, cell, 'bottom',
 small = [b for b in PR[2] if b['y1'] - b['y0'] > 50]; assert len(small) == 4, len(small)
 report['decor_forest'] = sheet_png([cell_img(pr.crop(b)[0], 0.8, (128, 128), 'center') for b in small], 4, 'decor_forest', (128, 128))
 print({k: (v['w'], v['h'], v['count']) for k, v in report.items()})
+
+# far layers (parallax): the forest corner of the map and the clouds, mirrored 2x2 so they repeat without a seam
+fl = Image.open(lib.SRC + 'bg_far_pixel.jpeg').convert('RGB')
+def sky_to_alpha(c):
+    """Clouds on a dark sky -> transparent sky: alpha follows the brightness, so the land far below shows through."""
+    a = np.asarray(c).astype(np.float32)
+    lum = a @ np.array([0.3, 0.59, 0.11], np.float32)
+    al = np.clip((lum - 75) / 85, 0, 1) ** 0.9
+    return Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8), 'RGBA')
+
+def mirrored(box, clouds=False):
+    c = fl.crop(box); w, h = c.size
+    if clouds: c = sky_to_alpha(c)
+    o = Image.new('RGBA' if clouds else 'RGB', (w * 2, h * 2))
+    o.paste(c, (0, 0)); o.paste(c.transpose(Image.FLIP_LEFT_RIGHT), (w, 0))
+    o.paste(c.transpose(Image.FLIP_TOP_BOTTOM), (0, h)); o.paste(c.transpose(Image.ROTATE_180), (w, h))
+    return o
+mirrored((0, 10, 256, 266)).save(build.OUT + 'far_forest.png')
+mirrored((704, 0, 1408, 704), True).save(build.OUT + 'clouds.png')

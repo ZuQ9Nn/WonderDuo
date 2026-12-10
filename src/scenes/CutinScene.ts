@@ -22,7 +22,7 @@ export class CutinScene extends Phaser.Scene {
   private session!: CutinData;
   private back!: Phaser.GameObjects.Graphics;
   private face!: Phaser.GameObjects.Image;
-  private bolts: Phaser.GameObjects.Image[] = [];
+  private bolt!: Phaser.GameObjects.Graphics;
   private white!: Phaser.GameObjects.Rectangle;
   private black!: Phaser.GameObjects.Rectangle;
   private stage = 0;
@@ -41,7 +41,7 @@ export class CutinScene extends Phaser.Scene {
     const full = (color: number) => this.add.rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, color).setOrigin(0);
     full(LOOK[this.session.character].base).setInteractive(); // opaque: taps do not reach the HUD
     this.back = this.add.graphics();
-    this.bolts = [58, 302].map((x) => this.add.image(x, CY - 20, 'fx_bolt').setScale(5).setVisible(false));
+    this.bolt = this.add.graphics(); // smooth vector lightning (the pixel sprite looked jagged at this size)
     this.face = this.add.image(CX, CY, `cutin_${this.session.character}`, 0);
     this.white = full(0xffffff);
     this.black = full(0x000000).setAlpha(0);
@@ -65,9 +65,28 @@ export class CutinScene extends Phaser.Scene {
     this.black.setAlpha(Phaser.Math.Clamp((t - FADE_AT) / 0.15, 0, 1));
     // The face jolts forward with each change, then keeps creeping closer
     const shake = stage > 0 && since < 0.2 ? Math.sin(t * 90) * 6 * (1 - since / 0.2) : 0;
-    this.face.setScale((3 + Math.max(0, 0.5 - since * 4) + since * 0.15) * artScale(`cutin_${this.session.character}`)).setPosition(CX + shake, CY);
-    this.bolts.forEach((b, i) => b.setVisible(stage === 2 && Math.floor(t * 18 + i) % 3 !== 0).setFrame(Math.floor(t * 12 + i) % 2).setFlipX(i === 1));
+    this.face.setScale((2.7 + Math.max(0, 0.5 - since * 4) + since * 0.15) * artScale(`cutin_${this.session.character}`)).setPosition(CX + shake, CY);
+    this.drawBolts(t, stage === 2);
     this.drawBack(t, stage);
+  }
+
+  /** Two crackling bolts beside the beast face: glow, colour and a white core, re-shaped 12 times a second. */
+  private drawBolts(t: number, on: boolean): void {
+    const g = this.bolt.clear();
+    if (!on) return;
+    const look = LOOK[this.session.character];
+    const seed = Math.floor(t * 12);
+    [58, 302].forEach((x, i) => {
+      if (Math.floor(t * 18 + i) % 3 === 0) return; // flicker
+      const pts: Phaser.Math.Vector2[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const off = (k % 2 ? 1 : -1) * (10 + 16 * Math.abs(Math.sin(k * 12.9898 + (seed + i * 7) * 78.233))); // zigzag
+        pts.push(new Phaser.Math.Vector2(x + off, CY - 150 + k * 34));
+      }
+      for (const [w, color, a] of [[18, look.aura[1], 0.3], [9, 0xffe45a, 0.95], [3.5, 0xffffff, 1]] as const) {
+        g.lineStyle(w, color, a).strokePoints(pts, false, false);
+      }
+    });
   }
 
   private drawBack(t: number, stage: number): void {
