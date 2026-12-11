@@ -47,6 +47,7 @@ def hero(name, mode, key_name, s, walk_rows, atk_rows, beast_walk, beast_atk, pu
                 if c is None: c = front_release_col if look == 'down' else len(R[ai[k]]) - 1
                 fr.append(ag.frame(k, c, s))
             pose[look] = fr
+        if key_name == 'hero_dragon' and form == '' and len(walk) == 12: walk[8] = walk[8][:, ::-1].copy()  # the source's first side-walk frame faces left; the others face right
         if len(walk) == 8:  # a missing side-walk row (dragon, human form): reuse ready/recover of the side attack
             side = [pose['side'][0], pose['side'][3], pose['side'][0], pose['side'][3]]
             walk = walk + side
@@ -56,7 +57,7 @@ def hero(name, mode, key_name, s, walk_rows, atk_rows, beast_walk, beast_atk, pu
     return sh, R
 
 report = {}
-dsh, DR = hero('player_man_2.jpeg', 'magenta', 'hero_dragon', 1.17, (1, 2), (3, 4, 5), (6, 7, 8), (9, 10, 11), (4, 5, 6), 7, True)
+dsh, DR = hero('player_man_2_1.jpeg', 'magenta', 'hero_dragon', 1.17, (1, 2, 3), (4, 5, 6), (7, 8, 9), (10, 11, 12), (4, 5, 6), 7, True)
 tsh, TR = hero('player_woman_2.jpeg', 'green', 'hero_tiger', 1.23, (1, 2, 3), (4, 5, 6), (7, 8, 9), (10, 11, 12), (4, 6, 7), 7, False)
 
 # cut-in faces (illustration, 3 states) + HUD icon (4th face)
