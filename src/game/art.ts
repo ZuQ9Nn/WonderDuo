@@ -118,7 +118,7 @@ export type SheetKey = keyof typeof SHEET_SIZES;
  * Remove a key here to fall back to the temporary pixel art of the same name.
  */
 export const HIRES: Partial<Record<SheetKey, number>> = {
-  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 3, cutin_dragon: 3, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4, crescents: 4, beams: 4, fx_spear: 6, fx_bolt: 6, fx_wave: 6, fx_sword: 6, fx_flame: 4, fx_claw: 6, fx_focus: 2, far_forest: 2, clouds: 4,
+  hero_tiger: 4, hero_dragon: 4, hero_tiger_beast: 4, hero_dragon_beast: 4, cutin_tiger: 3, cutin_dragon: 3, face_tiger: 2, face_dragon: 2, portrait_tiger: 2, portrait_dragon: 2, tiles_forest: 4, crescents: 4, beams: 4, fx_spear: 6, fx_bolt: 6, fx_wave: 6, fx_sword: 6, fx_flame: 4, fx_claw: 6, fx_focus: 2, hud_hearts: 8, hud_coin: 8, hud_crystals: 8, hint_arrow: 8, far_forest: 2, clouds: 4,
   slime: 8, goblin: 8, kobold: 8, bee: 8, wolf: 8, spiderling: 8, boss_spider: 6, boss_witch: 6,
   coin: 8, crystal: 8, pickup_heart: 8, chests: 8, bullet: 8, web: 8, props_forest: 8, decor_forest: 8,
 };

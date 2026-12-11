@@ -61,3 +61,5 @@ Desktop.ini
 reference/
 
 __pycache__/
+scripts/art-import/__pycache__/build.cpython-314.pyc
+

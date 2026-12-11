@@ -2,7 +2,7 @@
 import lib, build
 from build import *
 src = os.path.join(lib.ROOT, 'Assets/imags/temp/art/source_backup/')
-art = Image.open(src + 'title_logo.jpeg').convert('RGB')
+art = Image.open(os.path.join(lib.ROOT, 'art/source/title_package.jpeg')).convert('RGB')
 art.resize((720, 1280), Image.LANCZOS).save(build.OUT + 'title_bg.jpg', quality=88)
 logo = Image.open(src + 'title_logo.png').convert('RGBA')
 box = logo.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()

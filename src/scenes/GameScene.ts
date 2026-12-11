@@ -27,6 +27,7 @@ import { tr } from '../game/i18n';
 import { DragStickSource } from '../game/input/DragStickSource';
 import { DoubleTapSource } from '../game/input/DoubleTapSource';
 import { PullSource, type PullAim } from '../game/input/PullSource';
+import { artScale } from '../game/art';
 import { FocusView } from '../game/FocusView';
 import { initialPose, stepPose } from '../core/pose';
 import { AimView } from '../game/AimView';
@@ -397,7 +398,7 @@ export class GameScene extends Phaser.Scene {
   private addShopPad(at: Vec2): void {
     this.shopAt.push(at);
     this.add.image(at.x, at.y, 'shop_pad').setDepth(1);
-    const arrow = this.add.image(at.x, at.y - 26, 'hint_arrow').setDepth(6).setVisible(false);
+    const arrow = this.add.image(at.x, at.y - 26, 'hint_arrow').setScale(artScale('hint_arrow')).setDepth(6).setVisible(false);
     this.tweens.add({ targets: arrow, y: arrow.y - 6, duration: 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.tweens.add({ targets: arrow, alpha: 0.35, duration: 250, yoyo: true, repeat: -1 });
     this.shopArrows.push(arrow);

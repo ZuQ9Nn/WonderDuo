@@ -25,6 +25,7 @@ export class HudScene extends Phaser.Scene {
   private gaugeBar!: Phaser.GameObjects.Graphics;
   private crystalImages: Phaser.GameObjects.Image[] = [];
   private formBar!: Phaser.GameObjects.Graphics;
+  private face!: Phaser.GameObjects.Image;
   private slashPips!: Phaser.GameObjects.Graphics;
   private faceGlow!: Phaser.GameObjects.Arc;
   private glowTween: Phaser.Tweens.Tween | null = null;
@@ -78,7 +79,7 @@ export class HudScene extends Phaser.Scene {
     this.drawHearts(this.initial.half, this.initial.max);
 
     // Coin counter: right side of the band, left of the pause button
-    this.add.image(BASE_WIDTH - 98, 20, 'hud_coin');
+    this.add.image(BASE_WIDTH - 98, 20, 'hud_coin').setScale(artScale('hud_coin'));
     this.coinText = addLabel(this, BASE_WIDTH - 60, 20, String(this.initialCoins), { align: 'right' }).setOrigin(1, 0.5);
 
     // GAME_FEEL 2.6: the screen edge flashes red for 0.2 s when the player is hurt
@@ -94,7 +95,7 @@ export class HudScene extends Phaser.Scene {
     const offBossEnd = this.bus.on('boss-ended', () => this.bossBar.clear());
     // Where the SHOP is when it is off screen: a blinking arrow with a label at the top or bottom edge
     const marker = this.add.container(BASE_WIDTH / 2, 0).setVisible(false).setDepth(800);
-    const arrow = this.add.image(0, 0, 'hint_arrow');
+    const arrow = this.add.image(0, 0, 'hint_arrow').setScale(artScale('hint_arrow'));
     marker.add([arrow, addLabel(this, 0, 22, tr(this, 'shop'), { color: '#ffcc33' })]);
     const blink = this.tweens.add({ targets: marker, alpha: 0.35, duration: 300, yoyo: true, repeat: -1 });
     const offShopHint = this.bus.on('shop-hint', ({ dir }) => {
@@ -107,7 +108,10 @@ export class HudScene extends Phaser.Scene {
     const offHearts = this.bus.on('hearts-changed', ({ half, max }) => this.drawHearts(half, max));
     const offGauge = this.bus.on('special-gauge-changed', ({ value, full }) => this.drawGauge(value, full));
     const offCrystals = this.bus.on('crystals-changed', ({ count }) => this.drawCrystals(count));
-    const offForm = this.bus.on('transform-changed', ({ left }) => this.drawFormBar(left));
+    const offForm = this.bus.on('transform-changed', ({ left }) => {
+      this.drawFormBar(left);
+      if (this.face.texture.has('1')) this.face.setFrame(left > 0 ? 1 : 0); // the beast face while transformed
+    });
     const offCoins = this.bus.on('coins-changed', ({ total }) => this.setCoins(total));
     const offSlash = this.bus.on('slash-stock-changed', ({ stock, max }) => this.drawSlashPips(stock, max));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -171,7 +175,7 @@ export class HudScene extends Phaser.Scene {
     this.setLowPulse(half <= BALANCE.fx.lowHalfHearts);
     const count = Math.ceil(max / 2);
     while (this.heartImages.length < count) {
-      const img = this.add.image(8 + this.heartImages.length * 16, 8, 'hud_hearts', 0).setOrigin(0);
+      const img = this.add.image(8 + this.heartImages.length * 16, 8, 'hud_hearts', 0).setOrigin(0).setScale(artScale('hud_hearts'));
       this.hearts.add(img);
       this.heartImages.push(img);
     }
@@ -199,7 +203,7 @@ export class HudScene extends Phaser.Scene {
 
   /** Beast crystals: three diamonds, purple when held (ART_BIBLE 3.1), grey when empty. */
   private drawCrystals(count: number): void {
-    while (this.crystalImages.length < 3) this.crystalImages.push(this.add.image(122 + this.crystalImages.length * 14, 28, 'hud_crystals', 1));
+    while (this.crystalImages.length < 3) this.crystalImages.push(this.add.image(122 + this.crystalImages.length * 14, 28, 'hud_crystals', 1).setScale(artScale('hud_crystals')));
     this.crystalImages.forEach((img, i) => img.setFrame(i < count ? 0 : 1));
   }
 
@@ -227,6 +231,7 @@ export class HudScene extends Phaser.Scene {
     this.faceGlow = this.add.circle(FACE_ICON.x, FACE_ICON.y, 33, 0xfff1a8, 0.5).setVisible(false);
     const face = this.add.image(FACE_ICON.x, FACE_ICON.y, this.character === 'dragon' ? 'face_dragon' : 'face_tiger');
     face.setScale(artScale(face.texture.key)).setInteractive({ useHandCursor: true });
+    this.face = face;
     face.on('pointerdown', () => this.bus.emit('special-requested', undefined));
   }
 
